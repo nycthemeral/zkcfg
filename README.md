@@ -292,7 +292,7 @@ database.connection.timeout: 30
 
 ### Slash-Namespaced Keys
 
-```text
+```zk
 ===
 server/host: 0.0.0.0
 server/port: 8443
@@ -306,7 +306,7 @@ log/level: info
 
 ### Title Case Keys
 
-```text
+```zk
 ===
 Server Host: 0.0.0.0
 Server Port: 8443
@@ -323,7 +323,7 @@ Log Level: info
 URLs, IPv6 addresses, Windows paths, comma-separated lists, `#` colors, quotes,
 and Unicode text are preserved verbatim:
 
-```text
+```zk
 ===
 bind-address: ::1
 public-url: https://api.example.com:8443/v1
