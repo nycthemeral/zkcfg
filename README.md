@@ -212,10 +212,23 @@ there is currently no dedicated one-step in-memory parsing entry point.
 ## Installation
 
 zkcfg is a Zig library module intended to be consumed by other Zig projects.
-
 It does not provide a standalone executable.
 
-Add zkcfg as a package dependency and import its module into your project.
+1. Fetch `zkcfg` into your `build.zig.zon`:
+
+   ```bash
+   zig fetch --save git+https://github.com/nycthemeral/zkcfg.git
+   ```
+
+2. Wire the `zkcfg` module into your `build.zig`:
+
+   ```zig
+   const zkcfg = b.dependency("zkcfg", .{
+       .target = target,
+       .optimize = optimize,
+   });
+   exe.root_module.addImport("zkcfg", zkcfg.module("zkcfg"));
+   ```
 
 ## Usage
 
