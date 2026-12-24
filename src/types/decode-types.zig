@@ -1,0 +1,96 @@
+const std = @import("std");
+const parserTypes = @import("parser-types.zig");
+
+// IO Operations
+pub const ReadLimit = std.Io.Limit;
+pub const SourceDirectory = std.Io.Dir;
+pub const ByteReader = std.Io.Reader;
+pub const ByteOrder = std.builtin.Endian;
+
+// Byte Operations
+pub const Byte = u8;
+pub const Bytes = []const Byte;
+pub const VarBytes = []Byte;
+pub const ByteDeque = std.Deque(Byte);
+pub const FilePath = Bytes;
+
+pub const ByteDequeView = struct {
+    pub fn fromVarBytes(buf: VarBytes) ByteDeque {
+        return ByteDeque{
+            .buffer = buf,
+            .head = 0,
+            .len = buf.len,
+        };
+    }
+};
+
+// Word Operations
+pub const Word = u16;
+pub const WordDeque = std.Deque(Word);
+
+// Dword Operations
+pub const Dword = u32;
+
+pub const PackedDword = packed struct(Dword) {
+    codePoint: parserTypes.CodePoint,
+    overflow: u11,
+};
+
+pub const PackedDwordDeque = std.Deque(PackedDword);
+
+pub const ByteOrderMark = struct {
+    pub const utf32LittleEndian: Bytes = "\xFF\xFE\x00\x00";
+    pub const utf32BigEndian: Bytes = "\x00\x00\xFE\xFF";
+    pub const utf16LittleEndian: Bytes = "\xFF\xFE";
+    pub const utf16BigEndian: Bytes = "\xFE\xFF";
+    pub const utf8: Bytes = "\xEF\xBB\xBF";
+};
+
+pub const DetectedSource = struct {
+    utf32LittleEndian: ?ByteDeque = null,
+    utf32BigEndian: ?ByteDeque = null,
+    utf16LittleEndian: ?ByteDeque = null,
+    utf16BigEndian: ?ByteDeque = null,
+    utf8: ?ByteDeque = null,
+    byteOrderMark: ?Bytes = null,
+};
+
+pub const FramedSource = struct {
+    utf32: PackedDwordDeque,
+    utf16: WordDeque,
+    utf8: ByteDeque,
+    byteOrderMark: ?Bytes,
+    trailingBytes: ?ByteDeque,
+
+    pub fn init(byteOrderMark: ?Bytes) FramedSource {
+        return FramedSource{
+            .utf32 = PackedDwordDeque.empty,
+            .utf16 = WordDeque.empty,
+            .utf8 = ByteDeque.empty,
+            .byteOrderMark = byteOrderMark,
+            .trailingBytes = null,
+        };
+    }
+};
+
+pub const DecodedSource = struct {
+    documentBuffer: parserTypes.DocumentBuffer,
+    codePoints: std.ArrayList(parserTypes.CodePoint),
+    byteOrderMark: ?Bytes,
+    utf8Faults: ByteDeque,
+    utf16Faults: WordDeque,
+    utf32Faults: PackedDwordDeque,
+    trailingBytes: ?ByteDeque,
+
+    pub fn init(byteOrderMark: ?Bytes) DecodedSource {
+        return DecodedSource{
+            .documentBuffer = std.ArrayList(parserTypes.CodePoint).empty.items,
+            .codePoints = std.ArrayList(parserTypes.CodePoint).empty,
+            .byteOrderMark = byteOrderMark,
+            .utf8Faults = ByteDeque.empty,
+            .utf16Faults = WordDeque.empty,
+            .utf32Faults = PackedDwordDeque.empty,
+            .trailingBytes = null,
+        };
+    }
+};

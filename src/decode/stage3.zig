@@ -1,0 +1,189 @@
+const std = @import("std");
+const decodeTypes = @import("../types/decode-types.zig");
+
+pub fn decodeSource(
+    allocator: std.mem.Allocator,
+    framedSource: decodeTypes.FramedSource,
+) !decodeTypes.DecodedSource {
+    if (framedSource.utf8.front() != null) {
+        return try decodeUtf8(allocator, framedSource);
+    }
+
+    if (framedSource.utf16.front() != null) {
+        return try decodeUtf16(allocator, framedSource);
+    }
+
+    if (framedSource.utf32.front() != null) {
+        return try decodeUtf32(allocator, framedSource);
+    }
+
+    var decodedSource: decodeTypes.DecodedSource =
+        decodeTypes.DecodedSource.init(framedSource.byteOrderMark);
+
+    if (framedSource.trailingBytes) |trailingBytes| {
+        try decodedSource.codePoints.append(
+            allocator,
+            std.unicode.replacement_character,
+        );
+        decodedSource.trailingBytes = trailingBytes;
+        decodedSource.documentBuffer = decodedSource.codePoints.items;
+    }
+
+    return decodedSource;
+}
+
+fn decodeUtf8(
+    allocator: std.mem.Allocator,
+    framedSource: decodeTypes.FramedSource,
+) !decodeTypes.DecodedSource {
+    var decodedSource: decodeTypes.DecodedSource =
+        decodeTypes.DecodedSource.init(framedSource.byteOrderMark);
+    var reader: decodeTypes.ByteReader =
+        decodeTypes.ByteReader.fixed(framedSource.utf8.buffer);
+    if (framedSource.byteOrderMark) |byteOrderMark| {
+        reader.toss(byteOrderMark.len);
+    }
+
+    while (decodeTypes.ByteDequeView.fromVarBytes(reader.buffered()).front() != null) {
+        if (std.ascii.isAscii(try reader.peekByte())) {
+            try decodedSource.codePoints.append(allocator, try reader.takeByte());
+        } else if (reader.bufferedLen() >= decodeTypes.ByteOrderMark.utf16LittleEndian.len and
+            std.unicode.utf8ValidateSlice(
+                try reader.peek(decodeTypes.ByteOrderMark.utf16LittleEndian.len),
+            ))
+        {
+            try decodedSource.codePoints.append(
+                allocator,
+                try std.unicode.utf8Decode(
+                    try reader.take(decodeTypes.ByteOrderMark.utf16LittleEndian.len),
+                ),
+            );
+        } else if (reader.bufferedLen() >= decodeTypes.ByteOrderMark.utf8.len and
+            std.unicode.utf8ValidateSlice(
+                try reader.peek(decodeTypes.ByteOrderMark.utf8.len),
+            ))
+        {
+            try decodedSource.codePoints.append(
+                allocator,
+                try std.unicode.utf8Decode(
+                    try reader.take(decodeTypes.ByteOrderMark.utf8.len),
+                ),
+            );
+        } else if (reader.bufferedLen() >= decodeTypes.ByteOrderMark.utf32LittleEndian.len and
+            std.unicode.utf8ValidateSlice(
+                try reader.peek(decodeTypes.ByteOrderMark.utf32LittleEndian.len),
+            ))
+        {
+            try decodedSource.codePoints.append(
+                allocator,
+                try std.unicode.utf8Decode(
+                    try reader.take(decodeTypes.ByteOrderMark.utf32LittleEndian.len),
+                ),
+            );
+        } else {
+            try decodedSource.codePoints.append(
+                allocator,
+                std.unicode.replacement_character,
+            );
+            try decodedSource.utf8Faults.pushBack(allocator, try reader.takeByte());
+        }
+    }
+
+    decodedSource.documentBuffer = decodedSource.codePoints.items;
+    return decodedSource;
+}
+
+fn decodeUtf16(
+    allocator: std.mem.Allocator,
+    framedSource: decodeTypes.FramedSource,
+) !decodeTypes.DecodedSource {
+    var decodedSource: decodeTypes.DecodedSource =
+        decodeTypes.DecodedSource.init(framedSource.byteOrderMark);
+    var sourceDeque: decodeTypes.WordDeque = framedSource.utf16;
+
+    while (sourceDeque.popFront()) |firstWord| {
+        if (std.unicode.utf16IsHighSurrogate(firstWord)) {
+            if (sourceDeque.front()) |secondWord| {
+                if (std.unicode.utf16IsLowSurrogate(secondWord)) {
+                    if (sourceDeque.popFront()) |lowSurrogate| {
+                        var surrogatePair: decodeTypes.FramedSource =
+                            decodeTypes.FramedSource.init(framedSource.byteOrderMark);
+                        try surrogatePair.utf16.pushBack(allocator, firstWord);
+                        try surrogatePair.utf16.pushBack(allocator, lowSurrogate);
+                        try decodedSource.codePoints.append(
+                            allocator,
+                            try std.unicode.utf16DecodeSurrogatePair(
+                                surrogatePair.utf16.buffer,
+                            ),
+                        );
+                    }
+                } else {
+                    try decodedSource.codePoints.append(
+                        allocator,
+                        std.unicode.replacement_character,
+                    );
+                    try decodedSource.utf16Faults.pushBack(allocator, firstWord);
+                }
+            } else {
+                try decodedSource.codePoints.append(
+                    allocator,
+                    std.unicode.replacement_character,
+                );
+                try decodedSource.utf16Faults.pushBack(allocator, firstWord);
+            }
+        } else if (std.unicode.utf16IsLowSurrogate(firstWord)) {
+            try decodedSource.codePoints.append(
+                allocator,
+                std.unicode.replacement_character,
+            );
+            try decodedSource.utf16Faults.pushBack(allocator, firstWord);
+        } else {
+            try decodedSource.codePoints.append(allocator, firstWord);
+        }
+    }
+
+    if (framedSource.trailingBytes) |trailingBytes| {
+        try decodedSource.codePoints.append(
+            allocator,
+            std.unicode.replacement_character,
+        );
+        decodedSource.trailingBytes = trailingBytes;
+    }
+
+    decodedSource.documentBuffer = decodedSource.codePoints.items;
+    return decodedSource;
+}
+
+fn decodeUtf32(
+    allocator: std.mem.Allocator,
+    framedSource: decodeTypes.FramedSource,
+) !decodeTypes.DecodedSource {
+    var decodedSource: decodeTypes.DecodedSource =
+        decodeTypes.DecodedSource.init(framedSource.byteOrderMark);
+    var sourceDeque: decodeTypes.PackedDwordDeque = framedSource.utf32;
+
+    while (sourceDeque.popFront()) |packedDword| {
+        if (packedDword.overflow == 0 and
+            std.unicode.utf8ValidCodepoint(packedDword.codePoint))
+        {
+            try decodedSource.codePoints.append(allocator, packedDword.codePoint);
+        } else {
+            try decodedSource.codePoints.append(
+                allocator,
+                std.unicode.replacement_character,
+            );
+            try decodedSource.utf32Faults.pushBack(allocator, packedDword);
+        }
+    }
+
+    if (framedSource.trailingBytes) |trailingBytes| {
+        try decodedSource.codePoints.append(
+            allocator,
+            std.unicode.replacement_character,
+        );
+        decodedSource.trailingBytes = trailingBytes;
+    }
+
+    decodedSource.documentBuffer = decodedSource.codePoints.items;
+    return decodedSource;
+}
