@@ -100,7 +100,7 @@ cr                = ? carriage return (U+000D) ? ;
 lf                = ? line feed (U+000A) ? ;
 
 entry             = key, ":", space, value, newline ;
-key               = ? non-empty text without ":" or newline ? ;
+key               = ? non-empty text without ": " or newline ? ;
 space             = " " ;
 value             = ? non-empty text without newline ? ;
 
@@ -458,7 +458,6 @@ The character after `log-level:` below is a tab:
 ===
 tls
 : 0.0.0.0
-port:8080
 log-level:	info
 host:
 ===
@@ -466,7 +465,6 @@ host:
 
 - `tls` — `ALARM-0025` (missing colon delimiter).
 - `: 0.0.0.0` — `ALARM-0026` (empty key identifier).
-- `port:8080` — `ALARM-0027` (colon missing space delimiter).
 - `log-level:` followed by a tab — `ALARM-0028` (colon followed by tab).
 - `host:` — `ALARM-0029` (empty value; a trailing space after `host:` emits the
   same alarm).
