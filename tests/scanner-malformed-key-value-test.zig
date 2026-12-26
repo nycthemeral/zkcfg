@@ -14,9 +14,9 @@ test "parser: spaces after the required space are non-empty value content" {
     const pair = testHelpers.getKeyValuePair(frontmatter, 0) orelse return error.TestUnexpectedResult;
     try testHelpers.expectCodePointsEqual(&expectedKey, pair.key.items);
     try testHelpers.expectLocationEqual(1, 0, 1, 0, pair.keyLocation);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, ':'), pair.separator);
-    try testHelpers.expectPositionEqual(1, 1, pair.separatorPosition);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, ' '), pair.space);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, ':'), pair.colon);
+    try testHelpers.expectPositionEqual(1, 1, pair.colonPosition);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, ' '), pair.space);
     try testHelpers.expectPositionEqual(1, 2, pair.spacePosition);
     try testHelpers.expectCodePointsEqual(&expectedValue, pair.value.items);
     try testHelpers.expectLocationEqual(1, 3, 1, 3, pair.valueLocation);

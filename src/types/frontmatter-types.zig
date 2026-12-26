@@ -13,8 +13,10 @@ pub const Frontmatter = opaque {
             };
         };
         pub const keyValuePair = struct {
-            pub const separator: u8 = ':';
-            pub const space: u8 = ' ';
+            pub const separator = struct {
+                pub const colon: u8 = ':';
+                pub const space: u8 = ' ';
+            };
         };
     };
 

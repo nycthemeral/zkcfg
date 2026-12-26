@@ -58,8 +58,8 @@ test "key value pair: the recognizer uses the cursor position for all record pos
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.keyLocation.beginning.columnNumber);
         try std.testing.expectEqual(@as(usize, 1), result.keyValuePair.keyLocation.end.lineNumber);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.keyLocation.end.columnNumber);
-        try std.testing.expectEqual(@as(usize, 1), result.keyValuePair.separatorPosition.lineNumber);
-        try std.testing.expectEqual(@as(usize, 1), result.keyValuePair.separatorPosition.columnNumber);
+        try std.testing.expectEqual(@as(usize, 1), result.keyValuePair.colonPosition.lineNumber);
+        try std.testing.expectEqual(@as(usize, 1), result.keyValuePair.colonPosition.columnNumber);
         try std.testing.expectEqual(@as(usize, 1), result.keyValuePair.spacePosition.lineNumber);
         try std.testing.expectEqual(@as(usize, 2), result.keyValuePair.spacePosition.columnNumber);
         try std.testing.expectEqual(@as(usize, 1), result.keyValuePair.value.items.len);
@@ -93,8 +93,8 @@ test "key value pair: a non-zero starting column shifts all recorded positions" 
         try std.testing.expectEqual(@as(usize, 5), result.keyValuePair.keyLocation.beginning.columnNumber);
         try std.testing.expectEqual(@as(usize, 2), result.keyValuePair.keyLocation.end.lineNumber);
         try std.testing.expectEqual(@as(usize, 5), result.keyValuePair.keyLocation.end.columnNumber);
-        try std.testing.expectEqual(@as(usize, 2), result.keyValuePair.separatorPosition.lineNumber);
-        try std.testing.expectEqual(@as(usize, 6), result.keyValuePair.separatorPosition.columnNumber);
+        try std.testing.expectEqual(@as(usize, 2), result.keyValuePair.colonPosition.lineNumber);
+        try std.testing.expectEqual(@as(usize, 6), result.keyValuePair.colonPosition.columnNumber);
         try std.testing.expectEqual(@as(usize, 2), result.keyValuePair.spacePosition.lineNumber);
         try std.testing.expectEqual(@as(usize, 7), result.keyValuePair.spacePosition.columnNumber);
         try std.testing.expectEqual(@as(usize, 1), result.keyValuePair.value.items.len);
@@ -124,8 +124,8 @@ test "key value pair: key-only input at a non-zero cursor position records shift
         try testHelpers.expectCodePointsEqual(&expectedKey, result.keyValuePair.key.items);
         try testHelpers.expectLocationEqual(2, 5, 2, 7, result.keyValuePair.keyLocation);
         try testHelpers.expectLocationEqual(2, 5, 2, 7, result.keyValuePair.keyValuePairLocation);
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), result.keyValuePair.separator);
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), result.keyValuePair.space);
+        try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), result.keyValuePair.colon);
+        try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), result.keyValuePair.space);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.value.items.len);
     } else {
         return error.TestUnexpectedResult;
@@ -133,9 +133,9 @@ test "key value pair: key-only input at a non-zero cursor position records shift
     arena.deinit();
 }
 
-test "key value pair: a colon at the end at a non-zero cursor position records shifted separator position" {
+test "key value pair: a colon at the end at a non-zero cursor position remains part of the key" {
     const testCondition = [2]zkcfg.parserTypes.CodePoint{ 'a', ':' };
-    const expectedKey = [1]zkcfg.parserTypes.CodePoint{'a'};
+    const expectedKey = [2]zkcfg.parserTypes.CodePoint{ 'a', ':' };
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.keyValuePair.recognizeKeyValuePair(
         arena.allocator(),
@@ -143,11 +143,10 @@ test "key value pair: a colon at the end at a non-zero cursor position records s
     )) |result| {
         try testHelpers.expectTestCursor(result.cursor, 2, 2, 7, null);
         try testHelpers.expectCodePointsEqual(&expectedKey, result.keyValuePair.key.items);
-        try testHelpers.expectLocationEqual(2, 5, 2, 5, result.keyValuePair.keyLocation);
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, ':'), result.keyValuePair.separator);
-        try testHelpers.expectPositionEqual(2, 6, result.keyValuePair.separatorPosition);
+        try testHelpers.expectLocationEqual(2, 5, 2, 6, result.keyValuePair.keyLocation);
+        try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), result.keyValuePair.colon);
         try testHelpers.expectLocationEqual(2, 5, 2, 6, result.keyValuePair.keyValuePairLocation);
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), result.keyValuePair.space);
+        try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), result.keyValuePair.space);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.value.items.len);
     } else {
         return error.TestUnexpectedResult;
@@ -169,12 +168,12 @@ test "key value pair: Record.init starts with empty key and value at the given p
     try std.testing.expectEqual(@as(usize, 3), record.keyLocation.end.lineNumber);
     try std.testing.expectEqual(@as(usize, 4), record.keyLocation.end.columnNumber);
     try std.testing.expectEqual(@as(usize, 0), record.key.items.len);
-    try std.testing.expectEqual(@as(usize, 3), record.separatorPosition.lineNumber);
-    try std.testing.expectEqual(@as(usize, 4), record.separatorPosition.columnNumber);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), record.separator);
+    try std.testing.expectEqual(@as(usize, 3), record.colonPosition.lineNumber);
+    try std.testing.expectEqual(@as(usize, 4), record.colonPosition.columnNumber);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), record.colon);
     try std.testing.expectEqual(@as(usize, 3), record.spacePosition.lineNumber);
     try std.testing.expectEqual(@as(usize, 4), record.spacePosition.columnNumber);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), record.space);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), record.space);
     try std.testing.expectEqual(@as(usize, 3), record.valueLocation.beginning.lineNumber);
     try std.testing.expectEqual(@as(usize, 4), record.valueLocation.beginning.columnNumber);
     try std.testing.expectEqual(@as(usize, 3), record.valueLocation.end.lineNumber);

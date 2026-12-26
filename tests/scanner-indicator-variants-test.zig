@@ -184,7 +184,7 @@ test "parser: a trailing single equals sign stays in key-value phase without a c
     try std.testing.expectEqual(@as(usize, 2), testHelpers.countKeyValuePairs(frontmatter));
     const pair = testHelpers.getKeyValuePair(frontmatter, 1) orelse return error.TestUnexpectedResult;
     try testHelpers.expectCodePointsEqual(&expectedKey, pair.key.items);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), pair.separator);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), pair.colon);
     try std.testing.expect(testHelpers.findClosingIndicator(frontmatter) == null);
     arena.deinit();
 }
@@ -199,7 +199,7 @@ test "parser: a trailing double equals sign stays in key-value phase without a c
     try std.testing.expectEqual(@as(usize, 2), testHelpers.countKeyValuePairs(frontmatter));
     const pair = testHelpers.getKeyValuePair(frontmatter, 1) orelse return error.TestUnexpectedResult;
     try testHelpers.expectCodePointsEqual(&expectedKey, pair.key.items);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), pair.separator);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), pair.colon);
     try std.testing.expect(testHelpers.findClosingIndicator(frontmatter) == null);
     arena.deinit();
 }
@@ -214,7 +214,7 @@ test "parser: a trailing mismatched third equals sign stays in key-value phase w
     try std.testing.expectEqual(@as(usize, 2), testHelpers.countKeyValuePairs(frontmatter));
     const pair = testHelpers.getKeyValuePair(frontmatter, 1) orelse return error.TestUnexpectedResult;
     try testHelpers.expectCodePointsEqual(&expectedKey, pair.key.items);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), pair.separator);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), pair.colon);
     try std.testing.expect(testHelpers.findClosingIndicator(frontmatter) == null);
     arena.deinit();
 }

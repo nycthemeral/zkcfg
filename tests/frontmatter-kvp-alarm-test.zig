@@ -57,14 +57,15 @@ test "alarm 0029: key with colon and space but no value emits ALARM-0029" {
     arena.deinit();
 }
 
-test "alarm 0029: key with colon and no space or value emits ALARM-0029" {
+test "alarm 0025: key with colon and no space emits ALARM-0025 and no ALARM-0029" {
     const testCondition = [12]zkcfg.parserTypes.CodePoint{
         '=', '=', '=', '\n', 'k', 'e', 'y', ':', '\n', '=', '=', '=',
     };
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     const frontmatter = try zkcfg.parser.zkSourceScan(arena.allocator(), &testCondition);
-    try std.testing.expectEqual(@as(usize, 1), frontmatter.alarms0029.items.len);
-    try testHelpers.expectPositionEqual(1, 4, frontmatter.alarms0029.items[0].alarmPosition);
+    try std.testing.expectEqual(@as(usize, 1), frontmatter.alarms0025.items.len);
+    try testHelpers.expectPositionEqual(1, 0, frontmatter.alarms0025.items[0].alarmPosition);
+    try std.testing.expectEqual(@as(usize, 0), frontmatter.alarms0029.items.len);
     arena.deinit();
 }
 
@@ -83,19 +84,19 @@ test "alarm 0029: empty key and empty value emit both ALARM-0026 and ALARM-0029"
 }
 
 test "alarm 0029: multiple empty values each emit ALARM-0029 at their value position" {
-    const testCondition = [15]zkcfg.parserTypes.CodePoint{
-        '=', '=', '=',  '\n', 'a', ':', ' ',  '\n',
-        'b', ':', '\n', '=',  '=', '=', '\n',
+    const testCondition = [16]zkcfg.parserTypes.CodePoint{
+        '=', '=', '=', '\n', 'a', ':', ' ', '\n',
+        'b', ':', ' ', '\n', '=', '=', '=', '\n',
     };
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
-    const frontmatter = try zkcfg.parser.zkSourceScan(arena.allocator(), testCondition[0..14]);
+    const frontmatter = try zkcfg.parser.zkSourceScan(arena.allocator(), testCondition[0..15]);
     try std.testing.expectEqual(@as(usize, 2), frontmatter.alarms0029.items.len);
     try testHelpers.expectPositionEqual(1, 3, frontmatter.alarms0029.items[0].alarmPosition);
-    try testHelpers.expectPositionEqual(2, 2, frontmatter.alarms0029.items[1].alarmPosition);
+    try testHelpers.expectPositionEqual(2, 3, frontmatter.alarms0029.items[1].alarmPosition);
     arena.deinit();
 }
 
-test "alarm 0029: space value, missing-space value, and tab after colon do not emit ALARM-0029" {
+test "alarm 0029: space value, missing-space colon, and tab after colon do not emit ALARM-0029" {
     const testCondition = [22]zkcfg.parserTypes.CodePoint{
         '=',  '=', '=', '\n',
         'a',  ':', ' ', ' ',
@@ -107,10 +108,9 @@ test "alarm 0029: space value, missing-space value, and tab after colon do not e
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     const frontmatter = try zkcfg.parser.zkSourceScan(arena.allocator(), testCondition[0..20]);
     try std.testing.expectEqual(@as(usize, 0), frontmatter.alarms0029.items.len);
-    const missingSpacePair = testHelpers.getKeyValuePair(frontmatter, 1) orelse return error.TestUnexpectedResult;
-    try std.testing.expectEqual(@as(usize, 1), missingSpacePair.alarms0027.items.len);
-    const tabPair = testHelpers.getKeyValuePair(frontmatter, 2) orelse return error.TestUnexpectedResult;
-    try std.testing.expectEqual(@as(usize, 1), tabPair.alarms0028.items.len);
+    try std.testing.expectEqual(@as(usize, 2), frontmatter.alarms0025.items.len);
+    try testHelpers.expectPositionEqual(2, 0, frontmatter.alarms0025.items[0].alarmPosition);
+    try testHelpers.expectPositionEqual(3, 0, frontmatter.alarms0025.items[1].alarmPosition);
     arena.deinit();
 }
 
@@ -241,20 +241,21 @@ test "alarm 0029: empty value at end of unclosed block emits ALARM-0029 and ALAR
     try testHelpers.expectPositionEqual(1, 5, firstResult.alarms0024.items[0].alarmPosition);
 
     const secondResult = try zkcfg.parser.zkSourceScan(arena.allocator(), &withoutSpace);
-    try std.testing.expectEqual(@as(usize, 1), secondResult.alarms0029.items.len);
-    try testHelpers.expectPositionEqual(1, 4, secondResult.alarms0029.items[0].alarmPosition);
+    try std.testing.expectEqual(@as(usize, 1), secondResult.alarms0025.items.len);
+    try testHelpers.expectPositionEqual(1, 0, secondResult.alarms0025.items[0].alarmPosition);
+    try std.testing.expectEqual(@as(usize, 0), secondResult.alarms0029.items.len);
     try std.testing.expectEqual(@as(usize, 1), secondResult.alarms0024.items.len);
     try testHelpers.expectPositionEqual(1, 4, secondResult.alarms0024.items[0].alarmPosition);
     arena.deinit();
 }
 
-test "alarm 0029: indented empty value, colon-only line, and CRLF/CR endings emit ALARM-0029" {
+test "alarm 0029: indented empty value, colon-only line, and CRLF/CR endings" {
     const indentedEmpty = [15]zkcfg.parserTypes.CodePoint{
         '=', '=', '=', '\n', ' ', ' ', 'k', 'e', 'y', ':', ' ', '\n', '=', '=', '=',
     };
     const colonOnly = [9]zkcfg.parserTypes.CodePoint{ '=', '=', '=', '\n', ':', '\n', '=', '=', '=' };
-    const crlfAndCr = [16]zkcfg.parserTypes.CodePoint{
-        '=', '=', '=', '\n', 'k', 'e', 'y', ':', ' ', '\r', '\n', 'k', ':', '\r', '=', '=',
+    const crlfAndCr = [17]zkcfg.parserTypes.CodePoint{
+        '=', '=', '=', '\n', 'k', 'e', 'y', ':', ' ', '\r', '\n', 'k', ':', ' ', '\r', '=', '=',
     };
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     const indentedResult = try zkcfg.parser.zkSourceScan(arena.allocator(), &indentedEmpty);
@@ -264,19 +265,19 @@ test "alarm 0029: indented empty value, colon-only line, and CRLF/CR endings emi
 
     const colonOnlyResult = try zkcfg.parser.zkSourceScan(arena.allocator(), &colonOnly);
     const colonPair = testHelpers.getKeyValuePair(colonOnlyResult, 0) orelse return error.TestUnexpectedResult;
-    try std.testing.expectEqual(@as(usize, 1), colonPair.alarms0026.items.len);
-    try testHelpers.expectPositionEqual(1, 0, colonPair.alarms0026.items[0].alarmPosition);
-    try std.testing.expectEqual(@as(usize, 1), colonOnlyResult.alarms0029.items.len);
-    try testHelpers.expectPositionEqual(1, 1, colonOnlyResult.alarms0029.items[0].alarmPosition);
+    try std.testing.expectEqual(@as(usize, 0), colonPair.alarms0026.items.len);
+    try std.testing.expectEqual(@as(usize, 1), colonOnlyResult.alarms0025.items.len);
+    try testHelpers.expectPositionEqual(1, 0, colonOnlyResult.alarms0025.items[0].alarmPosition);
+    try std.testing.expectEqual(@as(usize, 0), colonOnlyResult.alarms0029.items.len);
 
-    const crlfCrResult = try zkcfg.parser.zkSourceScan(arena.allocator(), crlfAndCr[0..14]);
+    const crlfCrResult = try zkcfg.parser.zkSourceScan(arena.allocator(), crlfAndCr[0..15]);
     try std.testing.expectEqual(@as(usize, 2), crlfCrResult.alarms0029.items.len);
     try testHelpers.expectPositionEqual(1, 5, crlfCrResult.alarms0029.items[0].alarmPosition);
-    try testHelpers.expectPositionEqual(2, 2, crlfCrResult.alarms0029.items[1].alarmPosition);
+    try testHelpers.expectPositionEqual(2, 3, crlfCrResult.alarms0029.items[1].alarmPosition);
     arena.deinit();
 }
 
-test "alarm 0030: duplicate keys combined with ALARM-0027, ALARM-0028, and ALARM-0029" {
+test "alarm 0030: duplicate keys combined with ALARM-0029 and non-delimited lines" {
     const withEmptyValue = [16]zkcfg.parserTypes.CodePoint{
         '=', '=', '=', '\n', 'a', ':', ' ', '\n', 'a', ':', ' ', '1', '\n', '=', '=', '=',
     };
@@ -294,17 +295,12 @@ test "alarm 0030: duplicate keys combined with ALARM-0027, ALARM-0028, and ALARM
     try testHelpers.expectPositionEqual(2, 0, emptyValResult.alarms0030.items[0].alarmPosition);
 
     const missingSpaceResult = try zkcfg.parser.zkSourceScan(arena.allocator(), &withMissingSpace);
-    const firstMissingPair = testHelpers.getKeyValuePair(missingSpaceResult, 0) orelse
-        return error.TestUnexpectedResult;
-    try std.testing.expectEqual(@as(usize, 1), firstMissingPair.alarms0027.items.len);
-    try std.testing.expectEqual(@as(usize, 1), missingSpaceResult.alarms0030.items.len);
-    try testHelpers.expectPositionEqual(2, 0, missingSpaceResult.alarms0030.items[0].alarmPosition);
+    try std.testing.expectEqual(@as(usize, 1), missingSpaceResult.alarms0025.items.len);
+    try std.testing.expectEqual(@as(usize, 0), missingSpaceResult.alarms0030.items.len);
 
     const tabResult = try zkcfg.parser.zkSourceScan(arena.allocator(), &withTabAfterColon);
-    const firstTabPair = testHelpers.getKeyValuePair(tabResult, 0) orelse return error.TestUnexpectedResult;
-    try std.testing.expectEqual(@as(usize, 1), firstTabPair.alarms0028.items.len);
-    try std.testing.expectEqual(@as(usize, 1), tabResult.alarms0030.items.len);
-    try testHelpers.expectPositionEqual(2, 0, tabResult.alarms0030.items[0].alarmPosition);
+    try std.testing.expectEqual(@as(usize, 1), tabResult.alarms0025.items.len);
+    try std.testing.expectEqual(@as(usize, 0), tabResult.alarms0030.items.len);
     arena.deinit();
 }
 

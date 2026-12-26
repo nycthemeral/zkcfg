@@ -41,7 +41,7 @@ test "parser: all record locations use inclusive end positions in one document" 
     const pair = testHelpers.getKeyValuePair(frontmatter, 0) orelse return error.TestUnexpectedResult;
     try testHelpers.expectCodePointsEqual(&expectedKey, pair.key.items);
     try testHelpers.expectLocationEqual(1, 2, 1, 4, pair.keyLocation);
-    try testHelpers.expectPositionEqual(1, 5, pair.separatorPosition);
+    try testHelpers.expectPositionEqual(1, 5, pair.colonPosition);
     try testHelpers.expectPositionEqual(1, 6, pair.spacePosition);
     try testHelpers.expectCodePointsEqual(&expectedValue, pair.value.items);
     try testHelpers.expectLocationEqual(1, 7, 1, 11, pair.valueLocation);

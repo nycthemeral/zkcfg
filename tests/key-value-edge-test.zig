@@ -51,8 +51,8 @@ test "parser: a space before the separator belongs to the key" {
     }
     try std.testing.expectEqual(@as(usize, 0), keyValuePair.keyLocation.beginning.columnNumber);
     try std.testing.expectEqual(@as(usize, 1), keyValuePair.keyLocation.end.columnNumber);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, ':'), keyValuePair.separator);
-    try std.testing.expectEqual(@as(usize, 2), keyValuePair.separatorPosition.columnNumber);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, ':'), keyValuePair.colon);
+    try std.testing.expectEqual(@as(usize, 2), keyValuePair.colonPosition.columnNumber);
     try std.testing.expectEqual(@as(usize, 3), keyValuePair.spacePosition.columnNumber);
     try std.testing.expectEqual(@as(usize, 1), keyValuePair.value.items.len);
     for (keyValuePair.value.items) |codePoint| {
@@ -87,7 +87,7 @@ test "parser: non-ASCII code points are preserved and positions count code point
     try std.testing.expectEqual(@as(usize, 1), keyValuePair.keyLocation.beginning.lineNumber);
     try std.testing.expectEqual(@as(usize, 0), keyValuePair.keyLocation.beginning.columnNumber);
     try std.testing.expectEqual(@as(usize, 2), keyValuePair.keyLocation.end.columnNumber);
-    try std.testing.expectEqual(@as(usize, 3), keyValuePair.separatorPosition.columnNumber);
+    try std.testing.expectEqual(@as(usize, 3), keyValuePair.colonPosition.columnNumber);
     try std.testing.expectEqual(@as(usize, 4), keyValuePair.spacePosition.columnNumber);
     try std.testing.expectEqual(@as(usize, 6), keyValuePair.value.items.len);
     expectedIndex = 0;
@@ -121,7 +121,7 @@ test "parser: the maximum Unicode code point is preserved in key and value" {
     }
     try std.testing.expectEqual(@as(usize, 0), keyValuePair.keyLocation.beginning.columnNumber);
     try std.testing.expectEqual(@as(usize, 1), keyValuePair.keyLocation.end.columnNumber);
-    try std.testing.expectEqual(@as(usize, 2), keyValuePair.separatorPosition.columnNumber);
+    try std.testing.expectEqual(@as(usize, 2), keyValuePair.colonPosition.columnNumber);
     try std.testing.expectEqual(@as(usize, 3), keyValuePair.spacePosition.columnNumber);
     try std.testing.expectEqual(@as(usize, 1), keyValuePair.value.items.len);
     for (keyValuePair.value.items) |codePoint| {
@@ -149,7 +149,7 @@ test "parser: a line beginning with a single equals sign is recorded as a key-va
     const keyValuePair = testHelpers.getKeyValuePair(frontmatter, 0) orelse return error.TestUnexpectedResult;
     try testHelpers.expectCodePointsEqual(&expectedKey, keyValuePair.key.items);
     try testHelpers.expectLocationEqual(1, 0, 1, 3, keyValuePair.keyLocation);
-    try testHelpers.expectPositionEqual(1, 4, keyValuePair.separatorPosition);
+    try testHelpers.expectPositionEqual(1, 4, keyValuePair.colonPosition);
     try testHelpers.expectPositionEqual(1, 5, keyValuePair.spacePosition);
     try testHelpers.expectCodePointsEqual(&expectedValue, keyValuePair.value.items);
     try testHelpers.expectLocationEqual(1, 6, 1, 10, keyValuePair.valueLocation);

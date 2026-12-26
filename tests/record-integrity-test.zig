@@ -92,11 +92,11 @@ fn collectRecordedEntries(
                     codePoint,
                 );
             }
-            if (pair.separator != 0) {
-                try appendPositionedEntry(allocator, &entries, pair.separatorPosition, pair.separator);
+            if (pair.colon) |colon| {
+                try appendPositionedEntry(allocator, &entries, pair.colonPosition, colon);
             }
-            if (pair.space != 0) {
-                try appendPositionedEntry(allocator, &entries, pair.spacePosition, pair.space);
+            if (pair.space) |space| {
+                try appendPositionedEntry(allocator, &entries, pair.spacePosition, space);
             }
             for (pair.kvpContent.items, 0..) |codePoint, index| {
                 try appendPositionedEntry(
@@ -266,13 +266,13 @@ test "parser: no recorded source position appears in more than one record field"
     try std.testing.expectEqual(@as(usize, 3), closingIndicator.closingIndicatorContentPosition.items[0].columnNumber);
     for (frontmatter.slots.items) |slot| {
         if (slot.keyValuePair) |pair| {
-            if (pair.separator != 0) {
+            if (pair.colon != null) {
                 try std.testing.expectEqual(
                     pair.keyLocation.end.columnNumber + 1,
-                    pair.separatorPosition.columnNumber,
+                    pair.colonPosition.columnNumber,
                 );
                 try std.testing.expectEqual(
-                    pair.separatorPosition.columnNumber + 1,
+                    pair.colonPosition.columnNumber + 1,
                     pair.spacePosition.columnNumber,
                 );
                 try std.testing.expectEqual(

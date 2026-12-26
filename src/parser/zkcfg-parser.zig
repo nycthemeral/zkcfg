@@ -124,8 +124,10 @@ pub fn zkSourceScan(
             allocator,
             scanCursor,
         )) |recognizedKeyValuePair| {
-            if (recognizedKeyValuePair.keyValuePair.separator !=
-                frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator)
+            if (!(recognizedKeyValuePair.keyValuePair.colon ==
+                frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.colon and
+                recognizedKeyValuePair.keyValuePair.space ==
+                    frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.space))
             {
                 try frontmatter.alarms0025.append(
                     allocator,
@@ -136,8 +138,10 @@ pub fn zkSourceScan(
             }
 
             if (frontmatterTypes.Frontmatter.Rules.prohibitsEmptyValue and
-                recognizedKeyValuePair.keyValuePair.separator ==
-                    frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator and
+                recognizedKeyValuePair.keyValuePair.colon ==
+                    frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.colon and
+                recognizedKeyValuePair.keyValuePair.space ==
+                    frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.space and
                 recognizedKeyValuePair.keyValuePair.kvpContent.items.len == 0 and
                 recognizedKeyValuePair.keyValuePair.value.items.len == 0)
             {
@@ -246,16 +250,20 @@ fn findDuplicateKeyPosition(
     frontmatter: frontmatterRecord.Record,
     recognizedKeyValuePair: keyValuePairRecord.Record,
 ) ?parserTypes.Position {
-    if (recognizedKeyValuePair.separator !=
-        frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator)
+    if (!(recognizedKeyValuePair.colon ==
+        frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.colon and
+        recognizedKeyValuePair.space ==
+            frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.space))
     {
         return null;
     }
 
     for (frontmatter.slots.items) |column0Slot| {
         if (column0Slot.keyValuePair) |recordedKeyValuePair| {
-            if (recordedKeyValuePair.separator ==
-                frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator and
+            if (recordedKeyValuePair.colon ==
+                frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.colon and
+                recordedKeyValuePair.space ==
+                    frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.space and
                 recordedKeyValuePair.key.items.len ==
                     recognizedKeyValuePair.key.items.len)
             {

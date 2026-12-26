@@ -14,9 +14,9 @@ test "key value pair: key and value record their content and locations" {
         try testHelpers.expectTestCursor(result.cursor, 10, 0, 10, null);
         try testHelpers.expectCodePointsEqual(&expectedKey, result.keyValuePair.key.items);
         try testHelpers.expectLocationEqual(0, 0, 0, 2, result.keyValuePair.keyLocation);
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, ':'), result.keyValuePair.separator);
-        try testHelpers.expectPositionEqual(0, 3, result.keyValuePair.separatorPosition);
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, ' '), result.keyValuePair.space);
+        try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, ':'), result.keyValuePair.colon);
+        try testHelpers.expectPositionEqual(0, 3, result.keyValuePair.colonPosition);
+        try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, ' '), result.keyValuePair.space);
         try testHelpers.expectPositionEqual(0, 4, result.keyValuePair.spacePosition);
         try testHelpers.expectCodePointsEqual(&expectedValue, result.keyValuePair.value.items);
         try testHelpers.expectLocationEqual(0, 5, 0, 9, result.keyValuePair.valueLocation);
@@ -38,9 +38,9 @@ test "key value pair: a one-character key and value record inclusive end positio
         try std.testing.expectEqual(@as(usize, 1), result.keyValuePair.key.items.len);
         try testHelpers.expectPositionEqual(0, 0, result.keyValuePair.keyLocation.beginning);
         try testHelpers.expectPositionEqual(0, 0, result.keyValuePair.keyLocation.end);
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, ':'), result.keyValuePair.separator);
-        try testHelpers.expectPositionEqual(0, 1, result.keyValuePair.separatorPosition);
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, ' '), result.keyValuePair.space);
+        try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, ':'), result.keyValuePair.colon);
+        try testHelpers.expectPositionEqual(0, 1, result.keyValuePair.colonPosition);
+        try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, ' '), result.keyValuePair.space);
         try testHelpers.expectPositionEqual(0, 2, result.keyValuePair.spacePosition);
         try std.testing.expectEqual(@as(usize, 1), result.keyValuePair.value.items.len);
         try testHelpers.expectPositionEqual(0, 3, result.keyValuePair.valueLocation.beginning);
@@ -63,7 +63,7 @@ test "key value pair: key content can include spaces and tabs" {
         try testHelpers.expectTestCursor(result.cursor, 8, 0, 8, null);
         try testHelpers.expectCodePointsEqual(&expectedKey, result.keyValuePair.key.items);
         try testHelpers.expectPositionEqual(0, 4, result.keyValuePair.keyLocation.end);
-        try testHelpers.expectPositionEqual(0, 5, result.keyValuePair.separatorPosition);
+        try testHelpers.expectPositionEqual(0, 5, result.keyValuePair.colonPosition);
         try testHelpers.expectPositionEqual(0, 6, result.keyValuePair.spacePosition);
         try std.testing.expectEqual(@as(usize, 1), result.keyValuePair.value.items.len);
         try testHelpers.expectPositionEqual(0, 7, result.keyValuePair.valueLocation.beginning);
@@ -87,7 +87,7 @@ test "key value pair: value content can include spaces, tabs, and colons" {
     )) |result| {
         try testHelpers.expectTestCursor(result.cursor, 12, 0, 12, null);
         try std.testing.expectEqual(@as(usize, 1), result.keyValuePair.key.items.len);
-        try testHelpers.expectPositionEqual(0, 1, result.keyValuePair.separatorPosition);
+        try testHelpers.expectPositionEqual(0, 1, result.keyValuePair.colonPosition);
         try testHelpers.expectPositionEqual(0, 2, result.keyValuePair.spacePosition);
         try testHelpers.expectCodePointsEqual(&expectedValue, result.keyValuePair.value.items);
         try testHelpers.expectLocationEqual(0, 3, 0, 11, result.keyValuePair.valueLocation);
@@ -107,7 +107,7 @@ test "key value pair: an extra space after the colon space is recorded as the va
     )) |result| {
         try testHelpers.expectTestCursor(result.cursor, 4, 0, 4, null);
         try std.testing.expectEqual(@as(usize, 1), result.keyValuePair.key.items.len);
-        try testHelpers.expectPositionEqual(0, 1, result.keyValuePair.separatorPosition);
+        try testHelpers.expectPositionEqual(0, 1, result.keyValuePair.colonPosition);
         try testHelpers.expectPositionEqual(0, 2, result.keyValuePair.spacePosition);
         try std.testing.expectEqual(@as(usize, 1), result.keyValuePair.value.items.len);
         for (result.keyValuePair.value.items) |codePoint| {
@@ -131,9 +131,9 @@ test "key value pair: an empty key records separator, value, and ALARM-0026" {
     )) |result| {
         try testHelpers.expectTestCursor(result.cursor, 7, 0, 7, null);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.key.items.len);
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, ':'), result.keyValuePair.separator);
-        try testHelpers.expectPositionEqual(0, 0, result.keyValuePair.separatorPosition);
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, ' '), result.keyValuePair.space);
+        try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, ':'), result.keyValuePair.colon);
+        try testHelpers.expectPositionEqual(0, 0, result.keyValuePair.colonPosition);
+        try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, ' '), result.keyValuePair.space);
         try testHelpers.expectPositionEqual(0, 1, result.keyValuePair.spacePosition);
         try testHelpers.expectCodePointsEqual(&expectedValue, result.keyValuePair.value.items);
         try testHelpers.expectLocationEqual(0, 2, 0, 6, result.keyValuePair.valueLocation);
@@ -158,9 +158,9 @@ test "key value pair: a colon followed by a space at the end of the line records
     )) |result| {
         try testHelpers.expectTestCursor(result.cursor, 3, 0, 3, null);
         try testHelpers.expectCodePointsEqual(&expectedKey, result.keyValuePair.key.items);
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, ':'), result.keyValuePair.separator);
-        try testHelpers.expectPositionEqual(0, 1, result.keyValuePair.separatorPosition);
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, ' '), result.keyValuePair.space);
+        try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, ':'), result.keyValuePair.colon);
+        try testHelpers.expectPositionEqual(0, 1, result.keyValuePair.colonPosition);
+        try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, ' '), result.keyValuePair.space);
         try testHelpers.expectPositionEqual(0, 2, result.keyValuePair.spacePosition);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.value.items.len);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.kvpContent.items.len);
@@ -173,9 +173,9 @@ test "key value pair: a colon followed by a space at the end of the line records
     arena.deinit();
 }
 
-test "key value pair: a colon at the end of the line records key and separator without space" {
+test "key value pair: a colon at the end of the line remains part of the key with unset separator" {
     const testCondition = [2]zkcfg.parserTypes.CodePoint{ 'a', ':' };
-    const expectedKey = [1]zkcfg.parserTypes.CodePoint{'a'};
+    const expectedKey = [2]zkcfg.parserTypes.CodePoint{ 'a', ':' };
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.keyValuePair.recognizeKeyValuePair(
         arena.allocator(),
@@ -183,9 +183,8 @@ test "key value pair: a colon at the end of the line records key and separator w
     )) |result| {
         try testHelpers.expectTestCursor(result.cursor, 2, 0, 2, null);
         try testHelpers.expectCodePointsEqual(&expectedKey, result.keyValuePair.key.items);
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, ':'), result.keyValuePair.separator);
-        try testHelpers.expectPositionEqual(0, 1, result.keyValuePair.separatorPosition);
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), result.keyValuePair.space);
+        try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), result.keyValuePair.colon);
+        try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), result.keyValuePair.space);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.value.items.len);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.kvpContent.items.len);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0026.items.len);
@@ -197,9 +196,9 @@ test "key value pair: a colon at the end of the line records key and separator w
     arena.deinit();
 }
 
-test "key value pair: a colon immediately before a line feed stops at the line feed" {
+test "key value pair: a colon immediately before a line feed remains part of the key and stops at the line feed" {
     const testCondition = [4]zkcfg.parserTypes.CodePoint{ 'a', ':', '\n', 'b' };
-    const expectedKey = [1]zkcfg.parserTypes.CodePoint{'a'};
+    const expectedKey = [2]zkcfg.parserTypes.CodePoint{ 'a', ':' };
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.keyValuePair.recognizeKeyValuePair(
         arena.allocator(),
@@ -207,8 +206,8 @@ test "key value pair: a colon immediately before a line feed stops at the line f
     )) |result| {
         try testHelpers.expectTestCursor(result.cursor, 2, 0, 2, '\n');
         try testHelpers.expectCodePointsEqual(&expectedKey, result.keyValuePair.key.items);
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, ':'), result.keyValuePair.separator);
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), result.keyValuePair.space);
+        try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), result.keyValuePair.colon);
+        try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), result.keyValuePair.space);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.value.items.len);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.kvpContent.items.len);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0026.items.len);
@@ -220,9 +219,9 @@ test "key value pair: a colon immediately before a line feed stops at the line f
     arena.deinit();
 }
 
-test "key value pair: a colon immediately before a carriage return stops at the carriage return" {
+test "key value pair: a colon immediately before a carriage return remains part of the key and stops at CR" {
     const testCondition = [4]zkcfg.parserTypes.CodePoint{ 'a', ':', '\r', 'b' };
-    const expectedKey = [1]zkcfg.parserTypes.CodePoint{'a'};
+    const expectedKey = [2]zkcfg.parserTypes.CodePoint{ 'a', ':' };
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.keyValuePair.recognizeKeyValuePair(
         arena.allocator(),
@@ -230,8 +229,8 @@ test "key value pair: a colon immediately before a carriage return stops at the 
     )) |result| {
         try testHelpers.expectTestCursor(result.cursor, 2, 0, 2, '\r');
         try testHelpers.expectCodePointsEqual(&expectedKey, result.keyValuePair.key.items);
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, ':'), result.keyValuePair.separator);
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), result.keyValuePair.space);
+        try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), result.keyValuePair.colon);
+        try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), result.keyValuePair.space);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.value.items.len);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.kvpContent.items.len);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0026.items.len);
@@ -253,8 +252,8 @@ test "key value pair: a colon and space immediately before a carriage return sto
     )) |result| {
         try testHelpers.expectTestCursor(result.cursor, 3, 0, 3, '\r');
         try testHelpers.expectCodePointsEqual(&expectedKey, result.keyValuePair.key.items);
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, ':'), result.keyValuePair.separator);
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, ' '), result.keyValuePair.space);
+        try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, ':'), result.keyValuePair.colon);
+        try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, ' '), result.keyValuePair.space);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.value.items.len);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.kvpContent.items.len);
     } else {
@@ -263,21 +262,20 @@ test "key value pair: a colon and space immediately before a carriage return sto
     arena.deinit();
 }
 
-test "key value pair: a colon-only line records separator and ALARM-0026" {
+test "key value pair: a colon-only line remains part of the key with unset separator" {
     const testCondition = [1]zkcfg.parserTypes.CodePoint{':'};
+    const expectedKey = [1]zkcfg.parserTypes.CodePoint{':'};
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.keyValuePair.recognizeKeyValuePair(
         arena.allocator(),
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try testHelpers.expectTestCursor(result.cursor, 1, 0, 1, null);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.key.items.len);
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, ':'), result.keyValuePair.separator);
-        try testHelpers.expectPositionEqual(0, 0, result.keyValuePair.separatorPosition);
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), result.keyValuePair.space);
+        try testHelpers.expectCodePointsEqual(&expectedKey, result.keyValuePair.key.items);
+        try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), result.keyValuePair.colon);
+        try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), result.keyValuePair.space);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.value.items.len);
-        try std.testing.expectEqual(@as(usize, 1), result.keyValuePair.alarms0026.items.len);
-        try testHelpers.expectPositionEqual(0, 0, result.keyValuePair.alarms0026.items[0].alarmPosition);
+        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0026.items.len);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0027.items.len);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0028.items.len);
     } else {
@@ -295,8 +293,8 @@ test "key value pair: an empty key with a space at the end of the line records A
     )) |result| {
         try testHelpers.expectTestCursor(result.cursor, 2, 0, 2, null);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.key.items.len);
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, ':'), result.keyValuePair.separator);
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, ' '), result.keyValuePair.space);
+        try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, ':'), result.keyValuePair.colon);
+        try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, ' '), result.keyValuePair.space);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.value.items.len);
         try std.testing.expectEqual(@as(usize, 1), result.keyValuePair.alarms0026.items.len);
         try testHelpers.expectPositionEqual(0, 0, result.keyValuePair.alarms0026.items[0].alarmPosition);
@@ -308,26 +306,23 @@ test "key value pair: an empty key with a space at the end of the line records A
     arena.deinit();
 }
 
-test "key value pair: an empty key followed immediately by non-space records ALARM-0026, ALARM-0027, and kvpContent" {
+test "key value pair: a leading colon followed by non-space remains part of the key with unset separator" {
     const testCondition = [2]zkcfg.parserTypes.CodePoint{ ':', 'b' };
-    const expectedKvpContent = [1]zkcfg.parserTypes.CodePoint{'b'};
+    const expectedKey = [2]zkcfg.parserTypes.CodePoint{ ':', 'b' };
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.keyValuePair.recognizeKeyValuePair(
         arena.allocator(),
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try testHelpers.expectTestCursor(result.cursor, 2, 0, 2, null);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.key.items.len);
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, ':'), result.keyValuePair.separator);
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), result.keyValuePair.space);
-        try testHelpers.expectCodePointsEqual(&expectedKvpContent, result.keyValuePair.kvpContent.items);
-        try std.testing.expectEqual(@as(usize, 1), result.keyValuePair.kvpContentPosition.items.len);
-        try testHelpers.expectPositionEqual(0, 1, result.keyValuePair.kvpContentPosition.items[0]);
+        try testHelpers.expectCodePointsEqual(&expectedKey, result.keyValuePair.key.items);
+        try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), result.keyValuePair.colon);
+        try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), result.keyValuePair.space);
+        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.kvpContent.items.len);
+        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.kvpContentPosition.items.len);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.value.items.len);
-        try std.testing.expectEqual(@as(usize, 1), result.keyValuePair.alarms0026.items.len);
-        try testHelpers.expectPositionEqual(0, 0, result.keyValuePair.alarms0026.items[0].alarmPosition);
-        try std.testing.expectEqual(@as(usize, 1), result.keyValuePair.alarms0027.items.len);
-        try testHelpers.expectPositionEqual(0, 1, result.keyValuePair.alarms0027.items[0].alarmPosition);
+        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0026.items.len);
+        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0027.items.len);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0028.items.len);
     } else {
         return error.TestUnexpectedResult;
@@ -335,10 +330,9 @@ test "key value pair: an empty key followed immediately by non-space records ALA
     arena.deinit();
 }
 
-test "key value pair: a colon followed by non-space records ALARM-0027 and kvpContent" {
+test "key value pair: a colon followed by non-space remains part of the key with unset separator" {
     const testCondition = [3]zkcfg.parserTypes.CodePoint{ 'a', ':', 'b' };
-    const expectedKey = [1]zkcfg.parserTypes.CodePoint{'a'};
-    const expectedKvpContent = [1]zkcfg.parserTypes.CodePoint{'b'};
+    const expectedKey = [3]zkcfg.parserTypes.CodePoint{ 'a', ':', 'b' };
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.keyValuePair.recognizeKeyValuePair(
         arena.allocator(),
@@ -346,15 +340,13 @@ test "key value pair: a colon followed by non-space records ALARM-0027 and kvpCo
     )) |result| {
         try testHelpers.expectTestCursor(result.cursor, 3, 0, 3, null);
         try testHelpers.expectCodePointsEqual(&expectedKey, result.keyValuePair.key.items);
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, ':'), result.keyValuePair.separator);
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), result.keyValuePair.space);
-        try testHelpers.expectCodePointsEqual(&expectedKvpContent, result.keyValuePair.kvpContent.items);
-        try std.testing.expectEqual(@as(usize, 1), result.keyValuePair.kvpContentPosition.items.len);
-        try testHelpers.expectPositionEqual(0, 2, result.keyValuePair.kvpContentPosition.items[0]);
+        try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), result.keyValuePair.colon);
+        try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), result.keyValuePair.space);
+        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.kvpContent.items.len);
+        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.kvpContentPosition.items.len);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.value.items.len);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0026.items.len);
-        try std.testing.expectEqual(@as(usize, 1), result.keyValuePair.alarms0027.items.len);
-        try testHelpers.expectPositionEqual(0, 2, result.keyValuePair.alarms0027.items[0].alarmPosition);
+        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0027.items.len);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0028.items.len);
     } else {
         return error.TestUnexpectedResult;

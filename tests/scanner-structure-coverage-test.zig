@@ -49,7 +49,7 @@ test "parser: multiple blank lines after the opening indicator precede line-thre
     try testHelpers.expectLocationEqual(3, 0, 3, 3, pair.keyValuePairLocation);
     try testHelpers.expectPositionEqual(3, 0, pair.keyLocation.beginning);
     try testHelpers.expectPositionEqual(3, 0, pair.keyLocation.end);
-    try testHelpers.expectPositionEqual(3, 1, pair.separatorPosition);
+    try testHelpers.expectPositionEqual(3, 1, pair.colonPosition);
     try testHelpers.expectPositionEqual(3, 2, pair.spacePosition);
     try testHelpers.expectLocationEqual(3, 3, 3, 3, pair.valueLocation);
     const closing = testHelpers.findClosingIndicator(frontmatter) orelse return error.TestUnexpectedResult;

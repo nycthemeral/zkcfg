@@ -148,8 +148,8 @@ test "parser: blank lines and whitespace-only lines are skipped between key-valu
     try std.testing.expectEqual(@as(usize, 4), secondPair.keyLocation.beginning.lineNumber);
     try std.testing.expectEqual(@as(usize, 1), secondPair.keyLocation.beginning.columnNumber);
     try std.testing.expectEqual(@as(usize, 5), secondPair.keyLocation.end.columnNumber);
-    try std.testing.expectEqual(@as(usize, 4), secondPair.separatorPosition.lineNumber);
-    try std.testing.expectEqual(@as(usize, 6), secondPair.separatorPosition.columnNumber);
+    try std.testing.expectEqual(@as(usize, 4), secondPair.colonPosition.lineNumber);
+    try std.testing.expectEqual(@as(usize, 6), secondPair.colonPosition.columnNumber);
     try std.testing.expectEqual(@as(usize, 4), secondPair.spacePosition.lineNumber);
     try std.testing.expectEqual(@as(usize, 7), secondPair.spacePosition.columnNumber);
     try std.testing.expectEqual(@as(usize, 4), secondPair.valueLocation.beginning.lineNumber);

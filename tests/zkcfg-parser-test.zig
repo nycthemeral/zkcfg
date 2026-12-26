@@ -41,8 +41,8 @@ test "parser: a complete frontmatter document records opening indicator, key-val
         try std.testing.expectEqual(expectedTitleKey[expectedIndex], codePoint);
         expectedIndex += 1;
     }
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, ':'), titlePair.separator);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, ' '), titlePair.space);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, ':'), titlePair.colon);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, ' '), titlePair.space);
     try std.testing.expectEqual(@as(usize, 5), titlePair.value.items.len);
     expectedIndex = 0;
     for (titlePair.value.items) |codePoint| {
@@ -56,8 +56,8 @@ test "parser: a complete frontmatter document records opening indicator, key-val
     try std.testing.expectEqual(@as(usize, 1), titlePair.keyLocation.beginning.lineNumber);
     try std.testing.expectEqual(@as(usize, 0), titlePair.keyLocation.beginning.columnNumber);
     try std.testing.expectEqual(@as(usize, 4), titlePair.keyLocation.end.columnNumber);
-    try std.testing.expectEqual(@as(usize, 1), titlePair.separatorPosition.lineNumber);
-    try std.testing.expectEqual(@as(usize, 5), titlePair.separatorPosition.columnNumber);
+    try std.testing.expectEqual(@as(usize, 1), titlePair.colonPosition.lineNumber);
+    try std.testing.expectEqual(@as(usize, 5), titlePair.colonPosition.columnNumber);
     try std.testing.expectEqual(@as(usize, 1), titlePair.spacePosition.lineNumber);
     try std.testing.expectEqual(@as(usize, 6), titlePair.spacePosition.columnNumber);
     try std.testing.expectEqual(@as(usize, 1), titlePair.valueLocation.beginning.lineNumber);
@@ -83,8 +83,8 @@ test "parser: a complete frontmatter document records opening indicator, key-val
     try std.testing.expectEqual(@as(usize, 2), authorPair.keyLocation.beginning.lineNumber);
     try std.testing.expectEqual(@as(usize, 0), authorPair.keyLocation.beginning.columnNumber);
     try std.testing.expectEqual(@as(usize, 5), authorPair.keyLocation.end.columnNumber);
-    try std.testing.expectEqual(@as(usize, 2), authorPair.separatorPosition.lineNumber);
-    try std.testing.expectEqual(@as(usize, 6), authorPair.separatorPosition.columnNumber);
+    try std.testing.expectEqual(@as(usize, 2), authorPair.colonPosition.lineNumber);
+    try std.testing.expectEqual(@as(usize, 6), authorPair.colonPosition.columnNumber);
     try std.testing.expectEqual(@as(usize, 2), authorPair.spacePosition.lineNumber);
     try std.testing.expectEqual(@as(usize, 7), authorPair.spacePosition.columnNumber);
     try std.testing.expectEqual(@as(usize, 2), authorPair.valueLocation.beginning.lineNumber);
@@ -142,8 +142,8 @@ test "parser: carriage return and line feed endings advance line numbers" {
         try std.testing.expectEqual(expectedKey[expectedIndex], codePoint);
         expectedIndex += 1;
     }
-    try std.testing.expectEqual(@as(usize, 1), keyValuePair.separatorPosition.lineNumber);
-    try std.testing.expectEqual(@as(usize, 3), keyValuePair.separatorPosition.columnNumber);
+    try std.testing.expectEqual(@as(usize, 1), keyValuePair.colonPosition.lineNumber);
+    try std.testing.expectEqual(@as(usize, 3), keyValuePair.colonPosition.columnNumber);
     try std.testing.expectEqual(@as(usize, 1), keyValuePair.spacePosition.lineNumber);
     try std.testing.expectEqual(@as(usize, 4), keyValuePair.spacePosition.columnNumber);
     try std.testing.expectEqual(@as(usize, 5), keyValuePair.value.items.len);

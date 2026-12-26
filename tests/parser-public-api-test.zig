@@ -121,8 +121,8 @@ fn expectKeyValuePairEqual(
     try expectLocationEqual(expected.keyValuePairLocation, actual.keyValuePairLocation);
     try expectLocationEqual(expected.keyLocation, actual.keyLocation);
     try expectCodePointListsEqual(expected.key.items, actual.key.items);
-    try expectPositionEqual(expected.separatorPosition, actual.separatorPosition);
-    try std.testing.expectEqual(expected.separator, actual.separator);
+    try expectPositionEqual(expected.colonPosition, actual.colonPosition);
+    try std.testing.expectEqual(expected.colon, actual.colon);
     try expectPositionEqual(expected.spacePosition, actual.spacePosition);
     try std.testing.expectEqual(expected.space, actual.space);
     try expectLocationEqual(expected.valueLocation, actual.valueLocation);

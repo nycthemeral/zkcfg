@@ -18,10 +18,10 @@ fn expectStandardSinglePair(
     const valueEndColumn = expectedKey.len + 1 + expectedValue.len;
     try testHelpers.expectCodePointsEqual(expectedKey, pair.key.items);
     try testHelpers.expectCodePointsEqual(expectedValue, pair.value.items);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, ':'), pair.separator);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, ' '), pair.space);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, ':'), pair.colon);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, ' '), pair.space);
     try testHelpers.expectLocationEqual(1, 0, 1, expectedKey.len - 1, pair.keyLocation);
-    try testHelpers.expectPositionEqual(1, separatorColumn, pair.separatorPosition);
+    try testHelpers.expectPositionEqual(1, separatorColumn, pair.colonPosition);
     try testHelpers.expectPositionEqual(1, spaceColumn, pair.spacePosition);
     try testHelpers.expectLocationEqual(
         1,
@@ -113,5 +113,19 @@ test "parser: a value beginning with an extra space records that space as conten
     };
     const expectedKey = [1]zkcfg.parserTypes.CodePoint{'k'};
     const expectedValue = [2]zkcfg.parserTypes.CodePoint{ ' ', 'v' };
+    try expectStandardSinglePair(&testCondition, &expectedKey, &expectedValue);
+}
+
+test "parser: a key containing colons preserves them through the colon-space separator" {
+    const testCondition = [22]zkcfg.parserTypes.CodePoint{
+        '=', '=', '=',  '\n',
+        'n', 's', ':',  'a',
+        ':', 'b', ':',  ' ',
+        'x', ':', 'y',  ':',
+        ' ', 'z', '\n', '=',
+        '=', '=',
+    };
+    const expectedKey = [6]zkcfg.parserTypes.CodePoint{ 'n', 's', ':', 'a', ':', 'b' };
+    const expectedValue = [6]zkcfg.parserTypes.CodePoint{ 'x', ':', 'y', ':', ' ', 'z' };
     try expectStandardSinglePair(&testCondition, &expectedKey, &expectedValue);
 }

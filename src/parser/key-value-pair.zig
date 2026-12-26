@@ -19,88 +19,72 @@ pub fn recognizeKeyValuePair(
     while (cursorOps.currentCodePoint(scanCursor) != null and
         cursorOps.currentCodePoint(scanCursor) != parserTypes.LineEnding.lineFeed and
         cursorOps.currentCodePoint(scanCursor) != parserTypes.LineEnding.carriageReturn and
-        cursorOps.currentCodePoint(scanCursor) !=
-            frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator)
+        !(keyValuePair.colon ==
+            frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.colon and
+            keyValuePair.space ==
+                frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.space))
     {
-        if (cursorOps.currentCodePoint(scanCursor)) |key| {
-            try keyValuePair.key.append(allocator, key);
-            keyValuePair.keyLocation.end = scanCursor.position;
-            keyValuePair.keyValuePairLocation.end = scanCursor.position;
-            scanCursor = cursorOps.advanceCodePoint(scanCursor);
-        }
-    }
-
-    if (cursorOps.currentCodePoint(scanCursor) ==
-        frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator)
-    {
-        if (cursorOps.currentCodePoint(scanCursor)) |separator| {
-            keyValuePair.separatorPosition = scanCursor.position;
-            keyValuePair.separator = separator;
-            keyValuePair.keyValuePairLocation.end = scanCursor.position;
-
-            if (frontmatterTypes.Frontmatter.Rules.prohibitsEmptyKey and
-                scanCursor.position.columnNumber == 0)
+        if (keyValuePair.colon) |colon| {
+            if (cursorOps.currentCodePoint(scanCursor) ==
+                frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.space)
             {
-                try keyValuePair.alarms0026.append(
-                    allocator,
-                    keyValuePairRecord.Record.Alarm0026{
-                        .alarmPosition = scanCursor.position,
-                    },
-                );
+                if (cursorOps.currentCodePoint(scanCursor)) |space| {
+                    keyValuePair.spacePosition = scanCursor.position;
+                    keyValuePair.space = space;
+                    keyValuePair.keyValuePairLocation.end = scanCursor.position;
+                    scanCursor = cursorOps.advanceCodePoint(scanCursor);
+                }
+            } else {
+                try keyValuePair.key.append(allocator, colon);
+                keyValuePair.keyLocation.end = keyValuePair.colonPosition;
+                keyValuePair.keyValuePairLocation.end = keyValuePair.colonPosition;
+                keyValuePair.colon = null;
+                keyValuePair.colonPosition = cursor.position;
             }
-
-            scanCursor = cursorOps.advanceCodePoint(scanCursor);
-
-            if (cursorOps.currentCodePoint(scanCursor) == parserTypes.Whitespace.tab) {
-                try keyValuePair.alarms0028.append(
-                    allocator,
-                    keyValuePairRecord.Record.Alarm0028{
-                        .alarmPosition = scanCursor.position,
-                    },
-                );
-            }
-
-            if (cursorOps.currentCodePoint(scanCursor) != null and
-                cursorOps.currentCodePoint(scanCursor) != parserTypes.Whitespace.space and
-                cursorOps.currentCodePoint(scanCursor) != parserTypes.Whitespace.tab and
-                cursorOps.currentCodePoint(scanCursor) != parserTypes.LineEnding.lineFeed and
-                cursorOps.currentCodePoint(scanCursor) != parserTypes.LineEnding.carriageReturn)
+        } else {
+            if (cursorOps.currentCodePoint(scanCursor) ==
+                frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.colon)
             {
-                try keyValuePair.alarms0027.append(
-                    allocator,
-                    keyValuePairRecord.Record.Alarm0027{
-                        .alarmPosition = scanCursor.position,
-                    },
-                );
+                if (cursorOps.currentCodePoint(scanCursor)) |colon| {
+                    keyValuePair.colonPosition = scanCursor.position;
+                    keyValuePair.colon = colon;
+                    keyValuePair.keyValuePairLocation.end = scanCursor.position;
+                    scanCursor = cursorOps.advanceCodePoint(scanCursor);
+                }
+            } else {
+                if (cursorOps.currentCodePoint(scanCursor)) |key| {
+                    try keyValuePair.key.append(allocator, key);
+                    keyValuePair.keyLocation.end = scanCursor.position;
+                    keyValuePair.keyValuePairLocation.end = scanCursor.position;
+                    scanCursor = cursorOps.advanceCodePoint(scanCursor);
+                }
             }
         }
     }
 
-    if (cursorOps.currentCodePoint(scanCursor) ==
-        frontmatterTypes.Frontmatter.Syntax.keyValuePair.space)
+    if (keyValuePair.colon) |colon| {
+        if (keyValuePair.space == null) {
+            try keyValuePair.key.append(allocator, colon);
+            keyValuePair.keyLocation.end = keyValuePair.colonPosition;
+            keyValuePair.keyValuePairLocation.end = keyValuePair.colonPosition;
+            keyValuePair.colon = null;
+            keyValuePair.colonPosition = cursor.position;
+        }
+    }
+
+    if (keyValuePair.colon ==
+        frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.colon and
+        keyValuePair.space ==
+            frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.space and
+        frontmatterTypes.Frontmatter.Rules.prohibitsEmptyKey and
+        keyValuePair.colonPosition.columnNumber == 0)
     {
-        if (cursorOps.currentCodePoint(scanCursor)) |space| {
-            keyValuePair.spacePosition = scanCursor.position;
-            keyValuePair.space = space;
-            keyValuePair.keyValuePairLocation.end = scanCursor.position;
-            scanCursor = cursorOps.advanceCodePoint(scanCursor);
-        }
-    } else {
-        if (cursorOps.currentCodePoint(scanCursor)) |kvpContent| {
-            if (kvpContent != parserTypes.LineEnding.lineFeed and
-                kvpContent != parserTypes.LineEnding.carriageReturn)
-            {
-                try keyValuePair.kvpContentPosition.append(
-                    allocator,
-                    scanCursor.position,
-                );
-                try keyValuePair.kvpContent.append(
-                    allocator,
-                    kvpContent,
-                );
-                scanCursor = cursorOps.advanceCodePoint(scanCursor);
-            }
-        }
+        try keyValuePair.alarms0026.append(
+            allocator,
+            keyValuePairRecord.Record.Alarm0026{
+                .alarmPosition = keyValuePair.colonPosition,
+            },
+        );
     }
 
     keyValuePair.valueLocation.beginning = scanCursor.position;
