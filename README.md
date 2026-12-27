@@ -242,7 +242,7 @@ pub fn parseConfigFile(
     allocator: std.mem.Allocator,
     io: std.Io,
     filePath: zkcfg.decodeTypes.FilePath,
-) !zkcfg.frontmatterRecord.Result {
+) !zkcfg.frontmatter.Result {
     return try zkcfg.parseSource(
         allocator,
         io,

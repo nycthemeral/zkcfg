@@ -168,14 +168,14 @@ test "alarm 0030: colon-less lines matching a key name do not emit ALARM-0030" {
 
 test "frontmatter record: alarm init helpers store the given position" {
     const position = zkcfg.parserTypes.Position{ .lineNumber = 4, .columnNumber = 7 };
-    const alarm0011 = zkcfg.frontmatterRecord.Record.Alarm0011.init(position);
-    const alarm0012 = zkcfg.frontmatterRecord.Record.Alarm0012.init(position);
-    const alarm0016 = zkcfg.frontmatterRecord.Record.Alarm0016.init(position);
-    const alarm0017 = zkcfg.frontmatterRecord.Record.Alarm0017.init(position);
-    const alarm0024 = zkcfg.frontmatterRecord.Record.Alarm0024.init(position);
-    const alarm0025 = zkcfg.frontmatterRecord.Record.Alarm0025.init(position);
-    const alarm0029 = zkcfg.frontmatterRecord.Record.Alarm0029.init(position);
-    const alarm0030 = zkcfg.frontmatterRecord.Record.Alarm0030.init(position);
+    const alarm0011 = zkcfg.frontmatter.Record.Alarm0011.init(position);
+    const alarm0012 = zkcfg.frontmatter.Record.Alarm0012.init(position);
+    const alarm0016 = zkcfg.frontmatter.Record.Alarm0016.init(position);
+    const alarm0017 = zkcfg.frontmatter.Record.Alarm0017.init(position);
+    const alarm0024 = zkcfg.frontmatter.Record.Alarm0024.init(position);
+    const alarm0025 = zkcfg.frontmatter.Record.Alarm0025.init(position);
+    const alarm0029 = zkcfg.frontmatter.Record.Alarm0029.init(position);
+    const alarm0030 = zkcfg.frontmatter.Record.Alarm0030.init(position);
     try testHelpers.expectPositionEqual(4, 7, alarm0011.alarmPosition);
     try testHelpers.expectPositionEqual(4, 7, alarm0012.alarmPosition);
     try testHelpers.expectPositionEqual(4, 7, alarm0016.alarmPosition);

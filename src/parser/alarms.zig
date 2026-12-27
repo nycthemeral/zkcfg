@@ -1,16 +1,16 @@
 const std = @import("std");
 const parserTypes = @import("../types/parser-types.zig");
 const frontmatterTypes = @import("../types/frontmatter-types.zig");
-const frontmatterRecord = @import("../records/frontmatter.zig");
+const frontmatter = @import("../records/frontmatter.zig");
 const alarmRecord = @import("../records/alarm.zig");
 
 pub fn collectAlarms(
     allocator: std.mem.Allocator,
-    frontmatter: frontmatterRecord.Record,
+    recognizedFrontmatter: frontmatter.Record,
 ) !alarmRecord.List {
-    var collectedAlarms: alarmRecord.List = frontmatter.alarms;
+    var collectedAlarms: alarmRecord.List = recognizedFrontmatter.alarms;
 
-    for (frontmatter.leadingWhitespace.items) |leadingWhitespaceEntry| {
+    for (recognizedFrontmatter.leadingWhitespace.items) |leadingWhitespaceEntry| {
         try collectedAlarms.append(
             allocator,
             alarmRecord.Record{
@@ -25,7 +25,7 @@ pub fn collectAlarms(
         );
     }
 
-    for (frontmatter.alarms0011.items) |alarm0011| {
+    for (recognizedFrontmatter.alarms0011.items) |alarm0011| {
         try collectedAlarms.append(
             allocator,
             alarmRecord.Record{
@@ -40,7 +40,7 @@ pub fn collectAlarms(
         );
     }
 
-    for (frontmatter.alarms0012.items) |alarm0012| {
+    for (recognizedFrontmatter.alarms0012.items) |alarm0012| {
         try collectedAlarms.append(
             allocator,
             alarmRecord.Record{
@@ -55,7 +55,7 @@ pub fn collectAlarms(
         );
     }
 
-    for (frontmatter.alarms0016.items) |alarm0016| {
+    for (recognizedFrontmatter.alarms0016.items) |alarm0016| {
         try collectedAlarms.append(
             allocator,
             alarmRecord.Record{
@@ -70,7 +70,7 @@ pub fn collectAlarms(
         );
     }
 
-    for (frontmatter.alarms0017.items) |alarm0017| {
+    for (recognizedFrontmatter.alarms0017.items) |alarm0017| {
         try collectedAlarms.append(
             allocator,
             alarmRecord.Record{
@@ -82,7 +82,7 @@ pub fn collectAlarms(
         );
     }
 
-    for (frontmatter.alarms0024.items) |alarm0024| {
+    for (recognizedFrontmatter.alarms0024.items) |alarm0024| {
         try collectedAlarms.append(
             allocator,
             alarmRecord.Record{
@@ -97,7 +97,7 @@ pub fn collectAlarms(
         );
     }
 
-    for (frontmatter.alarms0025.items) |alarm0025| {
+    for (recognizedFrontmatter.alarms0025.items) |alarm0025| {
         try collectedAlarms.append(
             allocator,
             alarmRecord.Record{
@@ -112,7 +112,7 @@ pub fn collectAlarms(
         );
     }
 
-    for (frontmatter.alarms0029.items) |alarm0029| {
+    for (recognizedFrontmatter.alarms0029.items) |alarm0029| {
         try collectedAlarms.append(
             allocator,
             alarmRecord.Record{
@@ -127,7 +127,7 @@ pub fn collectAlarms(
         );
     }
 
-    for (frontmatter.alarms0030.items) |alarm0030| {
+    for (recognizedFrontmatter.alarms0030.items) |alarm0030| {
         try collectedAlarms.append(
             allocator,
             alarmRecord.Record{
@@ -142,7 +142,7 @@ pub fn collectAlarms(
         );
     }
 
-    for (frontmatter.slots.items) |frontmatterSlot| {
+    for (recognizedFrontmatter.slots.items) |frontmatterSlot| {
         if (frontmatterSlot.openingIndicator) |openingIndicator| {
             for (openingIndicator.alarms0021.items) |alarm0021| {
                 try collectedAlarms.append(

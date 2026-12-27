@@ -178,8 +178,8 @@ fn expectSlotEqual(
 }
 
 fn expectFrontmatterEqual(
-    expected: zkcfg.frontmatterRecord.Record,
-    actual: zkcfg.frontmatterRecord.Record,
+    expected: zkcfg.frontmatter.Record,
+    actual: zkcfg.frontmatter.Record,
 ) !void {
     try expectPositionEqual(expected.bufferStart, actual.bufferStart);
     try expectPositionEqual(expected.bufferEnd, actual.bufferEnd);

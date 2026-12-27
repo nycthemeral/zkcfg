@@ -77,7 +77,7 @@ pub fn expectTestCursor(
 }
 
 pub fn findOpeningIndicator(
-    frontmatter: zkcfg.frontmatterRecord.Record,
+    frontmatter: zkcfg.frontmatter.Record,
 ) ?zkcfg.openingIndicatorRecord.Record {
     for (frontmatter.slots.items) |slot| {
         if (slot.openingIndicator) |opening| return opening;
@@ -86,7 +86,7 @@ pub fn findOpeningIndicator(
 }
 
 pub fn findClosingIndicator(
-    frontmatter: zkcfg.frontmatterRecord.Record,
+    frontmatter: zkcfg.frontmatter.Record,
 ) ?zkcfg.closingIndicatorRecord.Record {
     for (frontmatter.slots.items) |slot| {
         if (slot.closingIndicator) |closing| return closing;
@@ -94,7 +94,7 @@ pub fn findClosingIndicator(
     return null;
 }
 
-pub fn countKeyValuePairs(frontmatter: zkcfg.frontmatterRecord.Record) usize {
+pub fn countKeyValuePairs(frontmatter: zkcfg.frontmatter.Record) usize {
     var count: usize = 0;
     for (frontmatter.slots.items) |slot| {
         if (slot.keyValuePair != null) count += 1;
@@ -103,7 +103,7 @@ pub fn countKeyValuePairs(frontmatter: zkcfg.frontmatterRecord.Record) usize {
 }
 
 pub fn getKeyValuePair(
-    frontmatter: zkcfg.frontmatterRecord.Record,
+    frontmatter: zkcfg.frontmatter.Record,
     targetIndex: usize,
 ) ?zkcfg.keyValuePairRecord.Record {
     var currentIndex: usize = 0;

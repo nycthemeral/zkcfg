@@ -32,7 +32,7 @@ fn expectOpeningVariant(
     }
     try std.testing.expectEqual(@as(usize, 0), testHelpers.countKeyValuePairs(frontmatter));
     const closing = testHelpers.findClosingIndicator(frontmatter) orelse return error.TestUnexpectedResult;
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorFirst);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorFirst);
     try testHelpers.expectPositionEqual(1, 0, closing.closingIndicatorFirstPosition);
     try testHelpers.expectPositionEqual(1, 1, closing.closingIndicatorSecondPosition);
     try testHelpers.expectPositionEqual(1, 2, closing.closingIndicatorThirdPosition);
@@ -128,11 +128,11 @@ fn expectClosingVariant(
     buffer: zkcfg.parserTypes.DocumentBuffer,
     expectedPairCount: usize,
     closingLine: usize,
-    expectedFirst: zkcfg.parserTypes.CodePoint,
+    expectedFirst: ?zkcfg.parserTypes.CodePoint,
     expectedFirstColumn: usize,
-    expectedSecond: zkcfg.parserTypes.CodePoint,
+    expectedSecond: ?zkcfg.parserTypes.CodePoint,
     expectedSecondColumn: usize,
-    expectedThird: zkcfg.parserTypes.CodePoint,
+    expectedThird: ?zkcfg.parserTypes.CodePoint,
     expectedThirdColumn: usize,
     expectedContent: []const zkcfg.parserTypes.CodePoint,
     expectedContentStartColumn: usize,
@@ -150,19 +150,19 @@ fn expectClosingVariant(
     const closing = testHelpers.findClosingIndicator(frontmatter) orelse return error.TestUnexpectedResult;
     try std.testing.expectEqual(expectedFirst, closing.closingIndicatorFirst);
     try testHelpers.expectPositionEqual(
-        if (expectedFirst == 0) 0 else closingLine,
+        if (expectedFirst == null) 0 else closingLine,
         expectedFirstColumn,
         closing.closingIndicatorFirstPosition,
     );
     try std.testing.expectEqual(expectedSecond, closing.closingIndicatorSecond);
     try testHelpers.expectPositionEqual(
-        if (expectedSecond == 0) 0 else closingLine,
+        if (expectedSecond == null) 0 else closingLine,
         expectedSecondColumn,
         closing.closingIndicatorSecondPosition,
     );
     try std.testing.expectEqual(expectedThird, closing.closingIndicatorThird);
     try testHelpers.expectPositionEqual(
-        if (expectedThird == 0) 0 else closingLine,
+        if (expectedThird == null) 0 else closingLine,
         expectedThirdColumn,
         closing.closingIndicatorThirdPosition,
     );

@@ -1,7 +1,7 @@
 const std = @import("std");
 const parserTypes = @import("../types/parser-types.zig");
 const frontmatterTypes = @import("../types/frontmatter-types.zig");
-const frontmatterRecord = @import("../records/frontmatter.zig");
+const frontmatter = @import("../records/frontmatter.zig");
 const keyValuePairRecord = @import("../records/key-value-pair.zig");
 const openingIndicatorParser = @import("../parser/opening-indicator.zig");
 const closingIndicatorParser = @import("../parser/closing-indicator.zig");
@@ -13,7 +13,7 @@ const alarms = @import("../parser/alarms.zig");
 pub fn zkSourceScan(
     allocator: std.mem.Allocator,
     zkSource: parserTypes.DocumentBuffer,
-) !frontmatterRecord.Record {
+) !frontmatter.Record {
     var scanCursor: parserTypes.Cursor = parserTypes.Cursor{
         .buffer = zkSource,
         .position = parserTypes.Position{
@@ -22,14 +22,14 @@ pub fn zkSourceScan(
         },
         .offset = 0,
     };
-    var frontmatter: frontmatterRecord.Record = frontmatterRecord.Record.init(scanCursor.position);
+    var recognizedFrontmatter: frontmatter.Record = frontmatter.Record.init(scanCursor.position);
 
     if (try leadingWhitespaceParser.recognizeLeadingWhitespace(
         allocator,
-        frontmatter.leadingWhitespace,
+        recognizedFrontmatter.leadingWhitespace,
         scanCursor,
     )) |recognizedLeadingWhitespace| {
-        frontmatter.leadingWhitespace = recognizedLeadingWhitespace.leadingWhitespace;
+        recognizedFrontmatter.leadingWhitespace = recognizedLeadingWhitespace.leadingWhitespace;
         scanCursor = recognizedLeadingWhitespace.cursor;
     }
 
@@ -42,39 +42,39 @@ pub fn zkSourceScan(
             recognizedOpeningIndicator.openingIndicator.openingIndicatorFirst ==
                 frontmatterTypes.Frontmatter.Syntax.indicator.openingIndicator.first and
             recognizedOpeningIndicator.openingIndicator.openingIndicatorFirstPosition.lineNumber >
-                frontmatter.bufferStart.lineNumber)
+                recognizedFrontmatter.bufferStart.lineNumber)
         {
             for (
                 recognizedOpeningIndicator.openingIndicator.openingIndicatorContentPosition.items,
             ) |openingIndicatorContentPosition| {
                 if (openingIndicatorContentPosition.lineNumber <
                     recognizedOpeningIndicator.openingIndicator.openingIndicatorFirstPosition.lineNumber and
-                    frontmatter.alarms0011.items.len == 0)
+                    recognizedFrontmatter.alarms0011.items.len == 0)
                 {
-                    try frontmatter.alarms0011.append(
+                    try recognizedFrontmatter.alarms0011.append(
                         allocator,
-                        frontmatterRecord.Record.Alarm0011{
+                        frontmatter.Record.Alarm0011{
                             .alarmPosition = recognizedOpeningIndicator.openingIndicator.openingIndicatorFirstPosition,
                         },
                     );
                 }
             }
 
-            if (frontmatter.alarms0011.items.len == 0) {
-                try frontmatter.alarms0012.append(
+            if (recognizedFrontmatter.alarms0011.items.len == 0) {
+                try recognizedFrontmatter.alarms0012.append(
                     allocator,
-                    frontmatterRecord.Record.Alarm0012{
+                    frontmatter.Record.Alarm0012{
                         .alarmPosition = recognizedOpeningIndicator.openingIndicator.openingIndicatorFirstPosition,
                     },
                 );
             }
         }
 
-        try frontmatter.slots.append(
+        try recognizedFrontmatter.slots.append(
             allocator,
             parserTypes.ZkcfgRecord{
                 .slotChain = parserTypes.SlotChain.column0Slots.column0Chain(
-                    frontmatter.slots.items.len,
+                    recognizedFrontmatter.slots.items.len,
                 ),
                 .openingIndicator = recognizedOpeningIndicator.openingIndicator,
             },
@@ -86,15 +86,15 @@ pub fn zkSourceScan(
 
     if (try leadingWhitespaceParser.recognizeLeadingWhitespace(
         allocator,
-        frontmatter.leadingWhitespace,
+        recognizedFrontmatter.leadingWhitespace,
         scanCursor,
     )) |recognizedLeadingWhitespace| {
-        frontmatter.leadingWhitespace = recognizedLeadingWhitespace.leadingWhitespace;
+        recognizedFrontmatter.leadingWhitespace = recognizedLeadingWhitespace.leadingWhitespace;
         scanCursor = recognizedLeadingWhitespace.cursor;
     }
 
     if (frontmatterTypes.Frontmatter.Content.requiresContent and
-        frontmatter.slots.items.len == 1 and
+        recognizedFrontmatter.slots.items.len == 1 and
         cursorOps.currentCodePoint(scanCursor) ==
             frontmatterTypes.Frontmatter.Syntax.indicator.closingIndicator.first and
         cursorOps.currentCodePoint(cursorOps.advanceCodePoint(scanCursor)) ==
@@ -103,9 +103,9 @@ pub fn zkSourceScan(
             cursorOps.advanceCodePoint(cursorOps.advanceCodePoint(scanCursor)),
         ) == frontmatterTypes.Frontmatter.Syntax.indicator.closingIndicator.third)
     {
-        try frontmatter.alarms0016.append(
+        try recognizedFrontmatter.alarms0016.append(
             allocator,
-            frontmatterRecord.Record.Alarm0016{
+            frontmatter.Record.Alarm0016{
                 .alarmPosition = scanCursor.position,
             },
         );
@@ -129,9 +129,9 @@ pub fn zkSourceScan(
                 recognizedKeyValuePair.keyValuePair.space ==
                     frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.space))
             {
-                try frontmatter.alarms0025.append(
+                try recognizedFrontmatter.alarms0025.append(
                     allocator,
-                    frontmatterRecord.Record.Alarm0025{
+                    frontmatter.Record.Alarm0025{
                         .alarmPosition = recognizedKeyValuePair.keyValuePair.keyValuePairLocation.beginning,
                     },
                 );
@@ -145,9 +145,9 @@ pub fn zkSourceScan(
                 recognizedKeyValuePair.keyValuePair.kvpContent.items.len == 0 and
                 recognizedKeyValuePair.keyValuePair.value.items.len == 0)
             {
-                try frontmatter.alarms0029.append(
+                try recognizedFrontmatter.alarms0029.append(
                     allocator,
-                    frontmatterRecord.Record.Alarm0029{
+                    frontmatter.Record.Alarm0029{
                         .alarmPosition = recognizedKeyValuePair.keyValuePair.valueLocation.beginning,
                     },
                 );
@@ -155,23 +155,23 @@ pub fn zkSourceScan(
 
             if (frontmatterTypes.Frontmatter.Rules.prohibitsDuplicateKeys) {
                 if (findDuplicateKeyPosition(
-                    frontmatter,
+                    recognizedFrontmatter,
                     recognizedKeyValuePair.keyValuePair,
                 )) |duplicateKeyPosition| {
-                    try frontmatter.alarms0030.append(
+                    try recognizedFrontmatter.alarms0030.append(
                         allocator,
-                        frontmatterRecord.Record.Alarm0030{
+                        frontmatter.Record.Alarm0030{
                             .alarmPosition = duplicateKeyPosition,
                         },
                     );
                 }
             }
 
-            try frontmatter.slots.append(
+            try recognizedFrontmatter.slots.append(
                 allocator,
                 parserTypes.ZkcfgRecord{
                     .slotChain = parserTypes.SlotChain.column0Slots.column0Chain(
-                        frontmatter.slots.items.len,
+                        recognizedFrontmatter.slots.items.len,
                     ),
                     .keyValuePair = recognizedKeyValuePair.keyValuePair,
                 },
@@ -183,10 +183,10 @@ pub fn zkSourceScan(
 
         if (try leadingWhitespaceParser.recognizeLeadingWhitespace(
             allocator,
-            frontmatter.leadingWhitespace,
+            recognizedFrontmatter.leadingWhitespace,
             scanCursor,
         )) |recognizedLeadingWhitespace| {
-            frontmatter.leadingWhitespace = recognizedLeadingWhitespace.leadingWhitespace;
+            recognizedFrontmatter.leadingWhitespace = recognizedLeadingWhitespace.leadingWhitespace;
             scanCursor = recognizedLeadingWhitespace.cursor;
         }
     }
@@ -196,12 +196,12 @@ pub fn zkSourceScan(
         scanCursor,
     )) |recognizedClosingIndicator| {
         if (!frontmatterTypes.Frontmatter.Content.allowsEmptyContent and
-            frontmatter.slots.items.len == 1 and
-            frontmatter.alarms0016.items.len == 0)
+            recognizedFrontmatter.slots.items.len == 1 and
+            recognizedFrontmatter.alarms0016.items.len == 0)
         {
-            try frontmatter.alarms0017.append(
+            try recognizedFrontmatter.alarms0017.append(
                 allocator,
-                frontmatterRecord.Record.Alarm0017{
+                frontmatter.Record.Alarm0017{
                     .alarmLocation = parserTypes.ContentLocation{
                         .beginning = recognizedClosingIndicator.closingIndicator.closingIndicatorFirstPosition,
                         .end = recognizedClosingIndicator.closingIndicator.closingIndicatorFirstPosition,
@@ -210,11 +210,11 @@ pub fn zkSourceScan(
             );
         }
 
-        try frontmatter.slots.append(
+        try recognizedFrontmatter.slots.append(
             allocator,
             parserTypes.ZkcfgRecord{
                 .slotChain = parserTypes.SlotChain.column0Slots.column0Chain(
-                    frontmatter.slots.items.len,
+                    recognizedFrontmatter.slots.items.len,
                 ),
                 .closingIndicator = recognizedClosingIndicator.closingIndicator,
             },
@@ -222,15 +222,15 @@ pub fn zkSourceScan(
         scanCursor = recognizedClosingIndicator.cursor;
     } else {
         if (frontmatterTypes.Frontmatter.Rules.endsDocument) {
-            for (frontmatter.slots.items) |frontmatterSlot| {
+            for (recognizedFrontmatter.slots.items) |frontmatterSlot| {
                 if (frontmatterSlot.openingIndicator) |openingIndicator| {
                     if (openingIndicator.openingIndicatorFirst ==
                         frontmatterTypes.Frontmatter.Syntax.indicator.openingIndicator.first and
-                        frontmatter.alarms0024.items.len == 0)
+                        recognizedFrontmatter.alarms0024.items.len == 0)
                     {
-                        try frontmatter.alarms0024.append(
+                        try recognizedFrontmatter.alarms0024.append(
                             allocator,
-                            frontmatterRecord.Record.Alarm0024{
+                            frontmatter.Record.Alarm0024{
                                 .alarmPosition = scanCursor.position,
                             },
                         );
@@ -240,14 +240,14 @@ pub fn zkSourceScan(
         }
     }
 
-    frontmatter.bufferEnd = scanCursor.position;
-    frontmatter.alarms = try alarms.collectAlarms(allocator, frontmatter);
+    recognizedFrontmatter.bufferEnd = scanCursor.position;
+    recognizedFrontmatter.alarms = try alarms.collectAlarms(allocator, recognizedFrontmatter);
 
-    return frontmatter;
+    return recognizedFrontmatter;
 }
 
 fn findDuplicateKeyPosition(
-    frontmatter: frontmatterRecord.Record,
+    recognizedFrontmatter: frontmatter.Record,
     recognizedKeyValuePair: keyValuePairRecord.Record,
 ) ?parserTypes.Position {
     if (!(recognizedKeyValuePair.colon ==
@@ -258,7 +258,7 @@ fn findDuplicateKeyPosition(
         return null;
     }
 
-    for (frontmatter.slots.items) |column0Slot| {
+    for (recognizedFrontmatter.slots.items) |column0Slot| {
         if (column0Slot.keyValuePair) |recordedKeyValuePair| {
             if (recordedKeyValuePair.colon ==
                 frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.colon and

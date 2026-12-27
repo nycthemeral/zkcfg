@@ -91,12 +91,12 @@ test "parser: a complete frontmatter document records opening indicator, key-val
     try std.testing.expectEqual(@as(usize, 8), authorPair.valueLocation.beginning.columnNumber);
     try std.testing.expectEqual(@as(usize, 10), authorPair.valueLocation.end.columnNumber);
     const closing = testHelpers.findClosingIndicator(frontmatter) orelse return error.TestUnexpectedResult;
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorFirst);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorFirst);
     try std.testing.expectEqual(@as(usize, 3), closing.closingIndicatorFirstPosition.lineNumber);
     try std.testing.expectEqual(@as(usize, 0), closing.closingIndicatorFirstPosition.columnNumber);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorSecond);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorSecond);
     try std.testing.expectEqual(@as(usize, 1), closing.closingIndicatorSecondPosition.columnNumber);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorThird);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorThird);
     try std.testing.expectEqual(@as(usize, 2), closing.closingIndicatorThirdPosition.columnNumber);
     try std.testing.expectEqual(@as(usize, 0), closing.closingIndicatorContent.items.len);
     try std.testing.expectEqual(@as(usize, 0), closing.closingIndicatorContentPosition.items.len);
@@ -153,10 +153,10 @@ test "parser: carriage return and line feed endings advance line numbers" {
         expectedIndex += 1;
     }
     const closing = testHelpers.findClosingIndicator(frontmatter) orelse return error.TestUnexpectedResult;
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorFirst);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorFirst);
     try std.testing.expectEqual(@as(usize, 2), closing.closingIndicatorFirstPosition.lineNumber);
     try std.testing.expectEqual(@as(usize, 0), closing.closingIndicatorFirstPosition.columnNumber);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorThird);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorThird);
     try std.testing.expectEqual(@as(usize, 2), closing.closingIndicatorThirdPosition.lineNumber);
     try std.testing.expectEqual(@as(usize, 2), closing.closingIndicatorThirdPosition.columnNumber);
     arena.deinit();
@@ -179,10 +179,10 @@ test "parser: carriage return endings advance line numbers" {
     try std.testing.expectEqual(@as(usize, 1), keyValuePair.keyValuePairLocation.end.lineNumber);
     try std.testing.expectEqual(@as(usize, 9), keyValuePair.keyValuePairLocation.end.columnNumber);
     const closing = testHelpers.findClosingIndicator(frontmatter) orelse return error.TestUnexpectedResult;
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorFirst);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorFirst);
     try std.testing.expectEqual(@as(usize, 2), closing.closingIndicatorFirstPosition.lineNumber);
     try std.testing.expectEqual(@as(usize, 0), closing.closingIndicatorFirstPosition.columnNumber);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorThird);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorThird);
     try std.testing.expectEqual(@as(usize, 2), closing.closingIndicatorThirdPosition.lineNumber);
     try std.testing.expectEqual(@as(usize, 2), closing.closingIndicatorThirdPosition.columnNumber);
     arena.deinit();

@@ -43,11 +43,11 @@ pub const Record = struct {
     };
 
     closingIndicatorFirstPosition: parserTypes.Position,
-    closingIndicatorFirst: parserTypes.CodePoint,
+    closingIndicatorFirst: ?parserTypes.CodePoint,
     closingIndicatorSecondPosition: parserTypes.Position,
-    closingIndicatorSecond: parserTypes.CodePoint,
+    closingIndicatorSecond: ?parserTypes.CodePoint,
     closingIndicatorThirdPosition: parserTypes.Position,
-    closingIndicatorThird: parserTypes.CodePoint,
+    closingIndicatorThird: ?parserTypes.CodePoint,
     closingIndicatorContentPosition: std.ArrayList(parserTypes.Position),
     closingIndicatorContent: std.ArrayList(parserTypes.CodePoint),
     alarms0013: std.ArrayList(Alarm0013),
@@ -58,11 +58,11 @@ pub const Record = struct {
     pub fn init(position: parserTypes.Position) Record {
         return Record{
             .closingIndicatorFirstPosition = position,
-            .closingIndicatorFirst = 0,
+            .closingIndicatorFirst = null,
             .closingIndicatorSecondPosition = position,
-            .closingIndicatorSecond = 0,
+            .closingIndicatorSecond = null,
             .closingIndicatorThirdPosition = position,
-            .closingIndicatorThird = 0,
+            .closingIndicatorThird = null,
             .closingIndicatorContentPosition = std.ArrayList(parserTypes.Position).empty,
             .closingIndicatorContent = std.ArrayList(parserTypes.CodePoint).empty,
             .alarms0013 = std.ArrayList(Alarm0013).empty,

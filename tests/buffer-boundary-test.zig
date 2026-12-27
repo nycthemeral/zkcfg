@@ -2,7 +2,7 @@ const std = @import("std");
 const zkcfg = @import("zkcfg");
 const testHelpers = @import("test-helpers.zig");
 
-fn expectDefaultFrontmatter(record: zkcfg.frontmatterRecord.Record) !void {
+fn expectDefaultFrontmatter(record: zkcfg.frontmatter.Record) !void {
     try std.testing.expectEqual(@as(usize, 0), record.leadingWhitespace.items.len);
     try std.testing.expectEqual(@as(usize, 0), record.slots.items.len);
 }
@@ -46,8 +46,8 @@ test "parser: mixed line endings advance one line per CRLF, CR, and LF" {
         try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, '2'), codePoint);
     }
     const closing = testHelpers.findClosingIndicator(frontmatter) orelse return error.TestUnexpectedResult;
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorFirst);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorThird);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorFirst);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorThird);
     try std.testing.expectEqual(@as(usize, 3), closing.closingIndicatorFirstPosition.lineNumber);
     try std.testing.expectEqual(@as(usize, 0), closing.closingIndicatorFirstPosition.columnNumber);
     try std.testing.expectEqual(@as(usize, 2), closing.closingIndicatorThirdPosition.columnNumber);

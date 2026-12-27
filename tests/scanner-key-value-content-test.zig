@@ -32,7 +32,7 @@ fn expectStandardSinglePair(
     );
     try testHelpers.expectLocationEqual(1, 0, 1, valueEndColumn, pair.keyValuePairLocation);
     const closing = testHelpers.findClosingIndicator(frontmatter) orelse return error.TestUnexpectedResult;
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorFirst);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorFirst);
     try testHelpers.expectPositionEqual(2, 0, closing.closingIndicatorFirstPosition);
     try testHelpers.expectPositionEqual(2, 1, closing.closingIndicatorSecondPosition);
     try testHelpers.expectPositionEqual(2, 2, closing.closingIndicatorThirdPosition);

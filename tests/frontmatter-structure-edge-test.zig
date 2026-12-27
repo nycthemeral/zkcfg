@@ -20,9 +20,9 @@ test "parser: a frontmatter block fence containing only blank lines records no k
     try std.testing.expectEqual(@as(usize, 0), opening.openingIndicatorContent.items.len);
     try std.testing.expectEqual(@as(usize, 0), testHelpers.countKeyValuePairs(frontmatter));
     const closing = testHelpers.findClosingIndicator(frontmatter) orelse return error.TestUnexpectedResult;
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorFirst);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorSecond);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorThird);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorFirst);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorSecond);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorThird);
     try std.testing.expectEqual(@as(usize, 3), closing.closingIndicatorFirstPosition.lineNumber);
     try std.testing.expectEqual(@as(usize, 0), closing.closingIndicatorFirstPosition.columnNumber);
     try std.testing.expectEqual(@as(usize, 1), closing.closingIndicatorSecondPosition.columnNumber);
@@ -138,7 +138,7 @@ test "parser: document content before an opening indicator is recorded as openin
     const pair = testHelpers.getKeyValuePair(frontmatter, 0) orelse return error.TestUnexpectedResult;
     try testHelpers.expectLocationEqual(2, 0, 2, 3, pair.keyValuePairLocation);
     const closing = testHelpers.findClosingIndicator(frontmatter) orelse return error.TestUnexpectedResult;
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorFirst);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorFirst);
     try testHelpers.expectPositionEqual(3, 0, closing.closingIndicatorFirstPosition);
     arena.deinit();
 }

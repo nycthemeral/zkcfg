@@ -34,7 +34,7 @@ fn appendPositionedEntry(
 
 fn collectRecordedEntries(
     allocator: std.mem.Allocator,
-    frontmatter: zkcfg.frontmatterRecord.Record,
+    frontmatter: zkcfg.frontmatter.Record,
 ) !std.ArrayList(RecordedEntry) {
     var entries = std.ArrayList(RecordedEntry).empty;
     for (frontmatter.leadingWhitespace.items) |record| {
@@ -119,28 +119,28 @@ fn collectRecordedEntries(
             }
         }
         if (slot.closingIndicator) |closing| {
-            if (closing.closingIndicatorFirst != 0) {
+            if (closing.closingIndicatorFirst) |firstIndicator| {
                 try appendPositionedEntry(
                     allocator,
                     &entries,
                     closing.closingIndicatorFirstPosition,
-                    closing.closingIndicatorFirst,
+                    firstIndicator,
                 );
             }
-            if (closing.closingIndicatorSecond != 0) {
+            if (closing.closingIndicatorSecond) |secondIndicator| {
                 try appendPositionedEntry(
                     allocator,
                     &entries,
                     closing.closingIndicatorSecondPosition,
-                    closing.closingIndicatorSecond,
+                    secondIndicator,
                 );
             }
-            if (closing.closingIndicatorThird != 0) {
+            if (closing.closingIndicatorThird) |thirdIndicator| {
                 try appendPositionedEntry(
                     allocator,
                     &entries,
                     closing.closingIndicatorThirdPosition,
-                    closing.closingIndicatorThird,
+                    thirdIndicator,
                 );
             }
             for (closing.closingIndicatorContent.items, 0..) |codePoint, index| {

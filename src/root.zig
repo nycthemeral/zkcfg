@@ -3,7 +3,7 @@ const std = @import("std");
 pub const parserTypes = @import("types/parser-types.zig");
 pub const frontmatterTypes = @import("types/frontmatter-types.zig");
 pub const decodeTypes = @import("types/decode-types.zig");
-pub const frontmatterRecord = @import("records/frontmatter.zig");
+pub const frontmatter = @import("records/frontmatter.zig");
 pub const leadingWhitespaceRecord = @import("records/leading-whitespace.zig");
 pub const openingIndicatorRecord = @import("records/opening-indicator.zig");
 pub const closingIndicatorRecord = @import("records/closing-indicator.zig");
@@ -21,7 +21,7 @@ pub fn parseSource(
     allocator: std.mem.Allocator,
     io: std.Io,
     filePath: decodeTypes.FilePath,
-) !frontmatterRecord.Result {
+) !frontmatter.Result {
     return try runParsing(
         allocator,
         try decode.decodeSource(
@@ -39,8 +39,8 @@ pub fn parseSource(
 fn runParsing(
     allocator: std.mem.Allocator,
     decodedSource: decodeTypes.DecodedSource,
-) !frontmatterRecord.Result {
-    return frontmatterRecord.Result{
+) !frontmatter.Result {
+    return frontmatter.Result{
         .frontmatter = try parser.zkSourceScan(
             allocator,
             decodedSource.documentBuffer,

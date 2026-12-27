@@ -26,7 +26,7 @@ test "parser: trailing spaces in a value belong to the value" {
     try std.testing.expectEqual(@as(usize, 3), keyValuePair.valueLocation.beginning.columnNumber);
     try std.testing.expectEqual(@as(usize, 4), keyValuePair.valueLocation.end.columnNumber);
     const closing = testHelpers.findClosingIndicator(frontmatter) orelse return error.TestUnexpectedResult;
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorFirst);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorFirst);
     try std.testing.expectEqual(@as(usize, 2), closing.closingIndicatorFirstPosition.lineNumber);
     arena.deinit();
 }

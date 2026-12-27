@@ -20,11 +20,11 @@ test "parser: a minimal frontmatter block fence records both indicators without 
     try std.testing.expectEqual(@as(usize, 0), opening.openingIndicatorContentPosition.items.len);
     try std.testing.expectEqual(@as(usize, 0), testHelpers.countKeyValuePairs(frontmatter));
     const closing = testHelpers.findClosingIndicator(frontmatter) orelse return error.TestUnexpectedResult;
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorFirst);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorFirst);
     try testHelpers.expectPositionEqual(1, 0, closing.closingIndicatorFirstPosition);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorSecond);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorSecond);
     try testHelpers.expectPositionEqual(1, 1, closing.closingIndicatorSecondPosition);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorThird);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), closing.closingIndicatorThird);
     try testHelpers.expectPositionEqual(1, 2, closing.closingIndicatorThirdPosition);
     try testHelpers.expectCodePointsEqual(&noCodePoints, closing.closingIndicatorContent.items);
     arena.deinit();
