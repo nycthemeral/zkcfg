@@ -3,29 +3,11 @@ const parserTypes = @import("../types/parser-types.zig");
 const decodeTypes = @import("../types/decode-types.zig");
 const leadingWhitespace = @import("../records/leading-whitespace.zig");
 const lineEnding = @import("../records/line-ending.zig");
+const precedingLineEnding = @import("../records/preceding-line-ending.zig");
+const precedingContent = @import("../records/preceding-content.zig");
 const alarmRecord = @import("../records/alarm.zig");
 
 pub const Record = struct {
-    pub const Alarm0011 = struct {
-        alarmPosition: parserTypes.Position,
-
-        pub fn init(position: parserTypes.Position) Alarm0011 {
-            return Alarm0011{
-                .alarmPosition = position,
-            };
-        }
-    };
-
-    pub const Alarm0012 = struct {
-        alarmPosition: parserTypes.Position,
-
-        pub fn init(position: parserTypes.Position) Alarm0012 {
-            return Alarm0012{
-                .alarmPosition = position,
-            };
-        }
-    };
-
     pub const Alarm0016 = struct {
         alarmPosition: parserTypes.Position,
 
@@ -93,9 +75,9 @@ pub const Record = struct {
     bufferEnd: parserTypes.Position,
     leadingWhitespace: std.ArrayList(leadingWhitespace.Record),
     lineEndings: std.ArrayList(lineEnding.Record),
+    precedingLineEndings: std.ArrayList(precedingLineEnding.Record),
+    precedingContent: std.ArrayList(precedingContent.Record),
     slots: std.ArrayList(parserTypes.ZkcfgRecord),
-    alarms0011: std.ArrayList(Alarm0011),
-    alarms0012: std.ArrayList(Alarm0012),
     alarms0016: std.ArrayList(Alarm0016),
     alarms0017: std.ArrayList(Alarm0017),
     alarms0024: std.ArrayList(Alarm0024),
@@ -110,9 +92,9 @@ pub const Record = struct {
             .bufferEnd = position,
             .leadingWhitespace = std.ArrayList(leadingWhitespace.Record).empty,
             .lineEndings = std.ArrayList(lineEnding.Record).empty,
+            .precedingLineEndings = std.ArrayList(precedingLineEnding.Record).empty,
+            .precedingContent = std.ArrayList(precedingContent.Record).empty,
             .slots = std.ArrayList(parserTypes.ZkcfgRecord).empty,
-            .alarms0011 = std.ArrayList(Alarm0011).empty,
-            .alarms0012 = std.ArrayList(Alarm0012).empty,
             .alarms0016 = std.ArrayList(Alarm0016).empty,
             .alarms0017 = std.ArrayList(Alarm0017).empty,
             .alarms0024 = std.ArrayList(Alarm0024).empty,

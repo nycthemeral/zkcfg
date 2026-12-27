@@ -9,102 +9,81 @@ and never get renumbered by the renderer. Keep steps small enough to
 finish in one sitting and to verify on their own.
 -->
 
-- [ ] **1.0** Signature, Type, and Value Compliance
-  - [x] **1.1** Simplify single-code-point recognizers to take only `cursor`
-    and return one record without `allocator` or `std.ArrayList(...)`
-    parameters
-    - [x] **1.1.1** Update `src/parser/leading-whitespace.zig` and
-      `src/records/leading-whitespace.zig` to return a single
-      `leadingWhitespace.Record` with `cursor`, and append in
-      `src/parser/zkcfg-parser.zig`.
-    - [x] **1.1.2** Update `src/parser/line-ending.zig` and
-      `src/records/line-ending.zig` to return a single `lineEnding.Record`
-      with `cursor`, and append in `src/parser/zkcfg-parser.zig`.
-  - [ ] **1.2** Remove hardcoded numeric literals and empty-state (`= null`)
-    assignments from parser code files (`AGENTS.md` Types, Values and
-    Mutation)
-    - [ ] **1.2.1** Remove inline zero-initialized `parserTypes.Cursor{...}`
-      in `src/parser/zkcfg-parser.zig:20-27` (lines 23, 24, 26 hardcode `0`).
-    - [ ] **1.2.2** Remove hardcoded `columnNumber == 0` in
-      `src/parser/key-value-pair.zig:80`.
-    - [ ] **1.2.3** Remove `= null` empty-state assignments in
-      `src/parser/opening-indicator.zig:120,122,175,278,323`,
-      `src/parser/closing-indicator.zig:92,137`, and
-      `src/parser/key-value-pair.zig:41,70`.
-- [ ] **2.0** Sequential Scanning and Recognizer Isolation
-  - [ ] **2.1** Remove multi-code-point lookahead and nested cursor calls in
-    `src/parser/zkcfg-parser.zig` (`design.md` Sequential scanning, Single
-    cursor only)
-    - [ ] **2.1.1** Remove nested `advanceCodePoint` lookahead at
-      `src/parser/zkcfg-parser.zig:127-133` (empty fence `Alarm0016` check).
-    - [ ] **2.1.2** Remove nested `advanceCodePoint` lookahead at
-      `src/parser/zkcfg-parser.zig:144-150` (key-value-pair loop guard).
-    - [ ] **2.1.3** Route frontmatter line scanning strictly forward with one
-      cursor so closing indicator recognition is not duplicated in
-      `src/parser/zkcfg-parser.zig`, with no nested cursor calls anywhere in
-      `src/parser/`.
-  - [ ] **2.2** Decouple closing indicator from opening indicator and align
-    indicator alarms (`design.md` Independent recognizers, `zkcfg-grammar.md`)
-    - [ ] **2.2.1** Remove `openingIndicator.first` check from
-      `src/parser/closing-indicator.zig:162` and move multi-fence
-      `Alarm0013` detection to document scanning in
-      `src/parser/zkcfg-parser.zig`.
-    - [ ] **2.2.2** Stop emitting `Alarm0018`, `Alarm0019`, and `Alarm0020`
-      in `src/parser/closing-indicator.zig` when no closing indicator was
-      recognized, and align `src/parser/opening-indicator.zig` alarm emission
-      (`Alarm0021`-`0023`) with `zkcfg-grammar.md`.
-  - [ ] **2.3** Complete key-value pair grammar alarm coverage (`design.md`
-    Parsing, `zkcfg-grammar.md`)
-    - [ ] **2.3.1** Emit `Alarm0027` in `src/parser/key-value-pair.zig` when
-      a colon delimiter is followed by a non-space, non-tab character.
-    - [ ] **2.3.2** Emit `Alarm0028` in `src/parser/key-value-pair.zig` when
-      a colon delimiter is followed by a tab character.
-    - [ ] **2.3.3** Reserve `Alarm0025` for nonblank frontmatter lines that
+- [x] **1.0** `src/parser/line-ending.zig`
+  - [x] **1.1** Simplify `recognizeLineEnding` to take only `cursor` and
+    return a single `lineEnding.Record` with `cursor` (updated
+    `src/records/line-ending.zig` and `src/parser/zkcfg-parser.zig`).
+  - [x] **1.2** Eliminate scalar `var recognizedLineEnding` and local
+    `lineEndings` copy.
+- [x] **2.0** `src/parser/leading-whitespace.zig`
+  - [x] **2.1** Simplify `recognizeLeadingWhitespace` to take only `cursor`
+    and return a single `leadingWhitespace.Record` with `cursor` (updated
+    `src/records/leading-whitespace.zig` and `src/parser/zkcfg-parser.zig`).
+- [x] **3.0** `src/parser/opening-indicator.zig`
+  - [x] **3.1** Remove `record` parameter and local copy
+    (`recognizeOpeningIndicator(allocator, cursor)`), and replace parallel
+    `openingIndicatorContentPosition`/`openingIndicatorContent` lists in
+    `src/records/opening-indicator.zig` with `OpeningIndicatorContent`.
+  - [x] **3.2** Remove `= null` empty-state rollback assignments and replace
+    with sequential first/second/third scanning plus trailing content loop.
+  - [x] **3.3** Use `if` / `else if` / `else` for `Alarm0021`, `Alarm0022`,
+    and `Alarm0023` so `Alarm0023` does not check space or tab.
+  - [x] **3.4** Add `preceding-content.zig` (record + recognizer under
+    `beginsDocument`) and initialize `openingIndicator.Record` directly from
+    `openingIndicator.first` with no empty `init()`.
+- [ ] **4.0** `src/parser/closing-indicator.zig`
+  - [ ] **4.1** Eliminate local parameter copy
+    `var recognizedClosingIndicator = record` (`line 17`) and rename generic
+    `record` parameter (`line 9`, if retained).
+  - [ ] **4.2** Remove `= null` empty-state assignments (`lines 92, 137`).
+  - [ ] **4.3** Remove `openingIndicator.first` check (`line 162`) and move
+    multi-fence `Alarm0013` detection to `src/parser/zkcfg-parser.zig`.
+  - [ ] **4.4** Stop emitting `Alarm0018`, `Alarm0019`, and `Alarm0020` when
+    no closing indicator was recognized.
+- [ ] **5.0** `src/parser/key-value-pair.zig`
+  - [ ] **5.1** Remove `= null` empty-state assignments (`lines 41, 70`).
+  - [ ] **5.2** Complete grammar alarm coverage (`zkcfg-grammar.md`)
+    - [ ] **5.2.1** Emit `Alarm0027` when a colon delimiter is followed by a
+      non-space, non-tab character.
+    - [ ] **5.2.2** Emit `Alarm0028` when a colon delimiter is followed by a
+      tab character.
+    - [ ] **5.2.3** Reserve `Alarm0025` for nonblank frontmatter lines that
       contain no colon delimiter.
-- [ ] **3.0** Counts and Local-Copy Compliance
-  - [ ] **3.1** Remove `.items.len` count comparisons from
-    `src/parser/zkcfg-parser.zig` (`AGENTS.md` No counts, No hardcoded values)
-    - [ ] **3.1.1** Replace `alarms0011.items.len == 0`
-      (`zkcfg-parser.zig:83,94`), `alarms0016.items.len == 0` (line 275), and
-      `alarms0024.items.len == 0` (line 303) with non-count presence checks.
-    - [ ] **3.1.2** Replace `kvpContent.items.len == 0` and
-      `value.items.len == 0` (`zkcfg-parser.zig:174-175`) with `KeyDeque`
-      `front() == null` checks (or remove unused `kvpContent`).
-    - [ ] **3.1.3** Replace `slots.items.len == 1`
-      (`zkcfg-parser.zig:126,274`) with structural presence checks (no key-
-      value pair recorded between opening and closing indicators).
-    - [ ] **3.1.4** Remove `recordedKeyValuePair.key.items.len ==
-      recognizedKeyValuePair.key.items.len` (`zkcfg-parser.zig:341-342`); rely
-      on the deque drain loop alone (`front() == null` on both deques).
-  - [ ] **3.2** Remove local parameter copies in recognizers (`AGENTS.md` No
-    local copies)
-    - [x] **3.2.1** Eliminate scalar `var recognizedLineEnding` in
-      `src/parser/line-ending.zig`.
-    - [ ] **3.2.2** Eliminate local parameter copies
-      `var recognizedOpeningIndicator = record`
-      (`src/parser/opening-indicator.zig:17`) and
-      `var recognizedClosingIndicator = record`
-      (`src/parser/closing-indicator.zig:17`).
-- [ ] **4.0** Naming and Terminology Cleanup
-  - [ ] **4.1** Fix generic and inconsistent names (`AGENTS.md` Naming,
-    Terminology Discipline)
-    - [ ] **4.1.1** Rename generic `record` parameter in
-      `src/parser/opening-indicator.zig:9` and
-      `src/parser/closing-indicator.zig:9` to domain-specific names (if
-      retained after `3.2.2`).
-    - [ ] **4.1.2** Rename `|column0Slot|` in
-      `src/parser/zkcfg-parser.zig:335` to `|frontmatterSlot|` to match
-      `zkcfg-parser.zig:299` and `alarms.zig:145`.
-    - [ ] **4.1.3** Remove unused `kvpContent` check in
-      `src/parser/zkcfg-parser.zig:174` or rename `kvpContent` to
-      `keyValuePairContent` if retained.
-- [ ] **5.0** Cleanup and Verification
-  - [ ] **5.1** Final compliance audit of `src/parser/`
-    - [ ] **5.1.1** Confirm zero `.items.len ==`, zero `std.ArrayList(...)`,
+- [ ] **6.0** `src/parser/zkcfg-parser.zig`
+  - [ ] **6.1** Remove multi-code-point lookahead and nested cursor calls
+    (`design.md` Sequential scanning, Single cursor only)
+    - [ ] **6.1.1** Remove nested `advanceCodePoint` lookahead at
+      `lines 126-132` (empty fence `Alarm0016` check).
+    - [ ] **6.1.2** Remove nested `advanceCodePoint` lookahead at
+      `lines 143-149` (key-value-pair loop guard).
+    - [ ] **6.1.3** Route frontmatter line scanning strictly forward with one
+      cursor so closing indicator recognition is not duplicated here, and
+      handle multi-fence `Alarm0013` detection at the document level.
+  - [ ] **6.2** Remove `.items.len` count comparisons (`AGENTS.md` No counts)
+    - [ ] **6.2.1** Replace `alarms0011.items.len == 0` (`lines 82, 93`),
+      `alarms0016.items.len == 0` (`line 274`), and
+      `alarms0024.items.len == 0` (`line 302`) with non-count presence checks.
+    - [ ] **6.2.2** Replace `kvpContent.items.len == 0` and
+      `value.items.len == 0` (`lines 173-174`) with `KeyDeque` `front() ==
+      null` checks (or remove unused `kvpContent`).
+    - [ ] **6.2.3** Replace `slots.items.len == 1` (`lines 125, 273`) with
+      structural presence checks (no key-value pair recorded between opening
+      and closing indicators).
+    - [ ] **6.2.4** Remove `recordedKeyValuePair.key.items.len ==
+      recognizedKeyValuePair.key.items.len` (`lines 340-341`); rely on the
+      deque drain loop alone (`front() == null` on both deques).
+  - [ ] **6.3** Fix naming and unused field checks
+    - [ ] **6.3.1** Rename `|column0Slot|` (`line 334`) to `|frontmatterSlot|`
+      to match `line 298` and `src/parser/alarms.zig:145`.
+    - [ ] **6.3.2** Remove unused `kvpContent` check (`line 173`) or rename
+      `kvpContent` to `keyValuePairContent` if retained.
+- [ ] **7.0** Cleanup and Verification
+  - [ ] **7.1** Final compliance audit of `src/parser/`
+    - [ ] **7.1.1** Confirm zero `.items.len ==`, zero `std.ArrayList(...)`,
       zero `= null`, and zero nested `cursorOps` calls in `src/parser/*.zig`.
-    - [ ] **5.1.2** Confirm `zig build` succeeds and every file in
+    - [ ] **7.1.2** Confirm `zig build` succeeds and every file in
       `src/parser/` stays within 120 columns per line and 500 rows per file.
-  - [ ] **5.2** Replace obsolete parser tests with tests matching the updated
+  - [ ] **7.2** Replace obsolete parser tests with tests matching the updated
     sequential recognizers and grammar alarms.
 
 ## Verification

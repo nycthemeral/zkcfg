@@ -25,34 +25,38 @@ pub fn collectAlarms(
         );
     }
 
-    for (recognizedFrontmatter.alarms0011.items) |alarm0011| {
-        try collectedAlarms.append(
-            allocator,
-            alarmRecord.Record{
-                .id = frontmatterTypes.Frontmatter.Alarms.Alarm0011.id,
-                .location = parserTypes.ContentLocation{
-                    .beginning = alarm0011.alarmPosition,
-                    .end = alarm0011.alarmPosition,
+    for (recognizedFrontmatter.precedingContent.items) |precedingContentEntry| {
+        for (precedingContentEntry.alarms0011.items) |alarm0011| {
+            try collectedAlarms.append(
+                allocator,
+                alarmRecord.Record{
+                    .id = frontmatterTypes.Frontmatter.Alarms.Alarm0011.id,
+                    .location = parserTypes.ContentLocation{
+                        .beginning = alarm0011.alarmPosition,
+                        .end = alarm0011.alarmPosition,
+                    },
+                    .condition = frontmatterTypes.Frontmatter.Alarms.Alarm0011.condition,
+                    .cause = frontmatterTypes.Frontmatter.Alarms.Alarm0011.cause,
                 },
-                .condition = frontmatterTypes.Frontmatter.Alarms.Alarm0011.condition,
-                .cause = frontmatterTypes.Frontmatter.Alarms.Alarm0011.cause,
-            },
-        );
+            );
+        }
     }
 
-    for (recognizedFrontmatter.alarms0012.items) |alarm0012| {
-        try collectedAlarms.append(
-            allocator,
-            alarmRecord.Record{
-                .id = frontmatterTypes.Frontmatter.Alarms.Alarm0012.id,
-                .location = parserTypes.ContentLocation{
-                    .beginning = alarm0012.alarmPosition,
-                    .end = alarm0012.alarmPosition,
+    for (recognizedFrontmatter.precedingLineEndings.items) |precedingLineEndingEntry| {
+        for (precedingLineEndingEntry.alarms0012.items) |alarm0012| {
+            try collectedAlarms.append(
+                allocator,
+                alarmRecord.Record{
+                    .id = frontmatterTypes.Frontmatter.Alarms.Alarm0012.id,
+                    .location = parserTypes.ContentLocation{
+                        .beginning = alarm0012.alarmPosition,
+                        .end = alarm0012.alarmPosition,
+                    },
+                    .condition = frontmatterTypes.Frontmatter.Alarms.Alarm0012.condition,
+                    .cause = frontmatterTypes.Frontmatter.Alarms.Alarm0012.cause,
                 },
-                .condition = frontmatterTypes.Frontmatter.Alarms.Alarm0012.condition,
-                .cause = frontmatterTypes.Frontmatter.Alarms.Alarm0012.cause,
-            },
-        );
+            );
+        }
     }
 
     for (recognizedFrontmatter.alarms0016.items) |alarm0016| {
