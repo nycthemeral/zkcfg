@@ -61,6 +61,21 @@ pub fn collectAlarms(
         }
     }
 
+    for (recognizedFrontmatter.alarms0013.items) |alarm0013| {
+        try collectedAlarms.append(
+            allocator,
+            alarmRecord.Record{
+                .id = frontmatterTypes.Frontmatter.Alarms.Alarm0013.id,
+                .location = parserTypes.ContentLocation{
+                    .beginning = alarm0013.alarmPosition,
+                    .end = alarm0013.alarmPosition,
+                },
+                .condition = frontmatterTypes.Frontmatter.Alarms.Alarm0013.condition,
+                .cause = frontmatterTypes.Frontmatter.Alarms.Alarm0013.cause,
+            },
+        );
+    }
+
     for (recognizedFrontmatter.alarms0016.items) |alarm0016| {
         try collectedAlarms.append(
             allocator,
@@ -244,21 +259,6 @@ pub fn collectAlarms(
         }
 
         if (frontmatterSlot.closingIndicator) |closingIndicator| {
-            for (closingIndicator.alarms0013.items) |alarm0013| {
-                try collectedAlarms.append(
-                    allocator,
-                    alarmRecord.Record{
-                        .id = frontmatterTypes.Frontmatter.Alarms.Alarm0013.id,
-                        .location = parserTypes.ContentLocation{
-                            .beginning = alarm0013.alarmPosition,
-                            .end = alarm0013.alarmPosition,
-                        },
-                        .condition = frontmatterTypes.Frontmatter.Alarms.Alarm0013.condition,
-                        .cause = frontmatterTypes.Frontmatter.Alarms.Alarm0013.cause,
-                    },
-                );
-            }
-
             for (closingIndicator.alarms0018.items) |alarm0018| {
                 try collectedAlarms.append(
                     allocator,

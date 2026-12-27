@@ -8,6 +8,16 @@ const precedingContent = @import("../records/preceding-content.zig");
 const alarmRecord = @import("../records/alarm.zig");
 
 pub const Record = struct {
+    pub const Alarm0013 = struct {
+        alarmPosition: parserTypes.Position,
+
+        pub fn init(position: parserTypes.Position) Alarm0013 {
+            return Alarm0013{
+                .alarmPosition = position,
+            };
+        }
+    };
+
     pub const Alarm0016 = struct {
         alarmPosition: parserTypes.Position,
 
@@ -78,6 +88,7 @@ pub const Record = struct {
     precedingLineEndings: std.ArrayList(precedingLineEnding.Record),
     precedingContent: std.ArrayList(precedingContent.Record),
     slots: std.ArrayList(parserTypes.ZkcfgRecord),
+    alarms0013: std.ArrayList(Alarm0013),
     alarms0016: std.ArrayList(Alarm0016),
     alarms0017: std.ArrayList(Alarm0017),
     alarms0024: std.ArrayList(Alarm0024),
@@ -95,6 +106,7 @@ pub const Record = struct {
             .precedingLineEndings = std.ArrayList(precedingLineEnding.Record).empty,
             .precedingContent = std.ArrayList(precedingContent.Record).empty,
             .slots = std.ArrayList(parserTypes.ZkcfgRecord).empty,
+            .alarms0013 = std.ArrayList(Alarm0013).empty,
             .alarms0016 = std.ArrayList(Alarm0016).empty,
             .alarms0017 = std.ArrayList(Alarm0017).empty,
             .alarms0024 = std.ArrayList(Alarm0024).empty,

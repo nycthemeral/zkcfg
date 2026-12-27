@@ -31,15 +31,20 @@ finish in one sitting and to verify on their own.
   - [x] **3.4** Add `preceding-content.zig` (record + recognizer under
     `beginsDocument`) and initialize `openingIndicator.Record` directly from
     `openingIndicator.first` with no empty `init()`.
-- [ ] **4.0** `src/parser/closing-indicator.zig`
-  - [ ] **4.1** Eliminate local parameter copy
-    `var recognizedClosingIndicator = record` (`line 17`) and rename generic
-    `record` parameter (`line 9`, if retained).
-  - [ ] **4.2** Remove `= null` empty-state assignments (`lines 92, 137`).
-  - [ ] **4.3** Remove `openingIndicator.first` check (`line 162`) and move
-    multi-fence `Alarm0013` detection to `src/parser/zkcfg-parser.zig`.
-  - [ ] **4.4** Stop emitting `Alarm0018`, `Alarm0019`, and `Alarm0020` when
-    no closing indicator was recognized.
+- [x] **4.0** `src/parser/closing-indicator.zig`
+  - [x] **4.1** Remove `record` parameter and local copy
+    (`recognizeClosingIndicator(allocator, cursor)`), and replace parallel
+    `closingIndicatorContentPosition`/`closingIndicatorContent` lists in
+    `src/records/closing-indicator.zig` with `ClosingIndicatorContent`.
+  - [x] **4.2** Remove `= null` empty-state assignments and match the
+    sequential `first`/`second`/`third`/trailing-content pattern from
+    `opening-indicator.zig`.
+  - [x] **4.3** Remove `openingIndicator.first` check and move `Alarm0013`
+    from `src/records/closing-indicator.zig` to `src/records/frontmatter.zig`
+    and `src/parser/alarms.zig` (detection moves to `zkcfg-parser.zig` in
+    `6.1.3`).
+  - [x] **4.4** Return `null` when not on `closingIndicator.first` and use
+    `if` / `else if` / `else` for `Alarm0018`, `Alarm0019`, and `Alarm0020`.
 - [ ] **5.0** `src/parser/key-value-pair.zig`
   - [ ] **5.1** Remove `= null` empty-state assignments (`lines 41, 70`).
   - [ ] **5.2** Complete grammar alarm coverage (`zkcfg-grammar.md`)
