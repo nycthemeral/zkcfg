@@ -11,18 +11,20 @@ pub fn collectAlarms(
     var collectedAlarms: alarmRecord.List = recognizedFrontmatter.alarms;
 
     for (recognizedFrontmatter.leadingWhitespace.items) |leadingWhitespaceEntry| {
-        try collectedAlarms.append(
-            allocator,
-            alarmRecord.Record{
-                .id = frontmatterTypes.Frontmatter.Alarms.Alarm0001.id,
-                .location = parserTypes.ContentLocation{
-                    .beginning = leadingWhitespaceEntry.alarm0001.alarmPosition,
-                    .end = leadingWhitespaceEntry.alarm0001.alarmPosition,
+        for (leadingWhitespaceEntry.alarms0001.items) |alarm0001| {
+            try collectedAlarms.append(
+                allocator,
+                alarmRecord.Record{
+                    .id = frontmatterTypes.Frontmatter.Alarms.Alarm0001.id,
+                    .location = parserTypes.ContentLocation{
+                        .beginning = alarm0001.alarmPosition,
+                        .end = alarm0001.alarmPosition,
+                    },
+                    .condition = frontmatterTypes.Frontmatter.Alarms.Alarm0001.condition,
+                    .cause = frontmatterTypes.Frontmatter.Alarms.Alarm0001.cause,
                 },
-                .condition = frontmatterTypes.Frontmatter.Alarms.Alarm0001.condition,
-                .cause = frontmatterTypes.Frontmatter.Alarms.Alarm0001.cause,
-            },
-        );
+            );
+        }
     }
 
     for (recognizedFrontmatter.precedingContent.items) |precedingContentEntry| {
