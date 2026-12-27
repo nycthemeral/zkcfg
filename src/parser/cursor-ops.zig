@@ -28,16 +28,3 @@ pub fn advanceCursorLine(cursor: parserTypes.Cursor) parserTypes.Cursor {
         .offset = cursor.offset,
     };
 }
-
-pub fn advanceNewLine(cursor: parserTypes.Cursor) parserTypes.Cursor {
-    if (cursor.offset >= cursor.buffer.len) return cursor;
-
-    return parserTypes.Cursor{
-        .buffer = cursor.buffer,
-        .position = parserTypes.Position{
-            .lineNumber = cursor.position.lineNumber + 1,
-            .columnNumber = 0,
-        },
-        .offset = cursor.offset + 1,
-    };
-}
