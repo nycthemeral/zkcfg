@@ -2,15 +2,19 @@ const std = @import("std");
 const parserTypes = @import("../types/parser-types.zig");
 const frontmatterTypes = @import("../types/frontmatter-types.zig");
 const openingIndicatorRecord = @import("../records/opening-indicator.zig");
+const lineEnding = @import("../records/line-ending.zig");
+const lineEndingParser = @import("../parser/line-ending.zig");
 const cursorOps = @import("../parser/cursor-ops.zig");
 
 pub fn recognizeOpeningIndicator(
     allocator: std.mem.Allocator,
+    lineEndings: std.ArrayList(lineEnding.Record),
     cursor: parserTypes.Cursor,
 ) !?openingIndicatorRecord.Result {
     if (cursorOps.currentCodePoint(cursor) == null) return null;
 
     var scanCursor: parserTypes.Cursor = cursor;
+    var recognizedLineEndings: std.ArrayList(lineEnding.Record) = lineEndings;
     var openingIndicator: openingIndicatorRecord.Record =
         openingIndicatorRecord.Record.init(cursor.position);
 
@@ -186,7 +190,14 @@ pub fn recognizeOpeningIndicator(
                     if (openingIndicatorContent == parserTypes.LineEnding.lineFeed or
                         openingIndicatorContent == parserTypes.LineEnding.carriageReturn)
                     {
-                        scanCursor = cursorOps.advanceLine(scanCursor);
+                        if (try lineEndingParser.recognizeLineEnding(
+                            allocator,
+                            recognizedLineEndings,
+                            scanCursor,
+                        )) |recognizedLineEnding| {
+                            recognizedLineEndings = recognizedLineEnding.lineEndings;
+                            scanCursor = recognizedLineEnding.cursor;
+                        }
                     } else {
                         try openingIndicator.openingIndicatorContentPosition.append(
                             allocator,
@@ -385,6 +396,7 @@ pub fn recognizeOpeningIndicator(
 
     return openingIndicatorRecord.Result{
         .openingIndicator = openingIndicator,
+        .lineEndings = recognizedLineEndings,
         .cursor = scanCursor,
     };
 }

@@ -8,6 +8,7 @@ test "opening indicator: content without equals signs is recorded as content wit
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.openingIndicator.recognizeOpeningIndicator(
         arena.allocator(),
+        std.ArrayList(zkcfg.lineEnding.Record).empty,
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(

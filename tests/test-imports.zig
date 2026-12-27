@@ -1,5 +1,6 @@
 test {
     _ = @import("leading-whitespace-test.zig");
+    _ = @import("line-ending-test.zig");
     _ = @import("opening-indicator-test.zig");
     _ = @import("opening-indicator-content-test.zig");
     _ = @import("opening-indicator-boundary-test.zig");

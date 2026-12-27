@@ -1,5 +1,6 @@
 const std = @import("std");
 const parserTypes = @import("../types/parser-types.zig");
+const lineEnding = @import("../records/line-ending.zig");
 
 pub const Record = struct {
     pub const Alarm0021 = struct {
@@ -63,5 +64,6 @@ pub const Record = struct {
 
 pub const Result = struct {
     openingIndicator: Record,
+    lineEndings: std.ArrayList(lineEnding.Record),
     cursor: parserTypes.Cursor,
 };

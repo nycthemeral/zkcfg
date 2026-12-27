@@ -5,6 +5,7 @@ pub const frontmatterTypes = @import("types/frontmatter-types.zig");
 pub const decodeTypes = @import("types/decode-types.zig");
 pub const frontmatter = @import("records/frontmatter.zig");
 pub const leadingWhitespaceRecord = @import("records/leading-whitespace.zig");
+pub const lineEnding = @import("records/line-ending.zig");
 pub const openingIndicatorRecord = @import("records/opening-indicator.zig");
 pub const closingIndicatorRecord = @import("records/closing-indicator.zig");
 pub const keyValuePairRecord = @import("records/key-value-pair.zig");

@@ -7,6 +7,7 @@ test "alarm 0013: equals signs on a line after closing indicator emit ALARM-0013
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.closingIndicator.recognizeClosingIndicator(
         arena.allocator(),
+        std.ArrayList(zkcfg.lineEnding.Record).empty,
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(@as(usize, 3), result.closingIndicator.alarms0013.items.len);
@@ -25,6 +26,7 @@ test "alarm 0013: extra equals signs on the same line as closing indicator do no
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.closingIndicator.recognizeClosingIndicator(
         arena.allocator(),
+        std.ArrayList(zkcfg.lineEnding.Record).empty,
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(@as(usize, 0), result.closingIndicator.alarms0013.items.len);

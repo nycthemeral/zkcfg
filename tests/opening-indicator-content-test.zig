@@ -7,6 +7,7 @@ test "opening indicator: two equals signs followed by a space record all three a
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.openingIndicator.recognizeOpeningIndicator(
         arena.allocator(),
+        std.ArrayList(zkcfg.lineEnding.Record).empty,
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(
@@ -46,6 +47,7 @@ test "opening indicator: two equals signs followed by a tab record all three as 
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.openingIndicator.recognizeOpeningIndicator(
         arena.allocator(),
+        std.ArrayList(zkcfg.lineEnding.Record).empty,
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(
@@ -86,6 +88,7 @@ test "opening indicator: spaces and tabs after the third indicator each get an a
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.openingIndicator.recognizeOpeningIndicator(
         arena.allocator(),
+        std.ArrayList(zkcfg.lineEnding.Record).empty,
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(@as(usize, 4), result.openingIndicator.openingIndicatorContent.items.len);
@@ -129,6 +132,7 @@ test "opening indicator: content before two equals signs records all three as co
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.openingIndicator.recognizeOpeningIndicator(
         arena.allocator(),
+        std.ArrayList(zkcfg.lineEnding.Record).empty,
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(
@@ -167,6 +171,7 @@ test "opening indicator: a mismatched second character records the entire sequen
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.openingIndicator.recognizeOpeningIndicator(
         arena.allocator(),
+        std.ArrayList(zkcfg.lineEnding.Record).empty,
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(
@@ -205,6 +210,7 @@ test "opening indicator: a mismatched third character records the entire sequenc
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.openingIndicator.recognizeOpeningIndicator(
         arena.allocator(),
+        std.ArrayList(zkcfg.lineEnding.Record).empty,
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(
@@ -243,6 +249,7 @@ test "opening indicator: the recognizer uses the cursor position for indicator p
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.openingIndicator.recognizeOpeningIndicator(
         arena.allocator(),
+        std.ArrayList(zkcfg.lineEnding.Record).empty,
         testHelpers.makeTestCursor(&testCondition, 1, 2, 2),
     )) |result| {
         try std.testing.expectEqual(
@@ -282,6 +289,7 @@ test "opening indicator: content and alarms use the cursor position on a non-zer
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.openingIndicator.recognizeOpeningIndicator(
         arena.allocator(),
+        std.ArrayList(zkcfg.lineEnding.Record).empty,
         testHelpers.makeTestCursor(&testCondition, 1, 2, 2),
     )) |result| {
         try std.testing.expectEqual(
@@ -348,6 +356,7 @@ test "opening indicator: equals signs inside preface lines before three equals s
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.openingIndicator.recognizeOpeningIndicator(
         arena.allocator(),
+        std.ArrayList(zkcfg.lineEnding.Record).empty,
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(

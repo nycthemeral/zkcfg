@@ -2,10 +2,13 @@ const std = @import("std");
 const parserTypes = @import("../types/parser-types.zig");
 const frontmatterTypes = @import("../types/frontmatter-types.zig");
 const closingIndicatorRecord = @import("../records/closing-indicator.zig");
+const lineEnding = @import("../records/line-ending.zig");
+const lineEndingParser = @import("../parser/line-ending.zig");
 const cursorOps = @import("../parser/cursor-ops.zig");
 
 pub fn recognizeClosingIndicator(
     allocator: std.mem.Allocator,
+    lineEndings: std.ArrayList(lineEnding.Record),
     cursor: parserTypes.Cursor,
 ) !?closingIndicatorRecord.Result {
     if (cursorOps.currentCodePoint(cursor) == null) return null;
@@ -13,6 +16,7 @@ pub fn recognizeClosingIndicator(
     if (cursorOps.currentCodePoint(cursor) == parserTypes.LineEnding.carriageReturn) return null;
 
     var scanCursor: parserTypes.Cursor = cursor;
+    var recognizedLineEndings: std.ArrayList(lineEnding.Record) = lineEndings;
     var closingIndicator: closingIndicatorRecord.Record =
         closingIndicatorRecord.Record.init(cursor.position);
 
@@ -143,7 +147,14 @@ pub fn recognizeClosingIndicator(
             if (closingIndicatorContent == parserTypes.LineEnding.lineFeed or
                 closingIndicatorContent == parserTypes.LineEnding.carriageReturn)
             {
-                scanCursor = cursorOps.advanceLine(scanCursor);
+                if (try lineEndingParser.recognizeLineEnding(
+                    allocator,
+                    recognizedLineEndings,
+                    scanCursor,
+                )) |recognizedLineEnding| {
+                    recognizedLineEndings = recognizedLineEnding.lineEndings;
+                    scanCursor = recognizedLineEnding.cursor;
+                }
             } else {
                 try closingIndicator.closingIndicatorContentPosition.append(
                     allocator,
@@ -208,6 +219,7 @@ pub fn recognizeClosingIndicator(
 
     return closingIndicatorRecord.Result{
         .closingIndicator = closingIndicator,
+        .lineEndings = recognizedLineEndings,
         .cursor = scanCursor,
     };
 }

@@ -190,6 +190,14 @@ fn expectFrontmatterEqual(
         try std.testing.expectEqual(record.leadingWhitespace, actualRecord.leadingWhitespace);
         try expectPositionEqual(record.alarm0001.alarmPosition, actualRecord.alarm0001.alarmPosition);
     }
+    try std.testing.expectEqual(expected.lineEndings.items.len, actual.lineEndings.items.len);
+    for (expected.lineEndings.items, 0..) |record, index| {
+        const actualRecord = actual.lineEndings.items[index];
+        try expectPositionEqual(record.carriageReturnPosition, actualRecord.carriageReturnPosition);
+        try std.testing.expectEqual(record.carriageReturn, actualRecord.carriageReturn);
+        try expectPositionEqual(record.lineFeedPosition, actualRecord.lineFeedPosition);
+        try std.testing.expectEqual(record.lineFeed, actualRecord.lineFeed);
+    }
     try std.testing.expectEqual(expected.slots.items.len, actual.slots.items.len);
     for (expected.slots.items, 0..) |slot, index| {
         try expectSlotEqual(slot, actual.slots.items[index]);

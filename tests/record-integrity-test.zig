@@ -45,6 +45,24 @@ fn collectRecordedEntries(
             record.leadingWhitespace,
         );
     }
+    for (frontmatter.lineEndings.items) |record| {
+        if (record.carriageReturn) |carriageReturn| {
+            try appendPositionedEntry(
+                allocator,
+                &entries,
+                record.carriageReturnPosition,
+                carriageReturn,
+            );
+        }
+        if (record.lineFeed) |lineFeed| {
+            try appendPositionedEntry(
+                allocator,
+                &entries,
+                record.lineFeedPosition,
+                lineFeed,
+            );
+        }
+    }
     for (frontmatter.slots.items) |slot| {
         if (slot.openingIndicator) |opening| {
             if (opening.openingIndicatorFirst) |firstIndicator| {
@@ -162,13 +180,13 @@ fn sourceIndexAtPosition(position: zkcfg.parserTypes.Position) ?usize {
     var sourceIndex: usize = 0;
     while (sourceIndex < testCondition.len) : (sourceIndex += 1) {
         const codePoint = testCondition[sourceIndex];
+        if (lineNumber == position.lineNumber and columnNumber == position.columnNumber) {
+            return sourceIndex;
+        }
         if (codePoint == '\n') {
             lineNumber += 1;
             columnNumber = 0;
             continue;
-        }
-        if (lineNumber == position.lineNumber and columnNumber == position.columnNumber) {
-            return sourceIndex;
         }
         columnNumber += 1;
     }
@@ -179,20 +197,15 @@ test "parser: every source code point is accounted for once in source order" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     const frontmatter = try zkcfg.parser.zkSourceScan(arena.allocator(), &testCondition);
     const entries = try collectRecordedEntries(arena.allocator(), frontmatter);
-    try std.testing.expectEqual(@as(usize, 50), entries.items.len);
+    try std.testing.expectEqual(@as(usize, 55), entries.items.len);
     var visitCounts: [55]usize = @splat(0);
     for (entries.items) |entry| {
         const sourceIndex = sourceIndexAtPosition(entry.position) orelse return error.TestUnexpectedResult;
         try std.testing.expectEqual(testCondition[sourceIndex], entry.codePoint);
-        try std.testing.expect(testCondition[sourceIndex] != '\n');
         visitCounts[sourceIndex] += 1;
     }
-    for (testCondition, 0..) |codePoint, sourceIndex| {
-        if (codePoint == '\n') {
-            try std.testing.expectEqual(@as(usize, 0), visitCounts[sourceIndex]);
-        } else {
-            try std.testing.expectEqual(@as(usize, 1), visitCounts[sourceIndex]);
-        }
+    for (visitCounts) |visitCount| {
+        try std.testing.expectEqual(@as(usize, 1), visitCount);
     }
     var previousSourceIndex: usize = 0;
     for (frontmatter.leadingWhitespace.items, 0..) |record, index| {
@@ -238,19 +251,15 @@ test "parser: no recorded source position appears in more than one record field"
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     const frontmatter = try zkcfg.parser.zkSourceScan(arena.allocator(), &testCondition);
     const entries = try collectRecordedEntries(arena.allocator(), frontmatter);
-    try std.testing.expectEqual(@as(usize, 50), entries.items.len);
+    try std.testing.expectEqual(@as(usize, 55), entries.items.len);
     var visitCounts: [55]usize = @splat(0);
     for (entries.items) |entry| {
         const sourceIndex = sourceIndexAtPosition(entry.position) orelse return error.TestUnexpectedResult;
         try std.testing.expectEqual(testCondition[sourceIndex], entry.codePoint);
         visitCounts[sourceIndex] += 1;
     }
-    for (visitCounts, 0..) |visitCount, sourceIndex| {
-        if (testCondition[sourceIndex] == '\n') {
-            try std.testing.expectEqual(@as(usize, 0), visitCount);
-        } else {
-            try std.testing.expectEqual(@as(usize, 1), visitCount);
-        }
+    for (visitCounts) |visitCount| {
+        try std.testing.expectEqual(@as(usize, 1), visitCount);
     }
     const openingIndicator = testHelpers.findOpeningIndicator(frontmatter) orelse
         return error.TestUnexpectedResult;

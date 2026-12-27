@@ -7,6 +7,7 @@ const openingIndicatorParser = @import("../parser/opening-indicator.zig");
 const closingIndicatorParser = @import("../parser/closing-indicator.zig");
 const keyValuePairParser = @import("../parser/key-value-pair.zig");
 const leadingWhitespaceParser = @import("../parser/leading-whitespace.zig");
+const lineEndingParser = @import("../parser/line-ending.zig");
 const cursorOps = @import("../parser/cursor-ops.zig");
 const alarms = @import("../parser/alarms.zig");
 
@@ -35,6 +36,7 @@ pub fn zkSourceScan(
 
     if (try openingIndicatorParser.recognizeOpeningIndicator(
         allocator,
+        recognizedFrontmatter.lineEndings,
         scanCursor,
     )) |recognizedOpeningIndicator| {
         if (frontmatterTypes.Frontmatter.Rules.beginsDocument and
@@ -79,10 +81,18 @@ pub fn zkSourceScan(
                 .openingIndicator = recognizedOpeningIndicator.openingIndicator,
             },
         );
+        recognizedFrontmatter.lineEndings = recognizedOpeningIndicator.lineEndings;
         scanCursor = recognizedOpeningIndicator.cursor;
     }
 
-    scanCursor = cursorOps.advanceLine(scanCursor);
+    if (try lineEndingParser.recognizeLineEnding(
+        allocator,
+        recognizedFrontmatter.lineEndings,
+        scanCursor,
+    )) |recognizedLineEnding| {
+        recognizedFrontmatter.lineEndings = recognizedLineEnding.lineEndings;
+        scanCursor = recognizedLineEnding.cursor;
+    }
 
     if (try leadingWhitespaceParser.recognizeLeadingWhitespace(
         allocator,
@@ -179,7 +189,14 @@ pub fn zkSourceScan(
             scanCursor = recognizedKeyValuePair.cursor;
         }
 
-        scanCursor = cursorOps.advanceLine(scanCursor);
+        if (try lineEndingParser.recognizeLineEnding(
+            allocator,
+            recognizedFrontmatter.lineEndings,
+            scanCursor,
+        )) |recognizedLineEnding| {
+            recognizedFrontmatter.lineEndings = recognizedLineEnding.lineEndings;
+            scanCursor = recognizedLineEnding.cursor;
+        }
 
         if (try leadingWhitespaceParser.recognizeLeadingWhitespace(
             allocator,
@@ -193,6 +210,7 @@ pub fn zkSourceScan(
 
     if (try closingIndicatorParser.recognizeClosingIndicator(
         allocator,
+        recognizedFrontmatter.lineEndings,
         scanCursor,
     )) |recognizedClosingIndicator| {
         if (!frontmatterTypes.Frontmatter.Content.allowsEmptyContent and
@@ -219,6 +237,7 @@ pub fn zkSourceScan(
                 .closingIndicator = recognizedClosingIndicator.closingIndicator,
             },
         );
+        recognizedFrontmatter.lineEndings = recognizedClosingIndicator.lineEndings;
         scanCursor = recognizedClosingIndicator.cursor;
     } else {
         if (frontmatterTypes.Frontmatter.Rules.endsDocument) {

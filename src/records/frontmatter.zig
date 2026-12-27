@@ -2,6 +2,7 @@ const std = @import("std");
 const parserTypes = @import("../types/parser-types.zig");
 const decodeTypes = @import("../types/decode-types.zig");
 const leadingWhitespace = @import("../records/leading-whitespace.zig");
+const lineEnding = @import("../records/line-ending.zig");
 const alarmRecord = @import("../records/alarm.zig");
 
 pub const Record = struct {
@@ -91,6 +92,7 @@ pub const Record = struct {
     bufferStart: parserTypes.Position,
     bufferEnd: parserTypes.Position,
     leadingWhitespace: std.ArrayList(leadingWhitespace.Record),
+    lineEndings: std.ArrayList(lineEnding.Record),
     slots: std.ArrayList(parserTypes.ZkcfgRecord),
     alarms0011: std.ArrayList(Alarm0011),
     alarms0012: std.ArrayList(Alarm0012),
@@ -107,6 +109,7 @@ pub const Record = struct {
             .bufferStart = position,
             .bufferEnd = position,
             .leadingWhitespace = std.ArrayList(leadingWhitespace.Record).empty,
+            .lineEndings = std.ArrayList(lineEnding.Record).empty,
             .slots = std.ArrayList(parserTypes.ZkcfgRecord).empty,
             .alarms0011 = std.ArrayList(Alarm0011).empty,
             .alarms0012 = std.ArrayList(Alarm0012).empty,

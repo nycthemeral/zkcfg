@@ -7,6 +7,7 @@ test "closing indicator: an empty buffer gives no result" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     try std.testing.expect((try zkcfg.closingIndicator.recognizeClosingIndicator(
         arena.allocator(),
+        std.ArrayList(zkcfg.lineEnding.Record).empty,
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) == null);
     arena.deinit();
@@ -17,6 +18,7 @@ test "closing indicator: the end of the buffer gives no result" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     try std.testing.expect((try zkcfg.closingIndicator.recognizeClosingIndicator(
         arena.allocator(),
+        std.ArrayList(zkcfg.lineEnding.Record).empty,
         testHelpers.makeTestCursor(&testCondition, 1, 0, 5),
     )) == null);
     arena.deinit();
@@ -27,6 +29,7 @@ test "closing indicator: a line feed at the cursor gives no result" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     try std.testing.expect((try zkcfg.closingIndicator.recognizeClosingIndicator(
         arena.allocator(),
+        std.ArrayList(zkcfg.lineEnding.Record).empty,
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) == null);
     arena.deinit();
@@ -37,6 +40,7 @@ test "closing indicator: a carriage return at the cursor gives no result" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     try std.testing.expect((try zkcfg.closingIndicator.recognizeClosingIndicator(
         arena.allocator(),
+        std.ArrayList(zkcfg.lineEnding.Record).empty,
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) == null);
     arena.deinit();
@@ -48,6 +52,7 @@ test "closing indicator: a single equals sign before a line feed is recorded as 
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.closingIndicator.recognizeClosingIndicator(
         arena.allocator(),
+        std.ArrayList(zkcfg.lineEnding.Record).empty,
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(
@@ -88,6 +93,7 @@ test "closing indicator: a single equals sign before a carriage return is record
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.closingIndicator.recognizeClosingIndicator(
         arena.allocator(),
+        std.ArrayList(zkcfg.lineEnding.Record).empty,
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(
@@ -128,6 +134,7 @@ test "closing indicator: two equals signs before a carriage return are recorded 
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.closingIndicator.recognizeClosingIndicator(
         arena.allocator(),
+        std.ArrayList(zkcfg.lineEnding.Record).empty,
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(
@@ -170,6 +177,7 @@ test "closing indicator: two equals signs before a line feed are recorded as con
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.closingIndicator.recognizeClosingIndicator(
         arena.allocator(),
+        std.ArrayList(zkcfg.lineEnding.Record).empty,
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(
@@ -211,6 +219,7 @@ test "closing indicator: a line feed immediately after the third indicator advan
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.closingIndicator.recognizeClosingIndicator(
         arena.allocator(),
+        std.ArrayList(zkcfg.lineEnding.Record).empty,
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(
@@ -243,6 +252,7 @@ test "closing indicator: a carriage return immediately after the third indicator
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.closingIndicator.recognizeClosingIndicator(
         arena.allocator(),
+        std.ArrayList(zkcfg.lineEnding.Record).empty,
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(
@@ -276,6 +286,7 @@ test "closing indicator: content after the third indicator continues across a li
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.closingIndicator.recognizeClosingIndicator(
         arena.allocator(),
+        std.ArrayList(zkcfg.lineEnding.Record).empty,
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try testHelpers.expectCodePointsEqual(
@@ -305,6 +316,7 @@ test "closing indicator: content after the third indicator continues across a ca
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.closingIndicator.recognizeClosingIndicator(
         arena.allocator(),
+        std.ArrayList(zkcfg.lineEnding.Record).empty,
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try testHelpers.expectCodePointsEqual(
@@ -332,6 +344,7 @@ test "closing indicator: leading content across a line feed is recorded without 
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.closingIndicator.recognizeClosingIndicator(
         arena.allocator(),
+        std.ArrayList(zkcfg.lineEnding.Record).empty,
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(
