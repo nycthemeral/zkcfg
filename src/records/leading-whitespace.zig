@@ -1,4 +1,3 @@
-const std = @import("std");
 const parserTypes = @import("../types/parser-types.zig");
 
 pub const Record = struct {
@@ -31,6 +30,6 @@ pub const Record = struct {
 };
 
 pub const Result = struct {
-    leadingWhitespace: std.ArrayList(Record),
+    leadingWhitespace: Record,
     cursor: parserTypes.Cursor,
 };

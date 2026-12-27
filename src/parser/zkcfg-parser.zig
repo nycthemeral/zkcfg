@@ -32,12 +32,13 @@ pub fn zkSourceScan(
     while (cursorOps.currentCodePoint(scanCursor) != null and
         recognizedOpeningIndicator.openingIndicatorThird == null)
     {
-        if (try leadingWhitespaceParser.recognizeLeadingWhitespace(
-            allocator,
-            recognizedFrontmatter.leadingWhitespace,
+        while (leadingWhitespaceParser.recognizeLeadingWhitespace(
             scanCursor,
         )) |recognizedLeadingWhitespace| {
-            recognizedFrontmatter.leadingWhitespace = recognizedLeadingWhitespace.leadingWhitespace;
+            try recognizedFrontmatter.leadingWhitespace.append(
+                allocator,
+                recognizedLeadingWhitespace.leadingWhitespace,
+            );
             scanCursor = recognizedLeadingWhitespace.cursor;
         }
 
@@ -50,7 +51,7 @@ pub fn zkSourceScan(
             scanCursor = openingIndicatorResult.cursor;
         }
 
-        if (lineEndingParser.recognizeLineEnding(
+        while (lineEndingParser.recognizeLineEnding(
             scanCursor,
         )) |recognizedLineEnding| {
             try recognizedFrontmatter.lineEndings.append(
@@ -59,6 +60,7 @@ pub fn zkSourceScan(
             );
             scanCursor = recognizedLineEnding.cursor;
         }
+        scanCursor = cursorOps.advanceCursorLine(scanCursor);
     }
 
     if (recognizedOpeningIndicator.openingIndicatorThird != null or
@@ -110,12 +112,13 @@ pub fn zkSourceScan(
         );
     }
 
-    if (try leadingWhitespaceParser.recognizeLeadingWhitespace(
-        allocator,
-        recognizedFrontmatter.leadingWhitespace,
+    while (leadingWhitespaceParser.recognizeLeadingWhitespace(
         scanCursor,
     )) |recognizedLeadingWhitespace| {
-        recognizedFrontmatter.leadingWhitespace = recognizedLeadingWhitespace.leadingWhitespace;
+        try recognizedFrontmatter.leadingWhitespace.append(
+            allocator,
+            recognizedLeadingWhitespace.leadingWhitespace,
+        );
         scanCursor = recognizedLeadingWhitespace.cursor;
     }
 
@@ -205,7 +208,7 @@ pub fn zkSourceScan(
             scanCursor = recognizedKeyValuePair.cursor;
         }
 
-        if (lineEndingParser.recognizeLineEnding(
+        while (lineEndingParser.recognizeLineEnding(
             scanCursor,
         )) |recognizedLineEnding| {
             try recognizedFrontmatter.lineEndings.append(
@@ -214,13 +217,15 @@ pub fn zkSourceScan(
             );
             scanCursor = recognizedLineEnding.cursor;
         }
+        scanCursor = cursorOps.advanceCursorLine(scanCursor);
 
-        if (try leadingWhitespaceParser.recognizeLeadingWhitespace(
-            allocator,
-            recognizedFrontmatter.leadingWhitespace,
+        while (leadingWhitespaceParser.recognizeLeadingWhitespace(
             scanCursor,
         )) |recognizedLeadingWhitespace| {
-            recognizedFrontmatter.leadingWhitespace = recognizedLeadingWhitespace.leadingWhitespace;
+            try recognizedFrontmatter.leadingWhitespace.append(
+                allocator,
+                recognizedLeadingWhitespace.leadingWhitespace,
+            );
             scanCursor = recognizedLeadingWhitespace.cursor;
         }
     }
@@ -229,12 +234,13 @@ pub fn zkSourceScan(
         closingIndicator.Record.init(scanCursor.position);
 
     while (cursorOps.currentCodePoint(scanCursor) != null) {
-        if (try leadingWhitespaceParser.recognizeLeadingWhitespace(
-            allocator,
-            recognizedFrontmatter.leadingWhitespace,
+        while (leadingWhitespaceParser.recognizeLeadingWhitespace(
             scanCursor,
         )) |recognizedLeadingWhitespace| {
-            recognizedFrontmatter.leadingWhitespace = recognizedLeadingWhitespace.leadingWhitespace;
+            try recognizedFrontmatter.leadingWhitespace.append(
+                allocator,
+                recognizedLeadingWhitespace.leadingWhitespace,
+            );
             scanCursor = recognizedLeadingWhitespace.cursor;
         }
 
@@ -247,7 +253,7 @@ pub fn zkSourceScan(
             scanCursor = closingIndicatorResult.cursor;
         }
 
-        if (lineEndingParser.recognizeLineEnding(
+        while (lineEndingParser.recognizeLineEnding(
             scanCursor,
         )) |recognizedLineEnding| {
             try recognizedFrontmatter.lineEndings.append(
@@ -256,6 +262,7 @@ pub fn zkSourceScan(
             );
             scanCursor = recognizedLineEnding.cursor;
         }
+        scanCursor = cursorOps.advanceCursorLine(scanCursor);
     }
 
     if (recognizedClosingIndicator.closingIndicatorThird != null or
