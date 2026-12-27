@@ -5,10 +5,16 @@ const testHelpers = @import("test-helpers.zig");
 test "alarm 0013: equals signs on a line after closing indicator emit ALARM-0013 and ALARM-0020" {
     const testCondition = [7]zkcfg.parserTypes.CodePoint{ '=', '=', '=', '\n', '=', '=', '=' };
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    const firstResult = (try zkcfg.closingIndicator.recognizeClosingIndicator(
+        arena.allocator(),
+        zkcfg.closingIndicatorRecord.Record.init(zkcfg.parserTypes.Position{ .lineNumber = 0, .columnNumber = 0 }),
+        testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
+    )) orelse return error.TestUnexpectedResult;
+    try testHelpers.expectTestCursor(firstResult.cursor, 3, 0, 3, '\n');
     if (try zkcfg.closingIndicator.recognizeClosingIndicator(
         arena.allocator(),
-        std.ArrayList(zkcfg.lineEnding.Record).empty,
-        testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
+        firstResult.closingIndicator,
+        testHelpers.makeTestCursor(&testCondition, 1, 0, 4),
     )) |result| {
         try std.testing.expectEqual(@as(usize, 3), result.closingIndicator.alarms0013.items.len);
         try testHelpers.expectPositionEqual(1, 0, result.closingIndicator.alarms0013.items[0].alarmPosition);
@@ -26,7 +32,7 @@ test "alarm 0013: extra equals signs on the same line as closing indicator do no
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.closingIndicator.recognizeClosingIndicator(
         arena.allocator(),
-        std.ArrayList(zkcfg.lineEnding.Record).empty,
+        zkcfg.closingIndicatorRecord.Record.init(zkcfg.parserTypes.Position{ .lineNumber = 0, .columnNumber = 0 }),
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(@as(usize, 0), result.closingIndicator.alarms0013.items.len);
@@ -70,12 +76,13 @@ test "alarms 0013, 0018, 0019, 0020: non-equals body text after closing fence em
     };
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     const frontmatter = try zkcfg.parser.zkSourceScan(arena.allocator(), &testCondition);
+    try std.testing.expectEqual(@as(usize, 2), frontmatter.leadingWhitespace.items.len);
+    try testHelpers.expectPositionEqual(3, 0, frontmatter.leadingWhitespace.items[0].alarm0001.alarmPosition);
+    try testHelpers.expectPositionEqual(3, 1, frontmatter.leadingWhitespace.items[1].alarm0001.alarmPosition);
     const closing = testHelpers.findClosingIndicator(frontmatter) orelse return error.TestUnexpectedResult;
     try std.testing.expectEqual(@as(usize, 0), closing.alarms0013.items.len);
-    try std.testing.expectEqual(@as(usize, 1), closing.alarms0018.items.len);
-    try testHelpers.expectPositionEqual(3, 0, closing.alarms0018.items[0].alarmPosition);
-    try std.testing.expectEqual(@as(usize, 1), closing.alarms0019.items.len);
-    try testHelpers.expectPositionEqual(3, 1, closing.alarms0019.items[0].alarmPosition);
+    try std.testing.expectEqual(@as(usize, 0), closing.alarms0018.items.len);
+    try std.testing.expectEqual(@as(usize, 0), closing.alarms0019.items.len);
     try std.testing.expectEqual(@as(usize, 4), closing.alarms0020.items.len);
     try testHelpers.expectPositionEqual(3, 2, closing.alarms0020.items[0].alarmPosition);
     try testHelpers.expectPositionEqual(3, 5, closing.alarms0020.items[3].alarmPosition);

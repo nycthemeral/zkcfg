@@ -22,24 +22,25 @@ pub fn recognizeLineEnding(
         if (cursorOps.currentCodePoint(scanCursor)) |carriageReturn| {
             recognizedLineEnding.carriageReturnPosition = scanCursor.position;
             recognizedLineEnding.carriageReturn = carriageReturn;
-            scanCursor = cursorOps.advanceCarriageReturn(scanCursor);
+            scanCursor = cursorOps.advanceCodePoint(scanCursor);
         }
 
         if (cursorOps.currentCodePoint(scanCursor) == parserTypes.LineEnding.lineFeed) {
             if (cursorOps.currentCodePoint(scanCursor)) |lineFeed| {
                 recognizedLineEnding.lineFeedPosition = scanCursor.position;
                 recognizedLineEnding.lineFeed = lineFeed;
-                scanCursor = cursorOps.advanceLineFeed(scanCursor);
+                scanCursor = cursorOps.advanceCodePoint(scanCursor);
             }
-        } else {
-            scanCursor = cursorOps.beginNextLine(scanCursor);
         }
+
+        scanCursor = cursorOps.advanceCursorLine(scanCursor);
     } else {
         if (cursorOps.currentCodePoint(scanCursor) == parserTypes.LineEnding.lineFeed) {
             if (cursorOps.currentCodePoint(scanCursor)) |lineFeed| {
                 recognizedLineEnding.lineFeedPosition = scanCursor.position;
                 recognizedLineEnding.lineFeed = lineFeed;
-                scanCursor = cursorOps.advanceLineFeed(scanCursor);
+                scanCursor = cursorOps.advanceCodePoint(scanCursor);
+                scanCursor = cursorOps.advanceCursorLine(scanCursor);
             }
         }
     }

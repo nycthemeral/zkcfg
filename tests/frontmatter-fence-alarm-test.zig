@@ -258,22 +258,22 @@ test "alarms 0011 and 0012: blank line followed by space line or indented openin
     };
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     const spaceLineResult = try zkcfg.parser.zkSourceScan(arena.allocator(), &blankThenSpaceLine);
-    try std.testing.expectEqual(@as(usize, 0), spaceLineResult.leadingWhitespace.items.len);
+    try std.testing.expectEqual(@as(usize, 1), spaceLineResult.leadingWhitespace.items.len);
+    try testHelpers.expectPositionEqual(1, 0, spaceLineResult.leadingWhitespace.items[0].alarm0001.alarmPosition);
     const spaceLineOpening = testHelpers.findOpeningIndicator(spaceLineResult) orelse
         return error.TestUnexpectedResult;
-    try std.testing.expectEqual(@as(usize, 1), spaceLineOpening.alarms0021.items.len);
-    try testHelpers.expectPositionEqual(1, 0, spaceLineOpening.alarms0021.items[0].alarmPosition);
-    try std.testing.expectEqual(@as(usize, 1), spaceLineResult.alarms0011.items.len);
-    try testHelpers.expectPositionEqual(2, 0, spaceLineResult.alarms0011.items[0].alarmPosition);
-    try std.testing.expectEqual(@as(usize, 0), spaceLineResult.alarms0012.items.len);
+    try std.testing.expectEqual(@as(usize, 0), spaceLineOpening.alarms0021.items.len);
+    try std.testing.expectEqual(@as(usize, 0), spaceLineResult.alarms0011.items.len);
+    try std.testing.expectEqual(@as(usize, 1), spaceLineResult.alarms0012.items.len);
+    try testHelpers.expectPositionEqual(2, 0, spaceLineResult.alarms0012.items[0].alarmPosition);
 
     const indentedResult = try zkcfg.parser.zkSourceScan(arena.allocator(), &blankThenIndentedFence);
-    try std.testing.expectEqual(@as(usize, 0), indentedResult.leadingWhitespace.items.len);
+    try std.testing.expectEqual(@as(usize, 2), indentedResult.leadingWhitespace.items.len);
+    try testHelpers.expectPositionEqual(1, 0, indentedResult.leadingWhitespace.items[0].alarm0001.alarmPosition);
+    try testHelpers.expectPositionEqual(1, 1, indentedResult.leadingWhitespace.items[1].alarm0001.alarmPosition);
     const indentedOpening = testHelpers.findOpeningIndicator(indentedResult) orelse
         return error.TestUnexpectedResult;
-    try std.testing.expectEqual(@as(usize, 2), indentedOpening.alarms0021.items.len);
-    try testHelpers.expectPositionEqual(1, 0, indentedOpening.alarms0021.items[0].alarmPosition);
-    try testHelpers.expectPositionEqual(1, 1, indentedOpening.alarms0021.items[1].alarmPosition);
+    try std.testing.expectEqual(@as(usize, 0), indentedOpening.alarms0021.items.len);
     try std.testing.expectEqual(@as(usize, 0), indentedResult.alarms0011.items.len);
     try std.testing.expectEqual(@as(usize, 1), indentedResult.alarms0012.items.len);
     try testHelpers.expectPositionEqual(1, 2, indentedResult.alarms0012.items[0].alarmPosition);

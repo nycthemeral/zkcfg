@@ -7,7 +7,7 @@ test "closing indicator: three equals signs record all three indicators and adva
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.closingIndicator.recognizeClosingIndicator(
         arena.allocator(),
-        std.ArrayList(zkcfg.lineEnding.Record).empty,
+        zkcfg.closingIndicatorRecord.Record.init(zkcfg.parserTypes.Position{ .lineNumber = 0, .columnNumber = 0 }),
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(
@@ -48,7 +48,7 @@ test "closing indicator: a single equals sign is recorded as content with ALARM-
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.closingIndicator.recognizeClosingIndicator(
         arena.allocator(),
-        std.ArrayList(zkcfg.lineEnding.Record).empty,
+        zkcfg.closingIndicatorRecord.Record.init(zkcfg.parserTypes.Position{ .lineNumber = 0, .columnNumber = 0 }),
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(
@@ -91,7 +91,7 @@ test "closing indicator: unmatched indicator fields and positions keep cursor in
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.closingIndicator.recognizeClosingIndicator(
         arena.allocator(),
-        std.ArrayList(zkcfg.lineEnding.Record).empty,
+        zkcfg.closingIndicatorRecord.Record.init(zkcfg.parserTypes.Position{ .lineNumber = 1, .columnNumber = 2 }),
         testHelpers.makeTestCursor(&testCondition, 1, 2, 0),
     )) |result| {
         try std.testing.expectEqual(
@@ -138,7 +138,7 @@ test "closing indicator: two equals signs are recorded as content with ALARM-002
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.closingIndicator.recognizeClosingIndicator(
         arena.allocator(),
-        std.ArrayList(zkcfg.lineEnding.Record).empty,
+        zkcfg.closingIndicatorRecord.Record.init(zkcfg.parserTypes.Position{ .lineNumber = 0, .columnNumber = 0 }),
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(
@@ -180,7 +180,7 @@ test "closing indicator: content after the third equals sign is recorded with AL
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.closingIndicator.recognizeClosingIndicator(
         arena.allocator(),
-        std.ArrayList(zkcfg.lineEnding.Record).empty,
+        zkcfg.closingIndicatorRecord.Record.init(zkcfg.parserTypes.Position{ .lineNumber = 0, .columnNumber = 0 }),
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(@as(usize, 3), result.closingIndicator.closingIndicatorContent.items.len);
@@ -218,7 +218,7 @@ test "closing indicator: equals signs after the third indicator are recorded as 
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.closingIndicator.recognizeClosingIndicator(
         arena.allocator(),
-        std.ArrayList(zkcfg.lineEnding.Record).empty,
+        zkcfg.closingIndicatorRecord.Record.init(zkcfg.parserTypes.Position{ .lineNumber = 0, .columnNumber = 0 }),
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(@as(usize, 2), result.closingIndicator.closingIndicatorContent.items.len);
@@ -254,7 +254,7 @@ test "closing indicator: a trailing space is recorded as content with ALARM-0018
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.closingIndicator.recognizeClosingIndicator(
         arena.allocator(),
-        std.ArrayList(zkcfg.lineEnding.Record).empty,
+        zkcfg.closingIndicatorRecord.Record.init(zkcfg.parserTypes.Position{ .lineNumber = 0, .columnNumber = 0 }),
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(@as(usize, 1), result.closingIndicator.closingIndicatorContent.items.len);
@@ -286,7 +286,7 @@ test "closing indicator: a trailing tab is recorded as content with ALARM-0019" 
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.closingIndicator.recognizeClosingIndicator(
         arena.allocator(),
-        std.ArrayList(zkcfg.lineEnding.Record).empty,
+        zkcfg.closingIndicatorRecord.Record.init(zkcfg.parserTypes.Position{ .lineNumber = 0, .columnNumber = 0 }),
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(@as(usize, 1), result.closingIndicator.closingIndicatorContent.items.len);
@@ -318,7 +318,7 @@ test "closing indicator: a space at the first indicator position is recorded as 
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.closingIndicator.recognizeClosingIndicator(
         arena.allocator(),
-        std.ArrayList(zkcfg.lineEnding.Record).empty,
+        zkcfg.closingIndicatorRecord.Record.init(zkcfg.parserTypes.Position{ .lineNumber = 0, .columnNumber = 0 }),
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(
@@ -363,7 +363,7 @@ test "closing indicator: a tab at the first indicator position is recorded as co
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.closingIndicator.recognizeClosingIndicator(
         arena.allocator(),
-        std.ArrayList(zkcfg.lineEnding.Record).empty,
+        zkcfg.closingIndicatorRecord.Record.init(zkcfg.parserTypes.Position{ .lineNumber = 0, .columnNumber = 0 }),
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(
@@ -408,7 +408,7 @@ test "closing indicator: an equals sign followed by a space records both as cont
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.closingIndicator.recognizeClosingIndicator(
         arena.allocator(),
-        std.ArrayList(zkcfg.lineEnding.Record).empty,
+        zkcfg.closingIndicatorRecord.Record.init(zkcfg.parserTypes.Position{ .lineNumber = 0, .columnNumber = 0 }),
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(
@@ -446,7 +446,7 @@ test "closing indicator: an equals sign followed by a tab records both as conten
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.closingIndicator.recognizeClosingIndicator(
         arena.allocator(),
-        std.ArrayList(zkcfg.lineEnding.Record).empty,
+        zkcfg.closingIndicatorRecord.Record.init(zkcfg.parserTypes.Position{ .lineNumber = 0, .columnNumber = 0 }),
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(

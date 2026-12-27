@@ -7,7 +7,7 @@ test "opening indicator: two equals signs followed by a space record all three a
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.openingIndicator.recognizeOpeningIndicator(
         arena.allocator(),
-        std.ArrayList(zkcfg.lineEnding.Record).empty,
+        zkcfg.openingIndicatorRecord.Record.init(zkcfg.parserTypes.Position{ .lineNumber = 0, .columnNumber = 0 }),
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(
@@ -47,7 +47,7 @@ test "opening indicator: two equals signs followed by a tab record all three as 
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.openingIndicator.recognizeOpeningIndicator(
         arena.allocator(),
-        std.ArrayList(zkcfg.lineEnding.Record).empty,
+        zkcfg.openingIndicatorRecord.Record.init(zkcfg.parserTypes.Position{ .lineNumber = 0, .columnNumber = 0 }),
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(
@@ -88,7 +88,7 @@ test "opening indicator: spaces and tabs after the third indicator each get an a
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.openingIndicator.recognizeOpeningIndicator(
         arena.allocator(),
-        std.ArrayList(zkcfg.lineEnding.Record).empty,
+        zkcfg.openingIndicatorRecord.Record.init(zkcfg.parserTypes.Position{ .lineNumber = 0, .columnNumber = 0 }),
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(@as(usize, 4), result.openingIndicator.openingIndicatorContent.items.len);
@@ -132,7 +132,7 @@ test "opening indicator: content before two equals signs records all three as co
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.openingIndicator.recognizeOpeningIndicator(
         arena.allocator(),
-        std.ArrayList(zkcfg.lineEnding.Record).empty,
+        zkcfg.openingIndicatorRecord.Record.init(zkcfg.parserTypes.Position{ .lineNumber = 0, .columnNumber = 0 }),
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(
@@ -171,7 +171,7 @@ test "opening indicator: a mismatched second character records the entire sequen
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.openingIndicator.recognizeOpeningIndicator(
         arena.allocator(),
-        std.ArrayList(zkcfg.lineEnding.Record).empty,
+        zkcfg.openingIndicatorRecord.Record.init(zkcfg.parserTypes.Position{ .lineNumber = 0, .columnNumber = 0 }),
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(
@@ -210,7 +210,7 @@ test "opening indicator: a mismatched third character records the entire sequenc
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.openingIndicator.recognizeOpeningIndicator(
         arena.allocator(),
-        std.ArrayList(zkcfg.lineEnding.Record).empty,
+        zkcfg.openingIndicatorRecord.Record.init(zkcfg.parserTypes.Position{ .lineNumber = 0, .columnNumber = 0 }),
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(
@@ -249,7 +249,7 @@ test "opening indicator: the recognizer uses the cursor position for indicator p
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.openingIndicator.recognizeOpeningIndicator(
         arena.allocator(),
-        std.ArrayList(zkcfg.lineEnding.Record).empty,
+        zkcfg.openingIndicatorRecord.Record.init(zkcfg.parserTypes.Position{ .lineNumber = 1, .columnNumber = 2 }),
         testHelpers.makeTestCursor(&testCondition, 1, 2, 2),
     )) |result| {
         try std.testing.expectEqual(
@@ -289,7 +289,7 @@ test "opening indicator: content and alarms use the cursor position on a non-zer
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.openingIndicator.recognizeOpeningIndicator(
         arena.allocator(),
-        std.ArrayList(zkcfg.lineEnding.Record).empty,
+        zkcfg.openingIndicatorRecord.Record.init(zkcfg.parserTypes.Position{ .lineNumber = 1, .columnNumber = 2 }),
         testHelpers.makeTestCursor(&testCondition, 1, 2, 2),
     )) |result| {
         try std.testing.expectEqual(
@@ -348,47 +348,41 @@ test "opening indicator: content and alarms use the cursor position on a non-zer
     arena.deinit();
 }
 
-test "opening indicator: equals signs inside preface lines before three equals signs are recorded losslessly" {
+test "opening indicator: equals signs on a preface line stop at the line feed" {
     const testCondition = [11]zkcfg.parserTypes.CodePoint{
         'a', '=', 'b', '\n', '=', '=', 'c', '=', '=', '=', '\n',
     };
-    const expectedContent = [6]zkcfg.parserTypes.CodePoint{ 'a', '=', 'b', '=', '=', 'c' };
+    const expectedContent = [3]zkcfg.parserTypes.CodePoint{ 'a', '=', 'b' };
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.openingIndicator.recognizeOpeningIndicator(
         arena.allocator(),
-        std.ArrayList(zkcfg.lineEnding.Record).empty,
+        zkcfg.openingIndicatorRecord.Record.init(zkcfg.parserTypes.Position{ .lineNumber = 0, .columnNumber = 0 }),
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(
-            @as(?zkcfg.parserTypes.CodePoint, '='),
+            @as(?zkcfg.parserTypes.CodePoint, null),
             result.openingIndicator.openingIndicatorFirst,
         );
-        try testHelpers.expectPositionEqual(1, 3, result.openingIndicator.openingIndicatorFirstPosition);
         try std.testing.expectEqual(
-            @as(?zkcfg.parserTypes.CodePoint, '='),
+            @as(?zkcfg.parserTypes.CodePoint, null),
             result.openingIndicator.openingIndicatorSecond,
         );
-        try testHelpers.expectPositionEqual(1, 4, result.openingIndicator.openingIndicatorSecondPosition);
         try std.testing.expectEqual(
-            @as(?zkcfg.parserTypes.CodePoint, '='),
+            @as(?zkcfg.parserTypes.CodePoint, null),
             result.openingIndicator.openingIndicatorThird,
         );
-        try testHelpers.expectPositionEqual(1, 5, result.openingIndicator.openingIndicatorThirdPosition);
         try testHelpers.expectCodePointsEqual(
             &expectedContent,
             result.openingIndicator.openingIndicatorContent.items,
         );
-        try std.testing.expectEqual(@as(usize, 6), result.openingIndicator.openingIndicatorContentPosition.items.len);
+        try std.testing.expectEqual(@as(usize, 3), result.openingIndicator.openingIndicatorContentPosition.items.len);
         try testHelpers.expectPositionEqual(0, 0, result.openingIndicator.openingIndicatorContentPosition.items[0]);
         try testHelpers.expectPositionEqual(0, 1, result.openingIndicator.openingIndicatorContentPosition.items[1]);
         try testHelpers.expectPositionEqual(0, 2, result.openingIndicator.openingIndicatorContentPosition.items[2]);
-        try testHelpers.expectPositionEqual(1, 0, result.openingIndicator.openingIndicatorContentPosition.items[3]);
-        try testHelpers.expectPositionEqual(1, 1, result.openingIndicator.openingIndicatorContentPosition.items[4]);
-        try testHelpers.expectPositionEqual(1, 2, result.openingIndicator.openingIndicatorContentPosition.items[5]);
         try std.testing.expectEqual(@as(usize, 0), result.openingIndicator.alarms0021.items.len);
         try std.testing.expectEqual(@as(usize, 0), result.openingIndicator.alarms0022.items.len);
-        try std.testing.expectEqual(@as(usize, 6), result.openingIndicator.alarms0023.items.len);
-        try testHelpers.expectTestCursor(result.cursor, 10, 1, 6, '\n');
+        try std.testing.expectEqual(@as(usize, 3), result.openingIndicator.alarms0023.items.len);
+        try testHelpers.expectTestCursor(result.cursor, 3, 0, 3, '\n');
     } else {
         return error.TestUnexpectedResult;
     }

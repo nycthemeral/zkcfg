@@ -8,7 +8,7 @@ test "closing indicator: content without equals signs is recorded as content wit
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     if (try zkcfg.closingIndicator.recognizeClosingIndicator(
         arena.allocator(),
-        std.ArrayList(zkcfg.lineEnding.Record).empty,
+        zkcfg.closingIndicatorRecord.Record.init(zkcfg.parserTypes.Position{ .lineNumber = 0, .columnNumber = 0 }),
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(

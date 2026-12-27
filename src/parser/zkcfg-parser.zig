@@ -2,7 +2,9 @@ const std = @import("std");
 const parserTypes = @import("../types/parser-types.zig");
 const frontmatterTypes = @import("../types/frontmatter-types.zig");
 const frontmatter = @import("../records/frontmatter.zig");
-const keyValuePairRecord = @import("../records/key-value-pair.zig");
+const openingIndicator = @import("../records/opening-indicator.zig");
+const closingIndicator = @import("../records/closing-indicator.zig");
+const keyValuePair = @import("../records/key-value-pair.zig");
 const openingIndicatorParser = @import("../parser/opening-indicator.zig");
 const closingIndicatorParser = @import("../parser/closing-indicator.zig");
 const keyValuePairParser = @import("../parser/key-value-pair.zig");
@@ -24,39 +26,63 @@ pub fn zkSourceScan(
         .offset = 0,
     };
     var recognizedFrontmatter: frontmatter.Record = frontmatter.Record.init(scanCursor.position);
+    var recognizedOpeningIndicator: openingIndicator.Record =
+        openingIndicator.Record.init(scanCursor.position);
 
-    if (try leadingWhitespaceParser.recognizeLeadingWhitespace(
-        allocator,
-        recognizedFrontmatter.leadingWhitespace,
-        scanCursor,
-    )) |recognizedLeadingWhitespace| {
-        recognizedFrontmatter.leadingWhitespace = recognizedLeadingWhitespace.leadingWhitespace;
-        scanCursor = recognizedLeadingWhitespace.cursor;
+    while (cursorOps.currentCodePoint(scanCursor) != null and
+        recognizedOpeningIndicator.openingIndicatorThird == null)
+    {
+        if (try leadingWhitespaceParser.recognizeLeadingWhitespace(
+            allocator,
+            recognizedFrontmatter.leadingWhitespace,
+            scanCursor,
+        )) |recognizedLeadingWhitespace| {
+            recognizedFrontmatter.leadingWhitespace = recognizedLeadingWhitespace.leadingWhitespace;
+            scanCursor = recognizedLeadingWhitespace.cursor;
+        }
+
+        if (try openingIndicatorParser.recognizeOpeningIndicator(
+            allocator,
+            recognizedOpeningIndicator,
+            scanCursor,
+        )) |openingIndicatorResult| {
+            recognizedOpeningIndicator = openingIndicatorResult.openingIndicator;
+            scanCursor = openingIndicatorResult.cursor;
+        }
+
+        if (try lineEndingParser.recognizeLineEnding(
+            allocator,
+            recognizedFrontmatter.lineEndings,
+            scanCursor,
+        )) |recognizedLineEnding| {
+            recognizedFrontmatter.lineEndings = recognizedLineEnding.lineEndings;
+            scanCursor = recognizedLineEnding.cursor;
+        }
     }
 
-    if (try openingIndicatorParser.recognizeOpeningIndicator(
-        allocator,
-        recognizedFrontmatter.lineEndings,
-        scanCursor,
-    )) |recognizedOpeningIndicator| {
+    if (recognizedOpeningIndicator.openingIndicatorThird != null or
+        parserTypes.KeyDeque.fromVarCodePoints(
+            recognizedOpeningIndicator.openingIndicatorContent.items,
+        ).front() != null)
+    {
         if (frontmatterTypes.Frontmatter.Rules.beginsDocument and
             frontmatterTypes.Frontmatter.Rules.prohibitsFrontmatterAfterFirstLine and
-            recognizedOpeningIndicator.openingIndicator.openingIndicatorFirst ==
+            recognizedOpeningIndicator.openingIndicatorFirst ==
                 frontmatterTypes.Frontmatter.Syntax.indicator.openingIndicator.first and
-            recognizedOpeningIndicator.openingIndicator.openingIndicatorFirstPosition.lineNumber >
+            recognizedOpeningIndicator.openingIndicatorFirstPosition.lineNumber >
                 recognizedFrontmatter.bufferStart.lineNumber)
         {
             for (
-                recognizedOpeningIndicator.openingIndicator.openingIndicatorContentPosition.items,
+                recognizedOpeningIndicator.openingIndicatorContentPosition.items,
             ) |openingIndicatorContentPosition| {
                 if (openingIndicatorContentPosition.lineNumber <
-                    recognizedOpeningIndicator.openingIndicator.openingIndicatorFirstPosition.lineNumber and
+                    recognizedOpeningIndicator.openingIndicatorFirstPosition.lineNumber and
                     recognizedFrontmatter.alarms0011.items.len == 0)
                 {
                     try recognizedFrontmatter.alarms0011.append(
                         allocator,
                         frontmatter.Record.Alarm0011{
-                            .alarmPosition = recognizedOpeningIndicator.openingIndicator.openingIndicatorFirstPosition,
+                            .alarmPosition = recognizedOpeningIndicator.openingIndicatorFirstPosition,
                         },
                     );
                 }
@@ -66,7 +92,7 @@ pub fn zkSourceScan(
                 try recognizedFrontmatter.alarms0012.append(
                     allocator,
                     frontmatter.Record.Alarm0012{
-                        .alarmPosition = recognizedOpeningIndicator.openingIndicator.openingIndicatorFirstPosition,
+                        .alarmPosition = recognizedOpeningIndicator.openingIndicatorFirstPosition,
                     },
                 );
             }
@@ -78,20 +104,9 @@ pub fn zkSourceScan(
                 .slotChain = parserTypes.SlotChain.column0Slots.column0Chain(
                     recognizedFrontmatter.slots.items.len,
                 ),
-                .openingIndicator = recognizedOpeningIndicator.openingIndicator,
+                .openingIndicator = recognizedOpeningIndicator,
             },
         );
-        recognizedFrontmatter.lineEndings = recognizedOpeningIndicator.lineEndings;
-        scanCursor = recognizedOpeningIndicator.cursor;
-    }
-
-    if (try lineEndingParser.recognizeLineEnding(
-        allocator,
-        recognizedFrontmatter.lineEndings,
-        scanCursor,
-    )) |recognizedLineEnding| {
-        recognizedFrontmatter.lineEndings = recognizedLineEnding.lineEndings;
-        scanCursor = recognizedLineEnding.cursor;
     }
 
     if (try leadingWhitespaceParser.recognizeLeadingWhitespace(
@@ -208,11 +223,43 @@ pub fn zkSourceScan(
         }
     }
 
-    if (try closingIndicatorParser.recognizeClosingIndicator(
-        allocator,
-        recognizedFrontmatter.lineEndings,
-        scanCursor,
-    )) |recognizedClosingIndicator| {
+    var recognizedClosingIndicator: closingIndicator.Record =
+        closingIndicator.Record.init(scanCursor.position);
+
+    while (cursorOps.currentCodePoint(scanCursor) != null) {
+        if (try leadingWhitespaceParser.recognizeLeadingWhitespace(
+            allocator,
+            recognizedFrontmatter.leadingWhitespace,
+            scanCursor,
+        )) |recognizedLeadingWhitespace| {
+            recognizedFrontmatter.leadingWhitespace = recognizedLeadingWhitespace.leadingWhitespace;
+            scanCursor = recognizedLeadingWhitespace.cursor;
+        }
+
+        if (try closingIndicatorParser.recognizeClosingIndicator(
+            allocator,
+            recognizedClosingIndicator,
+            scanCursor,
+        )) |closingIndicatorResult| {
+            recognizedClosingIndicator = closingIndicatorResult.closingIndicator;
+            scanCursor = closingIndicatorResult.cursor;
+        }
+
+        if (try lineEndingParser.recognizeLineEnding(
+            allocator,
+            recognizedFrontmatter.lineEndings,
+            scanCursor,
+        )) |recognizedLineEnding| {
+            recognizedFrontmatter.lineEndings = recognizedLineEnding.lineEndings;
+            scanCursor = recognizedLineEnding.cursor;
+        }
+    }
+
+    if (recognizedClosingIndicator.closingIndicatorThird != null or
+        parserTypes.KeyDeque.fromVarCodePoints(
+            recognizedClosingIndicator.closingIndicatorContent.items,
+        ).front() != null)
+    {
         if (!frontmatterTypes.Frontmatter.Content.allowsEmptyContent and
             recognizedFrontmatter.slots.items.len == 1 and
             recognizedFrontmatter.alarms0016.items.len == 0)
@@ -221,8 +268,8 @@ pub fn zkSourceScan(
                 allocator,
                 frontmatter.Record.Alarm0017{
                     .alarmLocation = parserTypes.ContentLocation{
-                        .beginning = recognizedClosingIndicator.closingIndicator.closingIndicatorFirstPosition,
-                        .end = recognizedClosingIndicator.closingIndicator.closingIndicatorFirstPosition,
+                        .beginning = recognizedClosingIndicator.closingIndicatorFirstPosition,
+                        .end = recognizedClosingIndicator.closingIndicatorFirstPosition,
                     },
                 },
             );
@@ -234,16 +281,14 @@ pub fn zkSourceScan(
                 .slotChain = parserTypes.SlotChain.column0Slots.column0Chain(
                     recognizedFrontmatter.slots.items.len,
                 ),
-                .closingIndicator = recognizedClosingIndicator.closingIndicator,
+                .closingIndicator = recognizedClosingIndicator,
             },
         );
-        recognizedFrontmatter.lineEndings = recognizedClosingIndicator.lineEndings;
-        scanCursor = recognizedClosingIndicator.cursor;
     } else {
         if (frontmatterTypes.Frontmatter.Rules.endsDocument) {
             for (recognizedFrontmatter.slots.items) |frontmatterSlot| {
-                if (frontmatterSlot.openingIndicator) |openingIndicator| {
-                    if (openingIndicator.openingIndicatorFirst ==
+                if (frontmatterSlot.openingIndicator) |recordedOpeningIndicator| {
+                    if (recordedOpeningIndicator.openingIndicatorFirst ==
                         frontmatterTypes.Frontmatter.Syntax.indicator.openingIndicator.first and
                         recognizedFrontmatter.alarms0024.items.len == 0)
                     {
@@ -267,7 +312,7 @@ pub fn zkSourceScan(
 
 fn findDuplicateKeyPosition(
     recognizedFrontmatter: frontmatter.Record,
-    recognizedKeyValuePair: keyValuePairRecord.Record,
+    recognizedKeyValuePair: keyValuePair.Record,
 ) ?parserTypes.Position {
     if (!(recognizedKeyValuePair.colon ==
         frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.colon and
