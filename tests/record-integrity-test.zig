@@ -47,28 +47,28 @@ fn collectRecordedEntries(
     }
     for (frontmatter.slots.items) |slot| {
         if (slot.openingIndicator) |opening| {
-            if (opening.openingIndicatorFirst != 0) {
+            if (opening.openingIndicatorFirst) |firstIndicator| {
                 try appendPositionedEntry(
                     allocator,
                     &entries,
                     opening.openingIndicatorFirstPosition,
-                    opening.openingIndicatorFirst,
+                    firstIndicator,
                 );
             }
-            if (opening.openingIndicatorSecond != 0) {
+            if (opening.openingIndicatorSecond) |secondIndicator| {
                 try appendPositionedEntry(
                     allocator,
                     &entries,
                     opening.openingIndicatorSecondPosition,
-                    opening.openingIndicatorSecond,
+                    secondIndicator,
                 );
             }
-            if (opening.openingIndicatorThird != 0) {
+            if (opening.openingIndicatorThird) |thirdIndicator| {
                 try appendPositionedEntry(
                     allocator,
                     &entries,
                     opening.openingIndicatorThirdPosition,
-                    opening.openingIndicatorThird,
+                    thirdIndicator,
                 );
             }
             for (opening.openingIndicatorContent.items, 0..) |codePoint, index| {

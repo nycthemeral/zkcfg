@@ -308,9 +308,9 @@ test "alarms 0011, 0012, 0024: partial opening fence on a later line is recorded
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     const blankResult = try zkcfg.parser.zkSourceScan(arena.allocator(), &afterBlank);
     const blankOpening = testHelpers.findOpeningIndicator(blankResult) orelse return error.TestUnexpectedResult;
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), blankOpening.openingIndicatorFirst);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), blankOpening.openingIndicatorSecond);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), blankOpening.openingIndicatorThird);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), blankOpening.openingIndicatorFirst);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), blankOpening.openingIndicatorSecond);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), blankOpening.openingIndicatorThird);
     try testHelpers.expectCodePointsEqual(&expectedBlankContent, blankOpening.openingIndicatorContent.items);
     try testHelpers.expectPositionEqual(1, 0, blankOpening.openingIndicatorContentPosition.items[0]);
     try std.testing.expectEqual(@as(usize, 0), blankResult.alarms0011.items.len);
@@ -319,9 +319,9 @@ test "alarms 0011, 0012, 0024: partial opening fence on a later line is recorded
 
     const contentResult = try zkcfg.parser.zkSourceScan(arena.allocator(), &afterContent);
     const contentOpening = testHelpers.findOpeningIndicator(contentResult) orelse return error.TestUnexpectedResult;
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), contentOpening.openingIndicatorFirst);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), contentOpening.openingIndicatorSecond);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), contentOpening.openingIndicatorThird);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), contentOpening.openingIndicatorFirst);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), contentOpening.openingIndicatorSecond);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), contentOpening.openingIndicatorThird);
     try testHelpers.expectCodePointsEqual(&expectedPrefaceContent, contentOpening.openingIndicatorContent.items);
     try testHelpers.expectPositionEqual(1, 0, contentOpening.openingIndicatorContentPosition.items[7]);
     try testHelpers.expectPositionEqual(1, 1, contentOpening.openingIndicatorContentPosition.items[8]);
@@ -358,19 +358,19 @@ test "alarm 0024: partial opening indicators at end of buffer are recorded as co
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     const firstResult = try zkcfg.parser.zkSourceScan(arena.allocator(), &singleEquals);
     const firstOpening = testHelpers.findOpeningIndicator(firstResult) orelse return error.TestUnexpectedResult;
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), firstOpening.openingIndicatorFirst);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), firstOpening.openingIndicatorFirst);
     try testHelpers.expectCodePointsEqual(&singleEquals, firstOpening.openingIndicatorContent.items);
     try std.testing.expectEqual(@as(usize, 0), firstResult.alarms0024.items.len);
 
     const secondResult = try zkcfg.parser.zkSourceScan(arena.allocator(), &doubleEquals);
     const secondOpening = testHelpers.findOpeningIndicator(secondResult) orelse return error.TestUnexpectedResult;
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), secondOpening.openingIndicatorFirst);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), secondOpening.openingIndicatorFirst);
     try testHelpers.expectCodePointsEqual(&doubleEquals, secondOpening.openingIndicatorContent.items);
     try std.testing.expectEqual(@as(usize, 0), secondResult.alarms0024.items.len);
 
     const thirdResult = try zkcfg.parser.zkSourceScan(arena.allocator(), &singleWithPair);
     const thirdOpening = testHelpers.findOpeningIndicator(thirdResult) orelse return error.TestUnexpectedResult;
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), thirdOpening.openingIndicatorFirst);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), thirdOpening.openingIndicatorFirst);
     try testHelpers.expectCodePointsEqual(&expectedWithPairContent, thirdOpening.openingIndicatorContent.items);
     try std.testing.expectEqual(@as(usize, 0), testHelpers.countKeyValuePairs(thirdResult));
     try std.testing.expectEqual(@as(usize, 0), thirdResult.alarms0024.items.len);

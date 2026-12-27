@@ -21,12 +21,12 @@ test "parser: a complete frontmatter document records opening indicator, key-val
     const frontmatter = try zkcfg.parser.zkSourceScan(arena.allocator(), &testCondition);
     try std.testing.expectEqual(@as(usize, 0), frontmatter.leadingWhitespace.items.len);
     const opening = testHelpers.findOpeningIndicator(frontmatter) orelse return error.TestUnexpectedResult;
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, '='), opening.openingIndicatorFirst);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), opening.openingIndicatorFirst);
     try std.testing.expectEqual(@as(usize, 0), opening.openingIndicatorFirstPosition.lineNumber);
     try std.testing.expectEqual(@as(usize, 0), opening.openingIndicatorFirstPosition.columnNumber);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, '='), opening.openingIndicatorSecond);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), opening.openingIndicatorSecond);
     try std.testing.expectEqual(@as(usize, 1), opening.openingIndicatorSecondPosition.columnNumber);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, '='), opening.openingIndicatorThird);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), opening.openingIndicatorThird);
     try std.testing.expectEqual(@as(usize, 2), opening.openingIndicatorThirdPosition.columnNumber);
     try std.testing.expectEqual(@as(usize, 0), opening.openingIndicatorContent.items.len);
     try std.testing.expectEqual(@as(usize, 0), opening.openingIndicatorContentPosition.items.len);
@@ -127,7 +127,7 @@ test "parser: carriage return and line feed endings advance line numbers" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     const frontmatter = try zkcfg.parser.zkSourceScan(arena.allocator(), &testCondition);
     const opening = testHelpers.findOpeningIndicator(frontmatter) orelse return error.TestUnexpectedResult;
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, '='), opening.openingIndicatorThird);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), opening.openingIndicatorThird);
     try std.testing.expectEqual(@as(usize, 0), opening.openingIndicatorThirdPosition.lineNumber);
     try std.testing.expectEqual(@as(usize, 2), opening.openingIndicatorThirdPosition.columnNumber);
     try std.testing.expectEqual(@as(usize, 1), testHelpers.countKeyValuePairs(frontmatter));
@@ -202,9 +202,9 @@ test "parser: an opening indicator at the end of the buffer records no key-value
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     const frontmatter = try zkcfg.parser.zkSourceScan(arena.allocator(), &testCondition);
     const opening = testHelpers.findOpeningIndicator(frontmatter) orelse return error.TestUnexpectedResult;
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, '='), opening.openingIndicatorFirst);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, '='), opening.openingIndicatorSecond);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, '='), opening.openingIndicatorThird);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), opening.openingIndicatorFirst);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), opening.openingIndicatorSecond);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), opening.openingIndicatorThird);
     try std.testing.expectEqual(@as(usize, 0), opening.openingIndicatorFirstPosition.lineNumber);
     try std.testing.expectEqual(@as(usize, 0), opening.openingIndicatorFirstPosition.columnNumber);
     try std.testing.expectEqual(@as(usize, 1), opening.openingIndicatorSecondPosition.columnNumber);

@@ -18,7 +18,7 @@ test "parser: mixed line endings advance one line per CRLF, CR, and LF" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     const frontmatter = try zkcfg.parser.zkSourceScan(arena.allocator(), &testCondition);
     const opening = testHelpers.findOpeningIndicator(frontmatter) orelse return error.TestUnexpectedResult;
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, '='), opening.openingIndicatorFirst);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), opening.openingIndicatorFirst);
     try std.testing.expectEqual(@as(usize, 0), opening.openingIndicatorFirstPosition.lineNumber);
     try std.testing.expectEqual(@as(usize, 0), opening.openingIndicatorFirstPosition.columnNumber);
     try std.testing.expectEqual(@as(usize, 2), testHelpers.countKeyValuePairs(frontmatter));
@@ -84,9 +84,9 @@ test "parser: a single non-indicator line at the end of the buffer is opening in
     const frontmatter = try zkcfg.parser.zkSourceScan(arena.allocator(), &testCondition);
     try std.testing.expectEqual(@as(usize, 0), frontmatter.leadingWhitespace.items.len);
     const opening = testHelpers.findOpeningIndicator(frontmatter) orelse return error.TestUnexpectedResult;
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), opening.openingIndicatorFirst);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), opening.openingIndicatorSecond);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), opening.openingIndicatorThird);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), opening.openingIndicatorFirst);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), opening.openingIndicatorSecond);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), opening.openingIndicatorThird);
     try std.testing.expectEqual(@as(usize, 6), opening.openingIndicatorContent.items.len);
     var expectedIndex: usize = 0;
     for (opening.openingIndicatorContent.items) |codePoint| {

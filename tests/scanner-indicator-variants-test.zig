@@ -6,11 +6,11 @@ const noCodePoints = [0]zkcfg.parserTypes.CodePoint{};
 
 fn expectOpeningVariant(
     buffer: zkcfg.parserTypes.DocumentBuffer,
-    expectedFirst: zkcfg.parserTypes.CodePoint,
+    expectedFirst: ?zkcfg.parserTypes.CodePoint,
     expectedFirstColumn: usize,
-    expectedSecond: zkcfg.parserTypes.CodePoint,
+    expectedSecond: ?zkcfg.parserTypes.CodePoint,
     expectedSecondColumn: usize,
-    expectedThird: zkcfg.parserTypes.CodePoint,
+    expectedThird: ?zkcfg.parserTypes.CodePoint,
     expectedThirdColumn: usize,
     expectedContent: []const zkcfg.parserTypes.CodePoint,
     expectedContentStartColumn: usize,
@@ -48,11 +48,11 @@ fn expectIncompleteOpeningLineBeforeFence(
     const frontmatter = try zkcfg.parser.zkSourceScan(arena.allocator(), buffer);
     const opening = testHelpers.findOpeningIndicator(frontmatter) orelse return error.TestUnexpectedResult;
     try std.testing.expectEqual(@as(usize, 0), frontmatter.leadingWhitespace.items.len);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, '='), opening.openingIndicatorFirst);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), opening.openingIndicatorFirst);
     try testHelpers.expectPositionEqual(1, 0, opening.openingIndicatorFirstPosition);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, '='), opening.openingIndicatorSecond);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), opening.openingIndicatorSecond);
     try testHelpers.expectPositionEqual(1, 1, opening.openingIndicatorSecondPosition);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, '='), opening.openingIndicatorThird);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), opening.openingIndicatorThird);
     try testHelpers.expectPositionEqual(1, 2, opening.openingIndicatorThirdPosition);
     try testHelpers.expectCodePointsEqual(expectedContent, opening.openingIndicatorContent.items);
     try std.testing.expectEqual(expectedContent.len, opening.openingIndicatorContentPosition.items.len);
@@ -140,7 +140,7 @@ fn expectClosingVariant(
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     const frontmatter = try zkcfg.parser.zkSourceScan(arena.allocator(), buffer);
     const opening = testHelpers.findOpeningIndicator(frontmatter) orelse return error.TestUnexpectedResult;
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, '='), opening.openingIndicatorFirst);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), opening.openingIndicatorFirst);
     try testHelpers.expectPositionEqual(0, 0, opening.openingIndicatorFirstPosition);
     try std.testing.expectEqual(expectedPairCount, testHelpers.countKeyValuePairs(frontmatter));
     if (expectedPairCount > 0) {

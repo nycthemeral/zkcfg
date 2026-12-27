@@ -14,9 +14,9 @@ test "parser: a document without any opening indicator records all content as op
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     const frontmatter = try zkcfg.parser.zkSourceScan(arena.allocator(), &testCondition);
     const opening = testHelpers.findOpeningIndicator(frontmatter) orelse return error.TestUnexpectedResult;
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), opening.openingIndicatorFirst);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), opening.openingIndicatorSecond);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), opening.openingIndicatorThird);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), opening.openingIndicatorFirst);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), opening.openingIndicatorSecond);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), opening.openingIndicatorThird);
     try testHelpers.expectCodePointsEqual(&expectedOpeningContent, opening.openingIndicatorContent.items);
     try std.testing.expectEqual(@as(usize, 16), opening.openingIndicatorContentPosition.items.len);
     try testHelpers.expectPositionEqual(0, 0, opening.openingIndicatorContentPosition.items[0]);
@@ -65,13 +65,13 @@ test "parser: leading whitespace is recorded at document start and on later line
         expectedIndex += 1;
     }
     const opening = testHelpers.findOpeningIndicator(frontmatter) orelse return error.TestUnexpectedResult;
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, '='), opening.openingIndicatorFirst);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), opening.openingIndicatorFirst);
     try std.testing.expectEqual(@as(usize, 0), opening.openingIndicatorFirstPosition.lineNumber);
     try std.testing.expectEqual(@as(usize, 2), opening.openingIndicatorFirstPosition.columnNumber);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, '='), opening.openingIndicatorSecond);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), opening.openingIndicatorSecond);
     try std.testing.expectEqual(@as(usize, 0), opening.openingIndicatorSecondPosition.lineNumber);
     try std.testing.expectEqual(@as(usize, 3), opening.openingIndicatorSecondPosition.columnNumber);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, '='), opening.openingIndicatorThird);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), opening.openingIndicatorThird);
     try std.testing.expectEqual(@as(usize, 0), opening.openingIndicatorThirdPosition.lineNumber);
     try std.testing.expectEqual(@as(usize, 4), opening.openingIndicatorThirdPosition.columnNumber);
     try std.testing.expectEqual(@as(usize, 1), testHelpers.countKeyValuePairs(frontmatter));

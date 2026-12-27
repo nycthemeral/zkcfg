@@ -50,12 +50,18 @@ test "opening indicator: a single equals sign before a line feed is recorded as 
         arena.allocator(),
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), result.openingIndicator.openingIndicatorFirst);
         try std.testing.expectEqual(
-            @as(zkcfg.parserTypes.CodePoint, 0),
+            @as(?zkcfg.parserTypes.CodePoint, null),
+            result.openingIndicator.openingIndicatorFirst,
+        );
+        try std.testing.expectEqual(
+            @as(?zkcfg.parserTypes.CodePoint, null),
             result.openingIndicator.openingIndicatorSecond,
         );
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), result.openingIndicator.openingIndicatorThird);
+        try std.testing.expectEqual(
+            @as(?zkcfg.parserTypes.CodePoint, null),
+            result.openingIndicator.openingIndicatorThird,
+        );
         try testHelpers.expectCodePointsEqual(
             &expectedContent,
             result.openingIndicator.openingIndicatorContent.items,
@@ -83,12 +89,18 @@ test "opening indicator: a single equals sign before a carriage return is record
         arena.allocator(),
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), result.openingIndicator.openingIndicatorFirst);
         try std.testing.expectEqual(
-            @as(zkcfg.parserTypes.CodePoint, 0),
+            @as(?zkcfg.parserTypes.CodePoint, null),
+            result.openingIndicator.openingIndicatorFirst,
+        );
+        try std.testing.expectEqual(
+            @as(?zkcfg.parserTypes.CodePoint, null),
             result.openingIndicator.openingIndicatorSecond,
         );
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), result.openingIndicator.openingIndicatorThird);
+        try std.testing.expectEqual(
+            @as(?zkcfg.parserTypes.CodePoint, null),
+            result.openingIndicator.openingIndicatorThird,
+        );
         try testHelpers.expectCodePointsEqual(
             &expectedContent,
             result.openingIndicator.openingIndicatorContent.items,
@@ -116,12 +128,18 @@ test "opening indicator: two equals signs before a carriage return are recorded 
         arena.allocator(),
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), result.openingIndicator.openingIndicatorFirst);
         try std.testing.expectEqual(
-            @as(zkcfg.parserTypes.CodePoint, 0),
+            @as(?zkcfg.parserTypes.CodePoint, null),
+            result.openingIndicator.openingIndicatorFirst,
+        );
+        try std.testing.expectEqual(
+            @as(?zkcfg.parserTypes.CodePoint, null),
             result.openingIndicator.openingIndicatorSecond,
         );
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), result.openingIndicator.openingIndicatorThird);
+        try std.testing.expectEqual(
+            @as(?zkcfg.parserTypes.CodePoint, null),
+            result.openingIndicator.openingIndicatorThird,
+        );
         try testHelpers.expectCodePointsEqual(
             &expectedContent,
             result.openingIndicator.openingIndicatorContent.items,
@@ -151,12 +169,18 @@ test "opening indicator: two equals signs before a line feed are recorded as con
         arena.allocator(),
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), result.openingIndicator.openingIndicatorFirst);
         try std.testing.expectEqual(
-            @as(zkcfg.parserTypes.CodePoint, 0),
+            @as(?zkcfg.parserTypes.CodePoint, null),
+            result.openingIndicator.openingIndicatorFirst,
+        );
+        try std.testing.expectEqual(
+            @as(?zkcfg.parserTypes.CodePoint, null),
             result.openingIndicator.openingIndicatorSecond,
         );
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), result.openingIndicator.openingIndicatorThird);
+        try std.testing.expectEqual(
+            @as(?zkcfg.parserTypes.CodePoint, null),
+            result.openingIndicator.openingIndicatorThird,
+        );
         try testHelpers.expectCodePointsEqual(
             &expectedContent,
             result.openingIndicator.openingIndicatorContent.items,
@@ -186,19 +210,19 @@ test "opening indicator: a line feed immediately after the third indicator stops
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(
-            @as(zkcfg.parserTypes.CodePoint, '='),
+            @as(?zkcfg.parserTypes.CodePoint, '='),
             result.openingIndicator.openingIndicatorFirst,
         );
         try std.testing.expectEqual(@as(usize, 0), result.openingIndicator.openingIndicatorFirstPosition.lineNumber);
         try std.testing.expectEqual(@as(usize, 0), result.openingIndicator.openingIndicatorFirstPosition.columnNumber);
         try std.testing.expectEqual(
-            @as(zkcfg.parserTypes.CodePoint, '='),
+            @as(?zkcfg.parserTypes.CodePoint, '='),
             result.openingIndicator.openingIndicatorSecond,
         );
         try std.testing.expectEqual(@as(usize, 0), result.openingIndicator.openingIndicatorSecondPosition.lineNumber);
         try std.testing.expectEqual(@as(usize, 1), result.openingIndicator.openingIndicatorSecondPosition.columnNumber);
         try std.testing.expectEqual(
-            @as(zkcfg.parserTypes.CodePoint, '='),
+            @as(?zkcfg.parserTypes.CodePoint, '='),
             result.openingIndicator.openingIndicatorThird,
         );
         try std.testing.expectEqual(@as(usize, 0), result.openingIndicator.openingIndicatorThirdPosition.lineNumber);
@@ -230,19 +254,19 @@ test "opening indicator: a carriage return immediately after the third indicator
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(
-            @as(zkcfg.parserTypes.CodePoint, '='),
+            @as(?zkcfg.parserTypes.CodePoint, '='),
             result.openingIndicator.openingIndicatorFirst,
         );
         try std.testing.expectEqual(@as(usize, 0), result.openingIndicator.openingIndicatorFirstPosition.lineNumber);
         try std.testing.expectEqual(@as(usize, 0), result.openingIndicator.openingIndicatorFirstPosition.columnNumber);
         try std.testing.expectEqual(
-            @as(zkcfg.parserTypes.CodePoint, '='),
+            @as(?zkcfg.parserTypes.CodePoint, '='),
             result.openingIndicator.openingIndicatorSecond,
         );
         try std.testing.expectEqual(@as(usize, 0), result.openingIndicator.openingIndicatorSecondPosition.lineNumber);
         try std.testing.expectEqual(@as(usize, 1), result.openingIndicator.openingIndicatorSecondPosition.columnNumber);
         try std.testing.expectEqual(
-            @as(zkcfg.parserTypes.CodePoint, '='),
+            @as(?zkcfg.parserTypes.CodePoint, '='),
             result.openingIndicator.openingIndicatorThird,
         );
         try std.testing.expectEqual(@as(usize, 0), result.openingIndicator.openingIndicatorThirdPosition.lineNumber);
@@ -274,19 +298,19 @@ test "opening indicator: content after the third indicator stops at a line feed"
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(
-            @as(zkcfg.parserTypes.CodePoint, '='),
+            @as(?zkcfg.parserTypes.CodePoint, '='),
             result.openingIndicator.openingIndicatorFirst,
         );
         try std.testing.expectEqual(@as(usize, 0), result.openingIndicator.openingIndicatorFirstPosition.lineNumber);
         try std.testing.expectEqual(@as(usize, 0), result.openingIndicator.openingIndicatorFirstPosition.columnNumber);
         try std.testing.expectEqual(
-            @as(zkcfg.parserTypes.CodePoint, '='),
+            @as(?zkcfg.parserTypes.CodePoint, '='),
             result.openingIndicator.openingIndicatorSecond,
         );
         try std.testing.expectEqual(@as(usize, 0), result.openingIndicator.openingIndicatorSecondPosition.lineNumber);
         try std.testing.expectEqual(@as(usize, 1), result.openingIndicator.openingIndicatorSecondPosition.columnNumber);
         try std.testing.expectEqual(
-            @as(zkcfg.parserTypes.CodePoint, '='),
+            @as(?zkcfg.parserTypes.CodePoint, '='),
             result.openingIndicator.openingIndicatorThird,
         );
         try std.testing.expectEqual(@as(usize, 0), result.openingIndicator.openingIndicatorThirdPosition.lineNumber);
@@ -329,19 +353,19 @@ test "opening indicator: content after the third indicator stops at a carriage r
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
         try std.testing.expectEqual(
-            @as(zkcfg.parserTypes.CodePoint, '='),
+            @as(?zkcfg.parserTypes.CodePoint, '='),
             result.openingIndicator.openingIndicatorFirst,
         );
         try std.testing.expectEqual(@as(usize, 0), result.openingIndicator.openingIndicatorFirstPosition.lineNumber);
         try std.testing.expectEqual(@as(usize, 0), result.openingIndicator.openingIndicatorFirstPosition.columnNumber);
         try std.testing.expectEqual(
-            @as(zkcfg.parserTypes.CodePoint, '='),
+            @as(?zkcfg.parserTypes.CodePoint, '='),
             result.openingIndicator.openingIndicatorSecond,
         );
         try std.testing.expectEqual(@as(usize, 0), result.openingIndicator.openingIndicatorSecondPosition.lineNumber);
         try std.testing.expectEqual(@as(usize, 1), result.openingIndicator.openingIndicatorSecondPosition.columnNumber);
         try std.testing.expectEqual(
-            @as(zkcfg.parserTypes.CodePoint, '='),
+            @as(?zkcfg.parserTypes.CodePoint, '='),
             result.openingIndicator.openingIndicatorThird,
         );
         try std.testing.expectEqual(@as(usize, 0), result.openingIndicator.openingIndicatorThirdPosition.lineNumber);
@@ -382,12 +406,18 @@ test "opening indicator: leading content across a line feed without equals signs
         arena.allocator(),
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), result.openingIndicator.openingIndicatorFirst);
         try std.testing.expectEqual(
-            @as(zkcfg.parserTypes.CodePoint, 0),
+            @as(?zkcfg.parserTypes.CodePoint, null),
+            result.openingIndicator.openingIndicatorFirst,
+        );
+        try std.testing.expectEqual(
+            @as(?zkcfg.parserTypes.CodePoint, null),
             result.openingIndicator.openingIndicatorSecond,
         );
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), result.openingIndicator.openingIndicatorThird);
+        try std.testing.expectEqual(
+            @as(?zkcfg.parserTypes.CodePoint, null),
+            result.openingIndicator.openingIndicatorThird,
+        );
         try testHelpers.expectCodePointsEqual(
             &expectedContent,
             result.openingIndicator.openingIndicatorContent.items,

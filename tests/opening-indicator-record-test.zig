@@ -10,12 +10,18 @@ test "opening indicator: content without equals signs is recorded as content wit
         arena.allocator(),
         testHelpers.makeTestCursor(&testCondition, 0, 0, 0),
     )) |result| {
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), result.openingIndicator.openingIndicatorFirst);
         try std.testing.expectEqual(
-            @as(zkcfg.parserTypes.CodePoint, 0),
+            @as(?zkcfg.parserTypes.CodePoint, null),
+            result.openingIndicator.openingIndicatorFirst,
+        );
+        try std.testing.expectEqual(
+            @as(?zkcfg.parserTypes.CodePoint, null),
             result.openingIndicator.openingIndicatorSecond,
         );
-        try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), result.openingIndicator.openingIndicatorThird);
+        try std.testing.expectEqual(
+            @as(?zkcfg.parserTypes.CodePoint, null),
+            result.openingIndicator.openingIndicatorThird,
+        );
         try std.testing.expectEqual(@as(usize, 3), result.openingIndicator.openingIndicatorContent.items.len);
         var expectedIndex: usize = 0;
         for (result.openingIndicator.openingIndicatorContent.items) |codePoint| {
@@ -64,13 +70,13 @@ test "opening indicator: Record.init starts with empty content and alarms at the
         .lineNumber = 2,
         .columnNumber = 5,
     });
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), record.openingIndicatorFirst);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), record.openingIndicatorFirst);
     try std.testing.expectEqual(@as(usize, 2), record.openingIndicatorFirstPosition.lineNumber);
     try std.testing.expectEqual(@as(usize, 5), record.openingIndicatorFirstPosition.columnNumber);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), record.openingIndicatorSecond);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), record.openingIndicatorSecond);
     try std.testing.expectEqual(@as(usize, 2), record.openingIndicatorSecondPosition.lineNumber);
     try std.testing.expectEqual(@as(usize, 5), record.openingIndicatorSecondPosition.columnNumber);
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, 0), record.openingIndicatorThird);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), record.openingIndicatorThird);
     try std.testing.expectEqual(@as(usize, 2), record.openingIndicatorThirdPosition.lineNumber);
     try std.testing.expectEqual(@as(usize, 5), record.openingIndicatorThirdPosition.columnNumber);
     try std.testing.expectEqual(@as(usize, 0), record.openingIndicatorContentPosition.items.len);

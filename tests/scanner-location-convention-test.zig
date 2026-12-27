@@ -30,7 +30,7 @@ test "parser: all record locations use inclusive end positions in one document" 
         try std.testing.expectEqual(expectedWhitespace[index], record.leadingWhitespace);
     }
     const opening = testHelpers.findOpeningIndicator(frontmatter) orelse return error.TestUnexpectedResult;
-    try std.testing.expectEqual(@as(zkcfg.parserTypes.CodePoint, '='), opening.openingIndicatorFirst);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), opening.openingIndicatorFirst);
     try testHelpers.expectPositionEqual(0, 1, opening.openingIndicatorFirstPosition);
     try testHelpers.expectPositionEqual(0, 2, opening.openingIndicatorSecondPosition);
     try testHelpers.expectPositionEqual(0, 3, opening.openingIndicatorThirdPosition);
