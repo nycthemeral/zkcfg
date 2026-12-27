@@ -36,6 +36,18 @@ pub fn expectPositionEqual(
     try std.testing.expectEqual(expectedColumnNumber, actual.columnNumber);
 }
 
+pub fn expectOptionalPositionEqual(
+    expectedLineNumber: usize,
+    expectedColumnNumber: usize,
+    actual: ?zkcfg.parserTypes.Position,
+) !void {
+    if (actual) |position| {
+        try expectPositionEqual(expectedLineNumber, expectedColumnNumber, position);
+    } else {
+        return error.TestUnexpectedResult;
+    }
+}
+
 pub fn expectLocationEqual(
     expectedBeginningLineNumber: usize,
     expectedBeginningColumnNumber: usize,

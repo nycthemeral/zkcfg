@@ -63,12 +63,13 @@ test "parser: line-ending-only buffers produce default frontmatter records" {
     const lineFeedResult = try zkcfg.parser.zkSourceScan(arena.allocator(), &lineFeedBuffer);
     try expectDefaultFrontmatter(lineFeedResult);
     try std.testing.expectEqual(@as(usize, 1), lineFeedResult.lineEndings.items.len);
+    try std.testing.expect(lineFeedResult.lineEndings.items[0].carriageReturnPosition == null);
     try std.testing.expectEqual(
         @as(?zkcfg.parserTypes.CodePoint, null),
         lineFeedResult.lineEndings.items[0].carriageReturn,
     );
     try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '\n'), lineFeedResult.lineEndings.items[0].lineFeed);
-    try testHelpers.expectPositionEqual(0, 0, lineFeedResult.lineEndings.items[0].lineFeedPosition);
+    try testHelpers.expectOptionalPositionEqual(0, 0, lineFeedResult.lineEndings.items[0].lineFeedPosition);
 
     const carriageReturnResult = try zkcfg.parser.zkSourceScan(arena.allocator(), &carriageReturnBuffer);
     try expectDefaultFrontmatter(carriageReturnResult);
@@ -77,7 +78,8 @@ test "parser: line-ending-only buffers produce default frontmatter records" {
         @as(?zkcfg.parserTypes.CodePoint, '\r'),
         carriageReturnResult.lineEndings.items[0].carriageReturn,
     );
-    try testHelpers.expectPositionEqual(0, 0, carriageReturnResult.lineEndings.items[0].carriageReturnPosition);
+    try testHelpers.expectOptionalPositionEqual(0, 0, carriageReturnResult.lineEndings.items[0].carriageReturnPosition);
+    try std.testing.expect(carriageReturnResult.lineEndings.items[0].lineFeedPosition == null);
     try std.testing.expectEqual(
         @as(?zkcfg.parserTypes.CodePoint, null),
         carriageReturnResult.lineEndings.items[0].lineFeed,
@@ -93,12 +95,20 @@ test "parser: line-ending-only buffers produce default frontmatter records" {
         @as(?zkcfg.parserTypes.CodePoint, '\r'),
         carriageReturnLineFeedResult.lineEndings.items[0].carriageReturn,
     );
-    try testHelpers.expectPositionEqual(0, 0, carriageReturnLineFeedResult.lineEndings.items[0].carriageReturnPosition);
+    try testHelpers.expectOptionalPositionEqual(
+        0,
+        0,
+        carriageReturnLineFeedResult.lineEndings.items[0].carriageReturnPosition,
+    );
     try std.testing.expectEqual(
         @as(?zkcfg.parserTypes.CodePoint, '\n'),
         carriageReturnLineFeedResult.lineEndings.items[0].lineFeed,
     );
-    try testHelpers.expectPositionEqual(0, 1, carriageReturnLineFeedResult.lineEndings.items[0].lineFeedPosition);
+    try testHelpers.expectOptionalPositionEqual(
+        0,
+        1,
+        carriageReturnLineFeedResult.lineEndings.items[0].lineFeedPosition,
+    );
 
     const mixedResult = try zkcfg.parser.zkSourceScan(
         arena.allocator(),
@@ -106,19 +116,20 @@ test "parser: line-ending-only buffers produce default frontmatter records" {
     );
     try expectDefaultFrontmatter(mixedResult);
     try std.testing.expectEqual(@as(usize, 2), mixedResult.lineEndings.items.len);
+    try std.testing.expect(mixedResult.lineEndings.items[0].carriageReturnPosition == null);
     try std.testing.expectEqual(
         @as(?zkcfg.parserTypes.CodePoint, null),
         mixedResult.lineEndings.items[0].carriageReturn,
     );
     try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '\n'), mixedResult.lineEndings.items[0].lineFeed);
-    try testHelpers.expectPositionEqual(0, 0, mixedResult.lineEndings.items[0].lineFeedPosition);
+    try testHelpers.expectOptionalPositionEqual(0, 0, mixedResult.lineEndings.items[0].lineFeedPosition);
     try std.testing.expectEqual(
         @as(?zkcfg.parserTypes.CodePoint, '\r'),
         mixedResult.lineEndings.items[1].carriageReturn,
     );
-    try testHelpers.expectPositionEqual(1, 0, mixedResult.lineEndings.items[1].carriageReturnPosition);
+    try testHelpers.expectOptionalPositionEqual(1, 0, mixedResult.lineEndings.items[1].carriageReturnPosition);
     try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '\n'), mixedResult.lineEndings.items[1].lineFeed);
-    try testHelpers.expectPositionEqual(1, 1, mixedResult.lineEndings.items[1].lineFeedPosition);
+    try testHelpers.expectOptionalPositionEqual(1, 1, mixedResult.lineEndings.items[1].lineFeedPosition);
     arena.deinit();
 }
 

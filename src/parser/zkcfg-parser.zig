@@ -50,12 +50,13 @@ pub fn zkSourceScan(
             scanCursor = openingIndicatorResult.cursor;
         }
 
-        if (try lineEndingParser.recognizeLineEnding(
-            allocator,
-            recognizedFrontmatter.lineEndings,
+        if (lineEndingParser.recognizeLineEnding(
             scanCursor,
         )) |recognizedLineEnding| {
-            recognizedFrontmatter.lineEndings = recognizedLineEnding.lineEndings;
+            try recognizedFrontmatter.lineEndings.append(
+                allocator,
+                recognizedLineEnding.lineEnding,
+            );
             scanCursor = recognizedLineEnding.cursor;
         }
     }
@@ -204,12 +205,13 @@ pub fn zkSourceScan(
             scanCursor = recognizedKeyValuePair.cursor;
         }
 
-        if (try lineEndingParser.recognizeLineEnding(
-            allocator,
-            recognizedFrontmatter.lineEndings,
+        if (lineEndingParser.recognizeLineEnding(
             scanCursor,
         )) |recognizedLineEnding| {
-            recognizedFrontmatter.lineEndings = recognizedLineEnding.lineEndings;
+            try recognizedFrontmatter.lineEndings.append(
+                allocator,
+                recognizedLineEnding.lineEnding,
+            );
             scanCursor = recognizedLineEnding.cursor;
         }
 
@@ -245,12 +247,13 @@ pub fn zkSourceScan(
             scanCursor = closingIndicatorResult.cursor;
         }
 
-        if (try lineEndingParser.recognizeLineEnding(
-            allocator,
-            recognizedFrontmatter.lineEndings,
+        if (lineEndingParser.recognizeLineEnding(
             scanCursor,
         )) |recognizedLineEnding| {
-            recognizedFrontmatter.lineEndings = recognizedLineEnding.lineEndings;
+            try recognizedFrontmatter.lineEndings.append(
+                allocator,
+                recognizedLineEnding.lineEnding,
+            );
             scanCursor = recognizedLineEnding.cursor;
         }
     }

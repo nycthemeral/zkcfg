@@ -12,19 +12,21 @@ test "line ending: LF after opening indicator and key-value pair records exact p
     const frontmatter = try zkcfg.parser.zkSourceScan(arena.allocator(), &testCondition);
     try std.testing.expectEqual(@as(usize, 2), frontmatter.lineEndings.items.len);
 
+    try std.testing.expect(frontmatter.lineEndings.items[0].carriageReturnPosition == null);
     try std.testing.expectEqual(
         @as(?zkcfg.parserTypes.CodePoint, null),
         frontmatter.lineEndings.items[0].carriageReturn,
     );
     try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '\n'), frontmatter.lineEndings.items[0].lineFeed);
-    try testHelpers.expectPositionEqual(0, 3, frontmatter.lineEndings.items[0].lineFeedPosition);
+    try testHelpers.expectOptionalPositionEqual(0, 3, frontmatter.lineEndings.items[0].lineFeedPosition);
 
+    try std.testing.expect(frontmatter.lineEndings.items[1].carriageReturnPosition == null);
     try std.testing.expectEqual(
         @as(?zkcfg.parserTypes.CodePoint, null),
         frontmatter.lineEndings.items[1].carriageReturn,
     );
     try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '\n'), frontmatter.lineEndings.items[1].lineFeed);
-    try testHelpers.expectPositionEqual(1, 4, frontmatter.lineEndings.items[1].lineFeedPosition);
+    try testHelpers.expectOptionalPositionEqual(1, 4, frontmatter.lineEndings.items[1].lineFeedPosition);
     arena.deinit();
 }
 
@@ -43,21 +45,24 @@ test "line ending: lone CR and CR at end of buffer record carriage return withou
         @as(?zkcfg.parserTypes.CodePoint, '\r'),
         frontmatter.lineEndings.items[0].carriageReturn,
     );
-    try testHelpers.expectPositionEqual(0, 3, frontmatter.lineEndings.items[0].carriageReturnPosition);
+    try testHelpers.expectOptionalPositionEqual(0, 3, frontmatter.lineEndings.items[0].carriageReturnPosition);
+    try std.testing.expect(frontmatter.lineEndings.items[0].lineFeedPosition == null);
     try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), frontmatter.lineEndings.items[0].lineFeed);
 
     try std.testing.expectEqual(
         @as(?zkcfg.parserTypes.CodePoint, '\r'),
         frontmatter.lineEndings.items[1].carriageReturn,
     );
-    try testHelpers.expectPositionEqual(1, 4, frontmatter.lineEndings.items[1].carriageReturnPosition);
+    try testHelpers.expectOptionalPositionEqual(1, 4, frontmatter.lineEndings.items[1].carriageReturnPosition);
+    try std.testing.expect(frontmatter.lineEndings.items[1].lineFeedPosition == null);
     try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), frontmatter.lineEndings.items[1].lineFeed);
 
     try std.testing.expectEqual(
         @as(?zkcfg.parserTypes.CodePoint, '\r'),
         frontmatter.lineEndings.items[2].carriageReturn,
     );
-    try testHelpers.expectPositionEqual(2, 3, frontmatter.lineEndings.items[2].carriageReturnPosition);
+    try testHelpers.expectOptionalPositionEqual(2, 3, frontmatter.lineEndings.items[2].carriageReturnPosition);
+    try std.testing.expect(frontmatter.lineEndings.items[2].lineFeedPosition == null);
     try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), frontmatter.lineEndings.items[2].lineFeed);
     try testHelpers.expectPositionEqual(3, 0, frontmatter.bufferEnd);
     arena.deinit();
@@ -78,25 +83,25 @@ test "line ending: CRLF records both code points at adjacent columns across the 
         @as(?zkcfg.parserTypes.CodePoint, '\r'),
         frontmatter.lineEndings.items[0].carriageReturn,
     );
-    try testHelpers.expectPositionEqual(0, 3, frontmatter.lineEndings.items[0].carriageReturnPosition);
+    try testHelpers.expectOptionalPositionEqual(0, 3, frontmatter.lineEndings.items[0].carriageReturnPosition);
     try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '\n'), frontmatter.lineEndings.items[0].lineFeed);
-    try testHelpers.expectPositionEqual(0, 4, frontmatter.lineEndings.items[0].lineFeedPosition);
+    try testHelpers.expectOptionalPositionEqual(0, 4, frontmatter.lineEndings.items[0].lineFeedPosition);
 
     try std.testing.expectEqual(
         @as(?zkcfg.parserTypes.CodePoint, '\r'),
         frontmatter.lineEndings.items[1].carriageReturn,
     );
-    try testHelpers.expectPositionEqual(1, 4, frontmatter.lineEndings.items[1].carriageReturnPosition);
+    try testHelpers.expectOptionalPositionEqual(1, 4, frontmatter.lineEndings.items[1].carriageReturnPosition);
     try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '\n'), frontmatter.lineEndings.items[1].lineFeed);
-    try testHelpers.expectPositionEqual(1, 5, frontmatter.lineEndings.items[1].lineFeedPosition);
+    try testHelpers.expectOptionalPositionEqual(1, 5, frontmatter.lineEndings.items[1].lineFeedPosition);
 
     try std.testing.expectEqual(
         @as(?zkcfg.parserTypes.CodePoint, '\r'),
         frontmatter.lineEndings.items[2].carriageReturn,
     );
-    try testHelpers.expectPositionEqual(2, 3, frontmatter.lineEndings.items[2].carriageReturnPosition);
+    try testHelpers.expectOptionalPositionEqual(2, 3, frontmatter.lineEndings.items[2].carriageReturnPosition);
     try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '\n'), frontmatter.lineEndings.items[2].lineFeed);
-    try testHelpers.expectPositionEqual(2, 4, frontmatter.lineEndings.items[2].lineFeedPosition);
+    try testHelpers.expectOptionalPositionEqual(2, 4, frontmatter.lineEndings.items[2].lineFeedPosition);
     try testHelpers.expectPositionEqual(3, 0, frontmatter.bufferEnd);
     arena.deinit();
 }
@@ -121,55 +126,60 @@ test "line ending: parser records mixed CRLF, CR, and LF across opening, blank l
     const frontmatter = try zkcfg.parser.zkSourceScan(arena.allocator(), &testCondition);
     try std.testing.expectEqual(@as(usize, 7), frontmatter.lineEndings.items.len);
 
+    try std.testing.expect(frontmatter.lineEndings.items[0].carriageReturnPosition == null);
     try std.testing.expectEqual(
         @as(?zkcfg.parserTypes.CodePoint, null),
         frontmatter.lineEndings.items[0].carriageReturn,
     );
     try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '\n'), frontmatter.lineEndings.items[0].lineFeed);
-    try testHelpers.expectPositionEqual(0, 0, frontmatter.lineEndings.items[0].lineFeedPosition);
+    try testHelpers.expectOptionalPositionEqual(0, 0, frontmatter.lineEndings.items[0].lineFeedPosition);
 
     try std.testing.expectEqual(
         @as(?zkcfg.parserTypes.CodePoint, '\r'),
         frontmatter.lineEndings.items[1].carriageReturn,
     );
-    try testHelpers.expectPositionEqual(1, 3, frontmatter.lineEndings.items[1].carriageReturnPosition);
+    try testHelpers.expectOptionalPositionEqual(1, 3, frontmatter.lineEndings.items[1].carriageReturnPosition);
     try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '\n'), frontmatter.lineEndings.items[1].lineFeed);
-    try testHelpers.expectPositionEqual(1, 4, frontmatter.lineEndings.items[1].lineFeedPosition);
+    try testHelpers.expectOptionalPositionEqual(1, 4, frontmatter.lineEndings.items[1].lineFeedPosition);
 
+    try std.testing.expect(frontmatter.lineEndings.items[2].carriageReturnPosition == null);
     try std.testing.expectEqual(
         @as(?zkcfg.parserTypes.CodePoint, null),
         frontmatter.lineEndings.items[2].carriageReturn,
     );
     try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '\n'), frontmatter.lineEndings.items[2].lineFeed);
-    try testHelpers.expectPositionEqual(2, 0, frontmatter.lineEndings.items[2].lineFeedPosition);
+    try testHelpers.expectOptionalPositionEqual(2, 0, frontmatter.lineEndings.items[2].lineFeedPosition);
 
     try std.testing.expectEqual(
         @as(?zkcfg.parserTypes.CodePoint, '\r'),
         frontmatter.lineEndings.items[3].carriageReturn,
     );
-    try testHelpers.expectPositionEqual(3, 4, frontmatter.lineEndings.items[3].carriageReturnPosition);
+    try testHelpers.expectOptionalPositionEqual(3, 4, frontmatter.lineEndings.items[3].carriageReturnPosition);
+    try std.testing.expect(frontmatter.lineEndings.items[3].lineFeedPosition == null);
     try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), frontmatter.lineEndings.items[3].lineFeed);
 
+    try std.testing.expect(frontmatter.lineEndings.items[4].carriageReturnPosition == null);
     try std.testing.expectEqual(
         @as(?zkcfg.parserTypes.CodePoint, null),
         frontmatter.lineEndings.items[4].carriageReturn,
     );
     try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '\n'), frontmatter.lineEndings.items[4].lineFeed);
-    try testHelpers.expectPositionEqual(4, 4, frontmatter.lineEndings.items[4].lineFeedPosition);
+    try testHelpers.expectOptionalPositionEqual(4, 4, frontmatter.lineEndings.items[4].lineFeedPosition);
 
     try std.testing.expectEqual(
         @as(?zkcfg.parserTypes.CodePoint, '\r'),
         frontmatter.lineEndings.items[5].carriageReturn,
     );
-    try testHelpers.expectPositionEqual(5, 3, frontmatter.lineEndings.items[5].carriageReturnPosition);
+    try testHelpers.expectOptionalPositionEqual(5, 3, frontmatter.lineEndings.items[5].carriageReturnPosition);
     try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '\n'), frontmatter.lineEndings.items[5].lineFeed);
-    try testHelpers.expectPositionEqual(5, 4, frontmatter.lineEndings.items[5].lineFeedPosition);
+    try testHelpers.expectOptionalPositionEqual(5, 4, frontmatter.lineEndings.items[5].lineFeedPosition);
 
     try std.testing.expectEqual(
         @as(?zkcfg.parserTypes.CodePoint, '\r'),
         frontmatter.lineEndings.items[6].carriageReturn,
     );
-    try testHelpers.expectPositionEqual(6, 4, frontmatter.lineEndings.items[6].carriageReturnPosition);
+    try testHelpers.expectOptionalPositionEqual(6, 4, frontmatter.lineEndings.items[6].carriageReturnPosition);
+    try std.testing.expect(frontmatter.lineEndings.items[6].lineFeedPosition == null);
     try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), frontmatter.lineEndings.items[6].lineFeed);
     arena.deinit();
 }

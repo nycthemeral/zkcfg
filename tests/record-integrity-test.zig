@@ -47,20 +47,28 @@ fn collectRecordedEntries(
     }
     for (frontmatter.lineEndings.items) |record| {
         if (record.carriageReturn) |carriageReturn| {
-            try appendPositionedEntry(
-                allocator,
-                &entries,
-                record.carriageReturnPosition,
-                carriageReturn,
-            );
+            if (record.carriageReturnPosition) |carriageReturnPosition| {
+                try appendPositionedEntry(
+                    allocator,
+                    &entries,
+                    carriageReturnPosition,
+                    carriageReturn,
+                );
+            } else {
+                return error.TestUnexpectedResult;
+            }
         }
         if (record.lineFeed) |lineFeed| {
-            try appendPositionedEntry(
-                allocator,
-                &entries,
-                record.lineFeedPosition,
-                lineFeed,
-            );
+            if (record.lineFeedPosition) |lineFeedPosition| {
+                try appendPositionedEntry(
+                    allocator,
+                    &entries,
+                    lineFeedPosition,
+                    lineFeed,
+                );
+            } else {
+                return error.TestUnexpectedResult;
+            }
         }
     }
     for (frontmatter.slots.items) |slot| {

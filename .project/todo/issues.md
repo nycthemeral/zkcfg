@@ -15,7 +15,7 @@ finish in one sitting and to verify on their own.
     - [ ] **1.1.1** Remove `std.ArrayList(leadingWhitespace.Record)` from
       `src/parser/leading-whitespace.zig:10,16` (return recognized entries or
       use a named type from `src/records/leading-whitespace.zig`).
-    - [ ] **1.1.2** Remove `std.ArrayList(lineEnding.Record)` from
+    - [x] **1.1.2** Remove `std.ArrayList(lineEnding.Record)` from
       `src/parser/line-ending.zig:8,18` (return a single `lineEnding.Record`
       with `cursor` so `zkcfg-parser.zig` appends directly).
   - [ ] **1.2** Remove hardcoded numeric literals and inline zero-state
@@ -83,7 +83,7 @@ finish in one sitting and to verify on their own.
       on the deque drain loop alone (`front() == null` on both deques).
   - [ ] **3.2** Remove disallowed `var` bindings and local parameter copies
     (`AGENTS.md` Values and Mutation, `design.md` Single cursor only)
-    - [ ] **3.2.1** Eliminate scalar `var recognizedLineEnding` in
+    - [x] **3.2.1** Eliminate scalar `var recognizedLineEnding` in
       `src/parser/line-ending.zig:19` by constructing `lineEnding.Record`
       directly in each return branch.
     - [ ] **3.2.2** Eliminate local parameter copies `var recognized... =

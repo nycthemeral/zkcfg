@@ -18,6 +18,21 @@ fn expectPositionEqual(
     try std.testing.expectEqual(expected.columnNumber, actual.columnNumber);
 }
 
+fn expectOptionalPositionEqual(
+    expected: ?zkcfg.parserTypes.Position,
+    actual: ?zkcfg.parserTypes.Position,
+) !void {
+    if (expected) |expectedPosition| {
+        if (actual) |actualPosition| {
+            try expectPositionEqual(expectedPosition, actualPosition);
+        } else {
+            return error.TestUnexpectedResult;
+        }
+    } else {
+        try std.testing.expect(actual == null);
+    }
+}
+
 fn expectLocationEqual(
     expected: zkcfg.parserTypes.ContentLocation,
     actual: zkcfg.parserTypes.ContentLocation,
@@ -193,9 +208,9 @@ fn expectFrontmatterEqual(
     try std.testing.expectEqual(expected.lineEndings.items.len, actual.lineEndings.items.len);
     for (expected.lineEndings.items, 0..) |record, index| {
         const actualRecord = actual.lineEndings.items[index];
-        try expectPositionEqual(record.carriageReturnPosition, actualRecord.carriageReturnPosition);
+        try expectOptionalPositionEqual(record.carriageReturnPosition, actualRecord.carriageReturnPosition);
         try std.testing.expectEqual(record.carriageReturn, actualRecord.carriageReturn);
-        try expectPositionEqual(record.lineFeedPosition, actualRecord.lineFeedPosition);
+        try expectOptionalPositionEqual(record.lineFeedPosition, actualRecord.lineFeedPosition);
         try std.testing.expectEqual(record.lineFeed, actualRecord.lineFeed);
     }
     try std.testing.expectEqual(expected.slots.items.len, actual.slots.items.len);
