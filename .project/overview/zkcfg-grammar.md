@@ -137,8 +137,9 @@ frontmatter line other than a key-value pair is malformed frontmatter.
 ### ALARM-0020
 
 - **Alarm Type:** Frontmatter Block Fences
-- **Alarm Condition:** Closing frontmatter block fence followed by content
-- **Alarm Cause:** Printable content characters follow the closing fence
+- **Alarm Condition:** Content or blank line follows closing frontmatter block
+  fence
+- **Alarm Cause:** Characters or line endings follow the closing fence
   indicator.
 
 ### ALARM-0021
@@ -172,9 +173,9 @@ frontmatter line other than a key-value pair is malformed frontmatter.
 ### ALARM-0025
 
 - **Alarm Type:** Frontmatter Block Fences
-- **Alarm Condition:** Frontmatter line missing colon delimiter
-- **Alarm Cause:** A nonblank line inside frontmatter contains no colon
-  delimiter.
+- **Alarm Condition:** Frontmatter line missing separator
+- **Alarm Cause:** A nonblank line inside frontmatter contains no colon followed
+  by a space.
 
 ### ALARM-0026
 

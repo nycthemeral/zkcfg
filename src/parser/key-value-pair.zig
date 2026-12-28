@@ -102,7 +102,7 @@ pub fn recognizeKeyValuePair(
                 },
             );
         }
-    } else if (keyValuePair.firstColonPosition == null) {
+    } else {
         try keyValuePair.alarms0025.append(
             allocator,
             keyValuePairRecord.Record.Alarm0025{

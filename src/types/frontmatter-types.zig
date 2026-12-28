@@ -86,8 +86,8 @@ pub const Frontmatter = opaque {
         };
         pub const Alarm0020 = struct {
             pub const id = 20;
-            pub const condition = "Closing frontmatter block fence followed by content";
-            pub const cause = "Printable content characters follow the closing fence indicator.";
+            pub const condition = "Content or blank line follows closing frontmatter block fence";
+            pub const cause = "Characters or line endings follow the closing fence indicator.";
         };
         pub const Alarm0021 = struct {
             pub const id = 21;
@@ -112,8 +112,8 @@ pub const Frontmatter = opaque {
         };
         pub const Alarm0025 = struct {
             pub const id = 25;
-            pub const condition = "Frontmatter line missing colon delimiter";
-            pub const cause = "A nonblank line inside frontmatter contains no colon delimiter.";
+            pub const condition = "Frontmatter line missing separator";
+            pub const cause = "A nonblank line inside frontmatter contains no colon followed by a space.";
         };
         pub const Alarm0026 = struct {
             pub const id = 26;
