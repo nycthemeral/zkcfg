@@ -153,34 +153,6 @@ pub fn zkSourceScan(
             allocator,
             scanCursor,
         )) |recognizedKeyValuePair| {
-            if (!(recognizedKeyValuePair.keyValuePair.colon ==
-                frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.colon and
-                recognizedKeyValuePair.keyValuePair.space ==
-                    frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.space))
-            {
-                try recognizedFrontmatter.alarms0025.append(
-                    allocator,
-                    frontmatter.Record.Alarm0025{
-                        .alarmPosition = recognizedKeyValuePair.keyValuePair.keyValuePairLocation.beginning,
-                    },
-                );
-            }
-
-            if (frontmatterTypes.Frontmatter.Rules.prohibitsEmptyValue and
-                recognizedKeyValuePair.keyValuePair.colon ==
-                    frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.colon and
-                recognizedKeyValuePair.keyValuePair.space ==
-                    frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.space and
-                recognizedKeyValuePair.keyValuePair.value.items.len == 0)
-            {
-                try recognizedFrontmatter.alarms0029.append(
-                    allocator,
-                    frontmatter.Record.Alarm0029{
-                        .alarmPosition = recognizedKeyValuePair.keyValuePair.valueLocation.beginning,
-                    },
-                );
-            }
-
             if (frontmatterTypes.Frontmatter.Rules.prohibitsDuplicateKeys) {
                 if (findDuplicateKeyPosition(
                     recognizedFrontmatter,

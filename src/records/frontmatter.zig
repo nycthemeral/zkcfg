@@ -51,26 +51,6 @@ pub const Record = struct {
         }
     };
 
-    pub const Alarm0025 = struct {
-        alarmPosition: parserTypes.Position,
-
-        pub fn init(position: parserTypes.Position) Alarm0025 {
-            return Alarm0025{
-                .alarmPosition = position,
-            };
-        }
-    };
-
-    pub const Alarm0029 = struct {
-        alarmPosition: parserTypes.Position,
-
-        pub fn init(position: parserTypes.Position) Alarm0029 {
-            return Alarm0029{
-                .alarmPosition = position,
-            };
-        }
-    };
-
     pub const Alarm0030 = struct {
         alarmPosition: parserTypes.Position,
 
@@ -92,8 +72,6 @@ pub const Record = struct {
     alarms0016: std.ArrayList(Alarm0016),
     alarms0017: std.ArrayList(Alarm0017),
     alarms0024: std.ArrayList(Alarm0024),
-    alarms0025: std.ArrayList(Alarm0025),
-    alarms0029: std.ArrayList(Alarm0029),
     alarms0030: std.ArrayList(Alarm0030),
     alarms: alarmRecord.List,
 
@@ -110,8 +88,6 @@ pub const Record = struct {
             .alarms0016 = std.ArrayList(Alarm0016).empty,
             .alarms0017 = std.ArrayList(Alarm0017).empty,
             .alarms0024 = std.ArrayList(Alarm0024).empty,
-            .alarms0025 = std.ArrayList(Alarm0025).empty,
-            .alarms0029 = std.ArrayList(Alarm0029).empty,
             .alarms0030 = std.ArrayList(Alarm0030).empty,
             .alarms = alarmRecord.List.empty,
         };
