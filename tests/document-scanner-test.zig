@@ -179,6 +179,27 @@ test "document: partial = lines are preserved losslessly without acting as compl
     try h.expectLosslessReconstruction(arena.allocator(), buffer, record);
 }
 
+test "document: =key: value inside fence is recorded as incomplete closing indicator, not entry" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+
+    const buffer = try h.toCodePoints(arena.allocator(), "===\n=key: value\n===\n");
+    const record = try zkcfg.parser.zkSourceScan(arena.allocator(), buffer);
+
+    try h.expectOptionalPosition(0, 0, h.findOpeningIndicator(record).?.openingIndicatorFirstPosition);
+    try h.expectOptionalPosition(2, 0, h.findClosingIndicator(record).?.closingIndicatorFirstPosition);
+    try std.testing.expectEqual(@as(usize, 0), h.countKeyValuePairs(record));
+    const partial = record.slots.items[1].closingIndicator.?;
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), partial.closingIndicatorFirst);
+    try std.testing.expect(partial.closingIndicatorSecond == null);
+    try std.testing.expect(partial.closingIndicatorThird == null);
+    try std.testing.expectEqual(@as(usize, 10), partial.unexpectedContent.items.len);
+    try std.testing.expectEqual(@as(usize, 1), h.countAlarm(record.alarms, 17));
+    try std.testing.expectEqual(@as(usize, 1), h.countAlarm(record.alarms, 18));
+    try std.testing.expect(h.countAlarm(record.alarms, 20) > 0);
+    try h.expectLosslessReconstruction(arena.allocator(), buffer, record);
+}
+
 test "document: trailing content on opening and closing lines emits respective alarms" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
