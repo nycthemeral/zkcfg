@@ -381,6 +381,12 @@ fn findDuplicateKeyPosition(
                 var recognizedKeyDeque: parserTypes.CodePointDeque =
                     parserTypes.KeyDeque.fromVarCodePoints(recognizedKeyValuePair.key.items);
 
+                if (recordedKeyDeque.front() == null and
+                    recognizedKeyDeque.front() == null)
+                {
+                    return recognizedKeyValuePair.keyLocation.beginning;
+                }
+
                 while (recordedKeyDeque.front() != null and
                     recordedKeyDeque.front() == recognizedKeyDeque.front())
                 {

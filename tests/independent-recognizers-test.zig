@@ -268,6 +268,26 @@ test "key-value pair: preserves raw uninterpreted Unicode key and value" {
     try std.testing.expectEqual(@as(usize, 0), rawRes.keyValuePair.alarms0025.items.len);
 }
 
+test "key-value pair: allows leading colon in key without Alarm0026" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+
+    const buffer = try h.toCodePoints(arena.allocator(), ":x: y\n");
+    const res = (try zkcfg.keyValuePair.recognizeKeyValuePair(
+        arena.allocator(),
+        h.makeCursor(buffer, 1, 0, 0),
+    )).?;
+
+    try h.expectCodePoints(":x", res.keyValuePair.key.items);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, ':'), res.keyValuePair.colon);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, ' '), res.keyValuePair.space);
+    try h.expectCodePoints("y", res.keyValuePair.value.items);
+    try std.testing.expectEqual(@as(usize, 0), res.keyValuePair.alarms0025.items.len);
+    try std.testing.expectEqual(@as(usize, 0), res.keyValuePair.alarms0026.items.len);
+    try std.testing.expectEqual(@as(usize, 0), res.keyValuePair.alarms0029.items.len);
+    try h.expectCursor(res.cursor, 5, 1, 5, '\n');
+}
+
 test "key-value pair: returns null on line endings and EOF" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();

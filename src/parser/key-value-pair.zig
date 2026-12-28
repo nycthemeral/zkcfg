@@ -30,16 +30,6 @@ pub fn recognizeKeyValuePair(
             if (keyValuePair.firstColonPosition == null) {
                 keyValuePair.firstColonPosition = scanCursor.position;
             }
-            if (frontmatterTypes.Frontmatter.Rules.prohibitsEmptyKey and
-                scanCursor.position.columnNumber == 0)
-            {
-                try keyValuePair.alarms0026.append(
-                    allocator,
-                    keyValuePairRecord.Record.Alarm0026{
-                        .alarmPosition = scanCursor.position,
-                    },
-                );
-            }
             keyValuePair.colonPosition = scanCursor.position;
             keyValuePair.keyValuePairLocation.end = scanCursor.position;
             scanCursor = cursorOps.advanceCodePoint(scanCursor);
@@ -47,6 +37,16 @@ pub fn recognizeKeyValuePair(
             if (cursorOps.currentCodePoint(scanCursor) ==
                 frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.space)
             {
+                if (frontmatterTypes.Frontmatter.Rules.prohibitsEmptyKey and
+                    keyValuePair.colonPosition.columnNumber == 0)
+                {
+                    try keyValuePair.alarms0026.append(
+                        allocator,
+                        keyValuePairRecord.Record.Alarm0026{
+                            .alarmPosition = keyValuePair.colonPosition,
+                        },
+                    );
+                }
                 keyValuePair.colon =
                     frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.colon;
                 keyValuePair.spacePosition = scanCursor.position;
