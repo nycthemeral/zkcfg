@@ -2,9 +2,28 @@ const std = @import("std");
 const parserTypes = @import("../types/parser-types.zig");
 
 pub const Record = struct {
-    pub const OpeningIndicatorContent = struct {
+    pub const OpeningIndicatorContentPosition = struct {
         openingIndicatorContentPosition: parserTypes.Position,
+
+        pub fn init(
+            position: parserTypes.Position,
+        ) OpeningIndicatorContentPosition {
+            return OpeningIndicatorContentPosition{
+                .openingIndicatorContentPosition = position,
+            };
+        }
+    };
+
+    pub const OpeningIndicatorContent = struct {
         openingIndicatorContent: parserTypes.CodePoint,
+
+        pub fn init(
+            content: parserTypes.CodePoint,
+        ) OpeningIndicatorContent {
+            return OpeningIndicatorContent{
+                .openingIndicatorContent = content,
+            };
+        }
     };
 
     pub const Alarm0021 = struct {
@@ -43,11 +62,38 @@ pub const Record = struct {
     openingIndicatorSecond: ?parserTypes.CodePoint = null,
     openingIndicatorThirdPosition: ?parserTypes.Position = null,
     openingIndicatorThird: ?parserTypes.CodePoint = null,
-    openingIndicatorContent: std.ArrayList(OpeningIndicatorContent) =
-        std.ArrayList(OpeningIndicatorContent).empty,
-    alarms0021: std.ArrayList(Alarm0021) = std.ArrayList(Alarm0021).empty,
-    alarms0022: std.ArrayList(Alarm0022) = std.ArrayList(Alarm0022).empty,
-    alarms0023: std.ArrayList(Alarm0023) = std.ArrayList(Alarm0023).empty,
+    openingIndicatorContentPosition: std.ArrayList(
+        OpeningIndicatorContentPosition,
+    ),
+    openingIndicatorContent: std.ArrayList(OpeningIndicatorContent),
+    alarms0021: std.ArrayList(Alarm0021),
+    alarms0022: std.ArrayList(Alarm0022),
+    alarms0023: std.ArrayList(Alarm0023),
+
+    pub fn init(
+        firstPosition: parserTypes.Position,
+        first: parserTypes.CodePoint,
+        secondPosition: parserTypes.Position,
+        second: parserTypes.CodePoint,
+        thirdPosition: parserTypes.Position,
+        third: parserTypes.CodePoint,
+    ) Record {
+        return Record{
+            .openingIndicatorFirstPosition = firstPosition,
+            .openingIndicatorFirst = first,
+            .openingIndicatorSecondPosition = secondPosition,
+            .openingIndicatorSecond = second,
+            .openingIndicatorThirdPosition = thirdPosition,
+            .openingIndicatorThird = third,
+            .openingIndicatorContentPosition = std.ArrayList(
+                OpeningIndicatorContentPosition,
+            ).empty,
+            .openingIndicatorContent = std.ArrayList(OpeningIndicatorContent).empty,
+            .alarms0021 = std.ArrayList(Alarm0021).empty,
+            .alarms0022 = std.ArrayList(Alarm0022).empty,
+            .alarms0023 = std.ArrayList(Alarm0023).empty,
+        };
+    }
 };
 
 pub const Result = struct {
