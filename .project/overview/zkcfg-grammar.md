@@ -64,7 +64,8 @@ cr                = ? carriage return (U+000D) ? ;
 lf                = ? line feed (U+000A) ? ;
 
 entry             = key, ":", space, value, newline ;
-key               = ? non-empty text without ": " or newline ? ;
+key               = ? non-empty text not starting with "=" and
+                      without ": " or newline ? ;
 space             = " " ;
 value             = ? non-empty text without newline ? ;
 
