@@ -13,6 +13,7 @@ pub fn recognizePrecedingLineEnding(
     {
         if (cursorOps.currentCodePoint(cursor) == parserTypes.LineEnding.carriageReturn) {
             if (cursorOps.currentCodePoint(cursor)) |carriageReturn| {
+                var scanCursor: parserTypes.Cursor = cursorOps.advanceCodePoint(cursor);
                 var recognizedPrecedingLineEnding: precedingLineEnding.Record =
                     precedingLineEnding.Record.initCarriageReturn(
                         cursor.position,
@@ -24,9 +25,16 @@ pub fn recognizePrecedingLineEnding(
                         .alarmPosition = cursor.position,
                     },
                 );
+                if (cursorOps.currentCodePoint(scanCursor) == parserTypes.LineEnding.lineFeed) {
+                    if (cursorOps.currentCodePoint(scanCursor)) |lineFeed| {
+                        recognizedPrecedingLineEnding.lineFeedPosition = scanCursor.position;
+                        recognizedPrecedingLineEnding.lineFeed = lineFeed;
+                        scanCursor = cursorOps.advanceCodePoint(scanCursor);
+                    }
+                }
                 return precedingLineEnding.Result{
                     .precedingLineEnding = recognizedPrecedingLineEnding,
-                    .cursor = cursorOps.advanceCodePoint(cursor),
+                    .cursor = scanCursor,
                 };
             }
         }

@@ -11,6 +11,7 @@ pub fn recognizePostLineEnding(
     if (frontmatterTypes.Frontmatter.Rules.endsDocument) {
         if (cursorOps.currentCodePoint(cursor) == parserTypes.LineEnding.carriageReturn) {
             if (cursorOps.currentCodePoint(cursor)) |carriageReturn| {
+                var scanCursor: parserTypes.Cursor = cursorOps.advanceCodePoint(cursor);
                 var recognizedPostLineEnding: postLineEnding.Record =
                     postLineEnding.Record.initCarriageReturn(
                         cursor.position,
@@ -22,9 +23,16 @@ pub fn recognizePostLineEnding(
                         .alarmPosition = cursor.position,
                     },
                 );
+                if (cursorOps.currentCodePoint(scanCursor) == parserTypes.LineEnding.lineFeed) {
+                    if (cursorOps.currentCodePoint(scanCursor)) |lineFeed| {
+                        recognizedPostLineEnding.lineFeedPosition = scanCursor.position;
+                        recognizedPostLineEnding.lineFeed = lineFeed;
+                        scanCursor = cursorOps.advanceCodePoint(scanCursor);
+                    }
+                }
                 return postLineEnding.Result{
                     .postLineEnding = recognizedPostLineEnding,
-                    .cursor = cursorOps.advanceCodePoint(cursor),
+                    .cursor = scanCursor,
                 };
             }
         }

@@ -7,12 +7,21 @@ pub fn recognizeLineEnding(
 ) ?lineEnding.Result {
     if (cursorOps.currentCodePoint(cursor) == parserTypes.LineEnding.carriageReturn) {
         if (cursorOps.currentCodePoint(cursor)) |carriageReturn| {
+            var scanCursor: parserTypes.Cursor = cursorOps.advanceCodePoint(cursor);
+            var recognizedLineEnding: lineEnding.Record = lineEnding.Record{
+                .carriageReturnPosition = cursor.position,
+                .carriageReturn = carriageReturn,
+            };
+            if (cursorOps.currentCodePoint(scanCursor) == parserTypes.LineEnding.lineFeed) {
+                if (cursorOps.currentCodePoint(scanCursor)) |lineFeed| {
+                    recognizedLineEnding.lineFeedPosition = scanCursor.position;
+                    recognizedLineEnding.lineFeed = lineFeed;
+                    scanCursor = cursorOps.advanceCodePoint(scanCursor);
+                }
+            }
             return lineEnding.Result{
-                .lineEnding = lineEnding.Record{
-                    .carriageReturnPosition = cursor.position,
-                    .carriageReturn = carriageReturn,
-                },
-                .cursor = cursorOps.advanceCodePoint(cursor),
+                .lineEnding = recognizedLineEnding,
+                .cursor = scanCursor,
             };
         }
     }

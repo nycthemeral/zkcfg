@@ -60,7 +60,7 @@ pub fn zkSourceScan(
             );
             scanCursor = recognizedOpeningIndicator.cursor;
 
-            while (lineEndingParser.recognizeLineEnding(
+            if (lineEndingParser.recognizeLineEnding(
                 scanCursor,
             )) |recognizedLineEnding| {
                 try recognizedFrontmatter.lineEndings.append(
@@ -68,8 +68,8 @@ pub fn zkSourceScan(
                     recognizedLineEnding.lineEnding,
                 );
                 scanCursor = recognizedLineEnding.cursor;
+                scanCursor = cursorOps.advanceCursorLine(scanCursor);
             }
-            scanCursor = cursorOps.advanceCursorLine(scanCursor);
         } else if (try precedingLineEndingParser.recognizePrecedingLineEnding(
             allocator,
             scanCursor,
@@ -92,7 +92,7 @@ pub fn zkSourceScan(
                 scanCursor = recognizedPrecedingContent.cursor;
             }
 
-            while (lineEndingParser.recognizeLineEnding(
+            if (lineEndingParser.recognizeLineEnding(
                 scanCursor,
             )) |recognizedLineEnding| {
                 try recognizedFrontmatter.lineEndings.append(
@@ -100,8 +100,8 @@ pub fn zkSourceScan(
                     recognizedLineEnding.lineEnding,
                 );
                 scanCursor = recognizedLineEnding.cursor;
+                scanCursor = cursorOps.advanceCursorLine(scanCursor);
             }
-            scanCursor = cursorOps.advanceCursorLine(scanCursor);
         }
     }
 
@@ -124,7 +124,10 @@ pub fn zkSourceScan(
             allocator,
             scanCursor,
         )) |recognizedClosingIndicator| {
-            if (findKeyValuePair(recognizedFrontmatter) == null) {
+            if (recognizedClosingIndicator.closingIndicator.closingIndicatorSecond != null and
+                recognizedClosingIndicator.closingIndicator.closingIndicatorThird != null and
+                findKeyValuePair(recognizedFrontmatter) == null)
+            {
                 if (findOpeningIndicator(recognizedFrontmatter)) |recordedOpeningIndicator| {
                     if (recordedOpeningIndicator.openingIndicatorFirstPosition) |recordedOpeningIndicatorPosition| {
                         if (recognizedClosingIndicator.closingIndicator
@@ -196,7 +199,7 @@ pub fn zkSourceScan(
             scanCursor = recognizedKeyValuePair.cursor;
         }
 
-        while (lineEndingParser.recognizeLineEnding(
+        if (lineEndingParser.recognizeLineEnding(
             scanCursor,
         )) |recognizedLineEnding| {
             try recognizedFrontmatter.lineEndings.append(
@@ -204,8 +207,8 @@ pub fn zkSourceScan(
                 recognizedLineEnding.lineEnding,
             );
             scanCursor = recognizedLineEnding.cursor;
+            scanCursor = cursorOps.advanceCursorLine(scanCursor);
         }
-        scanCursor = cursorOps.advanceCursorLine(scanCursor);
     }
 
     while (cursorOps.currentCodePoint(scanCursor) != null) {
@@ -224,15 +227,19 @@ pub fn zkSourceScan(
             allocator,
             scanCursor,
         )) |recognizedOpeningIndicator| {
-            if (recognizedOpeningIndicator.openingIndicator
-                .openingIndicatorFirstPosition) |recordedOpeningIndicatorPosition|
+            if (recognizedOpeningIndicator.openingIndicator.openingIndicatorSecond != null and
+                recognizedOpeningIndicator.openingIndicator.openingIndicatorThird != null)
             {
-                try recognizedFrontmatter.alarms0013.append(
-                    allocator,
-                    frontmatter.Record.Alarm0013{
-                        .alarmPosition = recordedOpeningIndicatorPosition,
-                    },
-                );
+                if (recognizedOpeningIndicator.openingIndicator
+                    .openingIndicatorFirstPosition) |recordedOpeningIndicatorPosition|
+                {
+                    try recognizedFrontmatter.alarms0013.append(
+                        allocator,
+                        frontmatter.Record.Alarm0013{
+                            .alarmPosition = recordedOpeningIndicatorPosition,
+                        },
+                    );
+                }
             }
 
             try recognizedFrontmatter.slots.append(
@@ -246,7 +253,7 @@ pub fn zkSourceScan(
             );
             scanCursor = recognizedOpeningIndicator.cursor;
 
-            while (lineEndingParser.recognizeLineEnding(
+            if (lineEndingParser.recognizeLineEnding(
                 scanCursor,
             )) |recognizedLineEnding| {
                 try recognizedFrontmatter.lineEndings.append(
@@ -254,8 +261,8 @@ pub fn zkSourceScan(
                     recognizedLineEnding.lineEnding,
                 );
                 scanCursor = recognizedLineEnding.cursor;
+                scanCursor = cursorOps.advanceCursorLine(scanCursor);
             }
-            scanCursor = cursorOps.advanceCursorLine(scanCursor);
         } else if (try postLineEndingParser.recognizePostLineEnding(
             allocator,
             scanCursor,
@@ -278,7 +285,7 @@ pub fn zkSourceScan(
                 scanCursor = recognizedPostContent.cursor;
             }
 
-            while (lineEndingParser.recognizeLineEnding(
+            if (lineEndingParser.recognizeLineEnding(
                 scanCursor,
             )) |recognizedLineEnding| {
                 try recognizedFrontmatter.lineEndings.append(
@@ -286,8 +293,8 @@ pub fn zkSourceScan(
                     recognizedLineEnding.lineEnding,
                 );
                 scanCursor = recognizedLineEnding.cursor;
+                scanCursor = cursorOps.advanceCursorLine(scanCursor);
             }
-            scanCursor = cursorOps.advanceCursorLine(scanCursor);
         }
     }
 
@@ -314,7 +321,11 @@ fn findOpeningIndicator(
 ) ?openingIndicator.Record {
     for (recognizedFrontmatter.slots.items) |frontmatterSlot| {
         if (frontmatterSlot.openingIndicator) |recordedOpeningIndicator| {
-            return recordedOpeningIndicator;
+            if (recordedOpeningIndicator.openingIndicatorSecond != null and
+                recordedOpeningIndicator.openingIndicatorThird != null)
+            {
+                return recordedOpeningIndicator;
+            }
         }
     }
     return null;
@@ -336,7 +347,11 @@ fn findClosingIndicator(
 ) ?closingIndicator.Record {
     for (recognizedFrontmatter.slots.items) |frontmatterSlot| {
         if (frontmatterSlot.closingIndicator) |recordedClosingIndicator| {
-            return recordedClosingIndicator;
+            if (recordedClosingIndicator.closingIndicatorSecond != null and
+                recordedClosingIndicator.closingIndicatorThird != null)
+            {
+                return recordedClosingIndicator;
+            }
         }
     }
     return null;

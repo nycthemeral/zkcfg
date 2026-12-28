@@ -30,7 +30,7 @@ pub fn recognizeOpeningIndicator(
                         recognizedOpeningIndicator.openingIndicatorSecond = secondIndicator;
                         scanCursor = cursorOps.advanceCodePoint(scanCursor);
                     }
-                } else if (frontmatterTypes.Frontmatter.Rules.prohibitsContentOnSameLineAsIndicators) {
+                } else {
                     if (cursorOps.currentCodePoint(scanCursor)) |unexpectedContent| {
                         try recognizedOpeningIndicator.unexpectedContentPosition.append(
                             allocator,
@@ -45,27 +45,29 @@ pub fn recognizeOpeningIndicator(
                             },
                         );
 
-                        if (unexpectedContent == parserTypes.Whitespace.space) {
-                            try recognizedOpeningIndicator.alarms0021.append(
-                                allocator,
-                                openingIndicator.Record.Alarm0021{
-                                    .alarmPosition = scanCursor.position,
-                                },
-                            );
-                        } else if (unexpectedContent == parserTypes.Whitespace.tab) {
-                            try recognizedOpeningIndicator.alarms0022.append(
-                                allocator,
-                                openingIndicator.Record.Alarm0022{
-                                    .alarmPosition = scanCursor.position,
-                                },
-                            );
-                        } else {
-                            try recognizedOpeningIndicator.alarms0023.append(
-                                allocator,
-                                openingIndicator.Record.Alarm0023{
-                                    .alarmPosition = scanCursor.position,
-                                },
-                            );
+                        if (frontmatterTypes.Frontmatter.Rules.prohibitsContentOnSameLineAsIndicators) {
+                            if (unexpectedContent == parserTypes.Whitespace.space) {
+                                try recognizedOpeningIndicator.alarms0021.append(
+                                    allocator,
+                                    openingIndicator.Record.Alarm0021{
+                                        .alarmPosition = scanCursor.position,
+                                    },
+                                );
+                            } else if (unexpectedContent == parserTypes.Whitespace.tab) {
+                                try recognizedOpeningIndicator.alarms0022.append(
+                                    allocator,
+                                    openingIndicator.Record.Alarm0022{
+                                        .alarmPosition = scanCursor.position,
+                                    },
+                                );
+                            } else {
+                                try recognizedOpeningIndicator.alarms0023.append(
+                                    allocator,
+                                    openingIndicator.Record.Alarm0023{
+                                        .alarmPosition = scanCursor.position,
+                                    },
+                                );
+                            }
                         }
 
                         scanCursor = cursorOps.advanceCodePoint(scanCursor);
@@ -87,7 +89,7 @@ pub fn recognizeOpeningIndicator(
                         recognizedOpeningIndicator.openingIndicatorThird = thirdIndicator;
                         scanCursor = cursorOps.advanceCodePoint(scanCursor);
                     }
-                } else if (frontmatterTypes.Frontmatter.Rules.prohibitsContentOnSameLineAsIndicators) {
+                } else {
                     if (cursorOps.currentCodePoint(scanCursor)) |unexpectedContent| {
                         try recognizedOpeningIndicator.unexpectedContentPosition.append(
                             allocator,
@@ -102,27 +104,29 @@ pub fn recognizeOpeningIndicator(
                             },
                         );
 
-                        if (unexpectedContent == parserTypes.Whitespace.space) {
-                            try recognizedOpeningIndicator.alarms0021.append(
-                                allocator,
-                                openingIndicator.Record.Alarm0021{
-                                    .alarmPosition = scanCursor.position,
-                                },
-                            );
-                        } else if (unexpectedContent == parserTypes.Whitespace.tab) {
-                            try recognizedOpeningIndicator.alarms0022.append(
-                                allocator,
-                                openingIndicator.Record.Alarm0022{
-                                    .alarmPosition = scanCursor.position,
-                                },
-                            );
-                        } else {
-                            try recognizedOpeningIndicator.alarms0023.append(
-                                allocator,
-                                openingIndicator.Record.Alarm0023{
-                                    .alarmPosition = scanCursor.position,
-                                },
-                            );
+                        if (frontmatterTypes.Frontmatter.Rules.prohibitsContentOnSameLineAsIndicators) {
+                            if (unexpectedContent == parserTypes.Whitespace.space) {
+                                try recognizedOpeningIndicator.alarms0021.append(
+                                    allocator,
+                                    openingIndicator.Record.Alarm0021{
+                                        .alarmPosition = scanCursor.position,
+                                    },
+                                );
+                            } else if (unexpectedContent == parserTypes.Whitespace.tab) {
+                                try recognizedOpeningIndicator.alarms0022.append(
+                                    allocator,
+                                    openingIndicator.Record.Alarm0022{
+                                        .alarmPosition = scanCursor.position,
+                                    },
+                                );
+                            } else {
+                                try recognizedOpeningIndicator.alarms0023.append(
+                                    allocator,
+                                    openingIndicator.Record.Alarm0023{
+                                        .alarmPosition = scanCursor.position,
+                                    },
+                                );
+                            }
                         }
 
                         scanCursor = cursorOps.advanceCodePoint(scanCursor);
