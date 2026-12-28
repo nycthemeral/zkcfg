@@ -14,10 +14,10 @@ pub fn recognizePrecedingLineEnding(
         if (cursorOps.currentCodePoint(cursor) == parserTypes.LineEnding.carriageReturn) {
             if (cursorOps.currentCodePoint(cursor)) |carriageReturn| {
                 var recognizedPrecedingLineEnding: precedingLineEnding.Record =
-                    precedingLineEnding.Record{
-                        .carriageReturnPosition = cursor.position,
-                        .carriageReturn = carriageReturn,
-                    };
+                    precedingLineEnding.Record.initCarriageReturn(
+                        cursor.position,
+                        carriageReturn,
+                    );
                 try recognizedPrecedingLineEnding.alarms0012.append(
                     allocator,
                     precedingLineEnding.Record.Alarm0012{
@@ -34,10 +34,10 @@ pub fn recognizePrecedingLineEnding(
         if (cursorOps.currentCodePoint(cursor) == parserTypes.LineEnding.lineFeed) {
             if (cursorOps.currentCodePoint(cursor)) |lineFeed| {
                 var recognizedPrecedingLineEnding: precedingLineEnding.Record =
-                    precedingLineEnding.Record{
-                        .lineFeedPosition = cursor.position,
-                        .lineFeed = lineFeed,
-                    };
+                    precedingLineEnding.Record.initLineFeed(
+                        cursor.position,
+                        lineFeed,
+                    );
                 try recognizedPrecedingLineEnding.alarms0012.append(
                     allocator,
                     precedingLineEnding.Record.Alarm0012{

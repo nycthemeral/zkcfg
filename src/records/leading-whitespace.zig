@@ -12,9 +12,33 @@ pub const Record = struct {
         }
     };
 
-    leadingWhitespacePosition: parserTypes.Position,
-    leadingWhitespace: parserTypes.CodePoint,
-    alarms0001: std.ArrayList(Alarm0001) = std.ArrayList(Alarm0001).empty,
+    spacePosition: ?parserTypes.Position = null,
+    space: ?parserTypes.CodePoint = null,
+    tabPosition: ?parserTypes.Position = null,
+    tab: ?parserTypes.CodePoint = null,
+    alarms0001: std.ArrayList(Alarm0001),
+
+    pub fn initSpace(
+        position: parserTypes.Position,
+        space: parserTypes.CodePoint,
+    ) Record {
+        return Record{
+            .spacePosition = position,
+            .space = space,
+            .alarms0001 = std.ArrayList(Alarm0001).empty,
+        };
+    }
+
+    pub fn initTab(
+        position: parserTypes.Position,
+        tab: parserTypes.CodePoint,
+    ) Record {
+        return Record{
+            .tabPosition = position,
+            .tab = tab,
+            .alarms0001 = std.ArrayList(Alarm0001).empty,
+        };
+    }
 };
 
 pub const Result = struct {

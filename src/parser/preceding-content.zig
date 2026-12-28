@@ -12,12 +12,9 @@ pub fn recognizePrecedingContent(
         cursorOps.currentCodePoint(cursor) != parserTypes.LineEnding.lineFeed and
         cursorOps.currentCodePoint(cursor) != parserTypes.LineEnding.carriageReturn)
     {
-        if (cursorOps.currentCodePoint(cursor)) |precedingCodePoint| {
+        if (cursorOps.currentCodePoint(cursor)) |precContent| {
             var recognizedPrecedingContent: precedingContent.Record =
-                precedingContent.Record{
-                    .precedingContentPosition = cursor.position,
-                    .precedingContent = precedingCodePoint,
-                };
+                precedingContent.Record.init(cursor.position, precContent);
             try recognizedPrecedingContent.alarms0011.append(
                 allocator,
                 precedingContent.Record.Alarm0011{

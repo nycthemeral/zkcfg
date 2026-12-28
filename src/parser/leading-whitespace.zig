@@ -9,26 +9,39 @@ pub fn recognizeLeadingWhitespace(
     allocator: std.mem.Allocator,
     cursor: parserTypes.Cursor,
 ) !?leadingWhitespace.Result {
-    if (frontmatterTypes.Frontmatter.Rules.prohibitsLeadingWhitespace and
-        (cursorOps.currentCodePoint(cursor) == parserTypes.Whitespace.space or
-            cursorOps.currentCodePoint(cursor) == parserTypes.Whitespace.tab))
-    {
-        if (cursorOps.currentCodePoint(cursor)) |whitespace| {
-            var recognizedLeadingWhitespace: leadingWhitespace.Record =
-                leadingWhitespace.Record{
-                    .leadingWhitespacePosition = cursor.position,
-                    .leadingWhitespace = whitespace,
+    if (frontmatterTypes.Frontmatter.Rules.prohibitsLeadingWhitespace) {
+        if (cursorOps.currentCodePoint(cursor) == parserTypes.Whitespace.space) {
+            if (cursorOps.currentCodePoint(cursor)) |space| {
+                var recognizedLeadingWhitespace: leadingWhitespace.Record =
+                    leadingWhitespace.Record.initSpace(cursor.position, space);
+                try recognizedLeadingWhitespace.alarms0001.append(
+                    allocator,
+                    leadingWhitespace.Record.Alarm0001{
+                        .alarmPosition = cursor.position,
+                    },
+                );
+                return leadingWhitespace.Result{
+                    .leadingWhitespace = recognizedLeadingWhitespace,
+                    .cursor = cursorOps.advanceCodePoint(cursor),
                 };
-            try recognizedLeadingWhitespace.alarms0001.append(
-                allocator,
-                leadingWhitespace.Record.Alarm0001{
-                    .alarmPosition = cursor.position,
-                },
-            );
-            return leadingWhitespace.Result{
-                .leadingWhitespace = recognizedLeadingWhitespace,
-                .cursor = cursorOps.advanceCodePoint(cursor),
-            };
+            }
+        }
+
+        if (cursorOps.currentCodePoint(cursor) == parserTypes.Whitespace.tab) {
+            if (cursorOps.currentCodePoint(cursor)) |tab| {
+                var recognizedLeadingWhitespace: leadingWhitespace.Record =
+                    leadingWhitespace.Record.initTab(cursor.position, tab);
+                try recognizedLeadingWhitespace.alarms0001.append(
+                    allocator,
+                    leadingWhitespace.Record.Alarm0001{
+                        .alarmPosition = cursor.position,
+                    },
+                );
+                return leadingWhitespace.Result{
+                    .leadingWhitespace = recognizedLeadingWhitespace,
+                    .cursor = cursorOps.advanceCodePoint(cursor),
+                };
+            }
         }
     }
 

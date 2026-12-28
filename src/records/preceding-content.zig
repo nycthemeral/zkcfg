@@ -12,9 +12,20 @@ pub const Record = struct {
         }
     };
 
-    precedingContentPosition: parserTypes.Position,
-    precedingContent: parserTypes.CodePoint,
-    alarms0011: std.ArrayList(Alarm0011) = std.ArrayList(Alarm0011).empty,
+    precedingContentPosition: ?parserTypes.Position = null,
+    precedingContent: ?parserTypes.CodePoint = null,
+    alarms0011: std.ArrayList(Alarm0011),
+
+    pub fn init(
+        position: parserTypes.Position,
+        precedingContent: parserTypes.CodePoint,
+    ) Record {
+        return Record{
+            .precedingContentPosition = position,
+            .precedingContent = precedingContent,
+            .alarms0011 = std.ArrayList(Alarm0011).empty,
+        };
+    }
 };
 
 pub const Result = struct {
