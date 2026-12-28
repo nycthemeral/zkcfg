@@ -7,22 +7,11 @@ pub fn recognizeLineEnding(
 ) ?lineEnding.Result {
     if (cursorOps.currentCodePoint(cursor) == parserTypes.LineEnding.carriageReturn) {
         if (cursorOps.currentCodePoint(cursor)) |carriageReturn| {
-            var scanCursor: parserTypes.Cursor = cursorOps.advanceCodePoint(cursor);
-            var recognizedLineEnding: lineEnding.Record = lineEnding.Record{
-                .carriageReturnPosition = cursor.position,
-                .carriageReturn = carriageReturn,
-            };
-            if (cursorOps.currentCodePoint(scanCursor) == parserTypes.LineEnding.lineFeed) {
-                if (cursorOps.currentCodePoint(scanCursor)) |lineFeed| {
-                    recognizedLineEnding.lineFeedPosition = scanCursor.position;
-                    recognizedLineEnding.lineFeed = lineFeed;
-                    scanCursor = cursorOps.advanceCodePoint(scanCursor);
-                }
-            }
-            return lineEnding.Result{
-                .lineEnding = recognizedLineEnding,
-                .cursor = scanCursor,
-            };
+            return recognizeCarriageReturn(
+                cursor.position,
+                carriageReturn,
+                cursorOps.advanceCodePoint(cursor),
+            );
         }
     }
 
@@ -39,4 +28,32 @@ pub fn recognizeLineEnding(
     }
 
     return null;
+}
+
+fn recognizeCarriageReturn(
+    carriageReturnPosition: parserTypes.Position,
+    carriageReturn: parserTypes.CodePoint,
+    scanCursor: parserTypes.Cursor,
+) lineEnding.Result {
+    if (cursorOps.currentCodePoint(scanCursor) == parserTypes.LineEnding.lineFeed) {
+        if (cursorOps.currentCodePoint(scanCursor)) |lineFeed| {
+            return lineEnding.Result{
+                .lineEnding = lineEnding.Record{
+                    .carriageReturnPosition = carriageReturnPosition,
+                    .carriageReturn = carriageReturn,
+                    .lineFeedPosition = scanCursor.position,
+                    .lineFeed = lineFeed,
+                },
+                .cursor = cursorOps.advanceCodePoint(scanCursor),
+            };
+        }
+    }
+
+    return lineEnding.Result{
+        .lineEnding = lineEnding.Record{
+            .carriageReturnPosition = carriageReturnPosition,
+            .carriageReturn = carriageReturn,
+        },
+        .cursor = scanCursor,
+    };
 }
