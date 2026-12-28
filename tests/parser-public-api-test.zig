@@ -142,19 +142,9 @@ fn expectKeyValuePairEqual(
     try std.testing.expectEqual(expected.space, actual.space);
     try expectLocationEqual(expected.valueLocation, actual.valueLocation);
     try expectCodePointListsEqual(expected.value.items, actual.value.items);
-    try expectCodePointListsEqual(expected.kvpContent.items, actual.kvpContent.items);
-    try expectPositionListsEqual(expected.kvpContentPosition.items, actual.kvpContentPosition.items);
     try std.testing.expectEqual(expected.alarms0026.items.len, actual.alarms0026.items.len);
     for (expected.alarms0026.items, 0..) |alarm, index| {
         try expectPositionEqual(alarm.alarmPosition, actual.alarms0026.items[index].alarmPosition);
-    }
-    try std.testing.expectEqual(expected.alarms0027.items.len, actual.alarms0027.items.len);
-    for (expected.alarms0027.items, 0..) |alarm, index| {
-        try expectPositionEqual(alarm.alarmPosition, actual.alarms0027.items[index].alarmPosition);
-    }
-    try std.testing.expectEqual(expected.alarms0028.items.len, actual.alarms0028.items.len);
-    for (expected.alarms0028.items, 0..) |alarm, index| {
-        try expectPositionEqual(alarm.alarmPosition, actual.alarms0028.items[index].alarmPosition);
     }
 }
 

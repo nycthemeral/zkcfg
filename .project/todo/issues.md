@@ -48,11 +48,7 @@ finish in one sitting and to verify on their own.
 - [ ] **5.0** `src/parser/key-value-pair.zig`
   - [ ] **5.1** Remove `= null` empty-state assignments (`lines 41, 70`).
   - [ ] **5.2** Complete grammar alarm coverage (`zkcfg-grammar.md`)
-    - [ ] **5.2.1** Emit `Alarm0027` when a colon delimiter is followed by a
-      non-space, non-tab character.
-    - [ ] **5.2.2** Emit `Alarm0028` when a colon delimiter is followed by a
-      tab character.
-    - [ ] **5.2.3** Reserve `Alarm0025` for nonblank frontmatter lines that
+    - [ ] **5.2.1** Reserve `Alarm0025` for nonblank frontmatter lines that
       contain no colon delimiter.
 - [ ] **6.0** `src/parser/zkcfg-parser.zig`
   - [ ] **6.1** Remove multi-code-point lookahead and nested cursor calls

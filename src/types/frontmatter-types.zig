@@ -121,18 +121,6 @@ pub const Frontmatter = opaque {
             pub const cause = "A colon delimiter appears at column 0 with no preceding key " ++
                 "identifier content.";
         };
-        pub const Alarm0027 = struct {
-            pub const id = 27;
-            pub const condition = "Frontmatter colon missing space delimiter";
-            pub const cause = "The colon delimiter is followed immediately by a non-space " ++
-                "character.";
-        };
-        pub const Alarm0028 = struct {
-            pub const id = 28;
-            pub const condition = "Frontmatter colon followed by tab";
-            pub const cause = "The colon delimiter is followed by a tab character instead of a " ++
-                "space.";
-        };
         pub const Alarm0029 = struct {
             pub const id = 29;
             pub const condition = "Frontmatter with an empty value";

@@ -84,12 +84,8 @@ test "key value pair: a colon followed by tab remains part of the key with unset
         try testHelpers.expectCodePointsEqual(&expectedKey, result.keyValuePair.key.items);
         try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), result.keyValuePair.colon);
         try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), result.keyValuePair.space);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.kvpContent.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.kvpContentPosition.items.len);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.value.items.len);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0026.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0027.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0028.items.len);
     } else {
         return error.TestUnexpectedResult;
     }
@@ -296,10 +292,7 @@ test "key value pair: a bare colon inside a key remains part of the key until co
         try testHelpers.expectCodePointsEqual(&expectedValue, result.keyValuePair.value.items);
         try testHelpers.expectLocationEqual(0, 9, 0, 13, result.keyValuePair.valueLocation);
         try testHelpers.expectLocationEqual(0, 0, 0, 13, result.keyValuePair.keyValuePairLocation);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.kvpContent.items.len);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0026.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0027.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0028.items.len);
     } else {
         return error.TestUnexpectedResult;
     }
@@ -328,8 +321,6 @@ test "key value pair: consecutive colons before colon space remain part of the k
         try testHelpers.expectLocationEqual(0, 4, 0, 8, result.keyValuePair.valueLocation);
         try testHelpers.expectLocationEqual(0, 0, 0, 8, result.keyValuePair.keyValuePairLocation);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0026.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0027.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0028.items.len);
     } else {
         return error.TestUnexpectedResult;
     }

@@ -186,8 +186,6 @@ test "alarm 0026: empty key at a non-zero line emits ALARM-0026 at that line" {
     )) |result| {
         try std.testing.expectEqual(@as(usize, 1), result.keyValuePair.alarms0026.items.len);
         try testHelpers.expectPositionEqual(2, 0, result.keyValuePair.alarms0026.items[0].alarmPosition);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0027.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0028.items.len);
     } else {
         return error.TestUnexpectedResult;
     }
@@ -219,8 +217,6 @@ test "key value pair: leading colon followed by tab remains part of key with uns
         try testHelpers.expectCodePointsEqual(&expectedKey, result.keyValuePair.key.items);
         try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), result.keyValuePair.colon);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0026.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0027.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0028.items.len);
     } else {
         return error.TestUnexpectedResult;
     }
@@ -236,11 +232,8 @@ test "key value pair: multi-character text after bare colon remains part of key"
         testHelpers.makeTestCursor(&testCondition, 2, 3, 0),
     )) |result| {
         try testHelpers.expectCodePointsEqual(&expectedKey, result.keyValuePair.key.items);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.kvpContent.items.len);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.value.items.len);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0026.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0027.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0028.items.len);
     } else {
         return error.TestUnexpectedResult;
     }
@@ -257,7 +250,6 @@ test "key value pair: colon followed by tab at end of line or before newline rem
         testHelpers.makeTestCursor(&endOfBuffer, 2, 3, 0),
     )) |result| {
         try testHelpers.expectCodePointsEqual(&expectedKey, result.keyValuePair.key.items);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0028.items.len);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.value.items.len);
     } else {
         return error.TestUnexpectedResult;
@@ -267,7 +259,6 @@ test "key value pair: colon followed by tab at end of line or before newline rem
         testHelpers.makeTestCursor(&beforeNewline, 0, 0, 0),
     )) |result| {
         try testHelpers.expectCodePointsEqual(&expectedKey, result.keyValuePair.key.items);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0028.items.len);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.value.items.len);
         try testHelpers.expectTestCursor(result.cursor, 3, 0, 3, '\n');
     } else {
@@ -310,11 +301,7 @@ test "alarms 0025 and 0026: parser records key-value pair alarms across lines" {
 test "key value pair record: alarm init helpers store the given position" {
     const position = zkcfg.parserTypes.Position{ .lineNumber = 3, .columnNumber = 6 };
     const alarm0026 = zkcfg.keyValuePairRecord.Record.Alarm0026.init(position);
-    const alarm0027 = zkcfg.keyValuePairRecord.Record.Alarm0027.init(position);
-    const alarm0028 = zkcfg.keyValuePairRecord.Record.Alarm0028.init(position);
     try testHelpers.expectPositionEqual(3, 6, alarm0026.alarmPosition);
-    try testHelpers.expectPositionEqual(3, 6, alarm0027.alarmPosition);
-    try testHelpers.expectPositionEqual(3, 6, alarm0028.alarmPosition);
 }
 
 test "alarm 0025: leading colon without space emits ALARM-0025" {
@@ -325,8 +312,6 @@ test "alarm 0025: leading colon without space emits ALARM-0025" {
     const frontmatter = try zkcfg.parser.zkSourceScan(arena.allocator(), &testCondition);
     const pair = testHelpers.getKeyValuePair(frontmatter, 0) orelse return error.TestUnexpectedResult;
     try std.testing.expectEqual(@as(usize, 0), pair.alarms0026.items.len);
-    try std.testing.expectEqual(@as(usize, 0), pair.alarms0027.items.len);
-    try std.testing.expectEqual(@as(usize, 0), pair.alarms0028.items.len);
     try std.testing.expectEqual(@as(usize, 1), frontmatter.alarms0025.items.len);
     try testHelpers.expectPositionEqual(1, 0, frontmatter.alarms0025.items[0].alarmPosition);
     try std.testing.expectEqual(@as(usize, 0), frontmatter.alarms0029.items.len);
@@ -343,8 +328,6 @@ test "key value pair: colon followed by tab before CRLF remains part of key and 
     )) |result| {
         try testHelpers.expectCodePointsEqual(&expectedKey, result.keyValuePair.key.items);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0026.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0027.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0028.items.len);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.value.items.len);
         try testHelpers.expectTestCursor(result.cursor, 3, 0, 3, '\r');
     } else {
@@ -363,8 +346,6 @@ test "key value pair: double colons without space remain part of key" {
     )) |result| {
         try testHelpers.expectCodePointsEqual(&emptyKeyDoubleColon, result.keyValuePair.key.items);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0026.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0027.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.kvpContent.items.len);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.value.items.len);
     } else {
         return error.TestUnexpectedResult;
@@ -375,8 +356,6 @@ test "key value pair: double colons without space remain part of key" {
     )) |result| {
         try testHelpers.expectCodePointsEqual(&keyedDoubleColon, result.keyValuePair.key.items);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0026.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0027.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.kvpContent.items.len);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.value.items.len);
     } else {
         return error.TestUnexpectedResult;

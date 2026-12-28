@@ -12,26 +12,6 @@ pub const Record = struct {
         }
     };
 
-    pub const Alarm0027 = struct {
-        alarmPosition: parserTypes.Position,
-
-        pub fn init(position: parserTypes.Position) Alarm0027 {
-            return Alarm0027{
-                .alarmPosition = position,
-            };
-        }
-    };
-
-    pub const Alarm0028 = struct {
-        alarmPosition: parserTypes.Position,
-
-        pub fn init(position: parserTypes.Position) Alarm0028 {
-            return Alarm0028{
-                .alarmPosition = position,
-            };
-        }
-    };
-
     keyValuePairLocation: parserTypes.ContentLocation,
     keyLocation: parserTypes.ContentLocation,
     key: std.ArrayList(parserTypes.CodePoint),
@@ -41,11 +21,7 @@ pub const Record = struct {
     space: ?parserTypes.CodePoint,
     valueLocation: parserTypes.ContentLocation,
     value: std.ArrayList(parserTypes.CodePoint),
-    kvpContentPosition: std.ArrayList(parserTypes.Position),
-    kvpContent: std.ArrayList(parserTypes.CodePoint),
     alarms0026: std.ArrayList(Alarm0026),
-    alarms0027: std.ArrayList(Alarm0027),
-    alarms0028: std.ArrayList(Alarm0028),
 
     pub fn init(position: parserTypes.Position) Record {
         return Record{
@@ -67,11 +43,7 @@ pub const Record = struct {
                 .end = position,
             },
             .value = std.ArrayList(parserTypes.CodePoint).empty,
-            .kvpContentPosition = std.ArrayList(parserTypes.Position).empty,
-            .kvpContent = std.ArrayList(parserTypes.CodePoint).empty,
             .alarms0026 = std.ArrayList(Alarm0026).empty,
-            .alarms0027 = std.ArrayList(Alarm0027).empty,
-            .alarms0028 = std.ArrayList(Alarm0028).empty,
         };
     }
 };

@@ -124,14 +124,6 @@ fn collectRecordedEntries(
             if (pair.space) |space| {
                 try appendPositionedEntry(allocator, &entries, pair.spacePosition, space);
             }
-            for (pair.kvpContent.items, 0..) |codePoint, index| {
-                try appendPositionedEntry(
-                    allocator,
-                    &entries,
-                    pair.kvpContentPosition.items[index],
-                    codePoint,
-                );
-            }
             for (pair.value.items, 0..) |codePoint, index| {
                 try appendPositionedEntry(
                     allocator,

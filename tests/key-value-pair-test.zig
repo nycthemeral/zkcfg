@@ -137,11 +137,8 @@ test "key value pair: an empty key records separator, value, and ALARM-0026" {
         try testHelpers.expectPositionEqual(0, 1, result.keyValuePair.spacePosition);
         try testHelpers.expectCodePointsEqual(&expectedValue, result.keyValuePair.value.items);
         try testHelpers.expectLocationEqual(0, 2, 0, 6, result.keyValuePair.valueLocation);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.kvpContent.items.len);
         try std.testing.expectEqual(@as(usize, 1), result.keyValuePair.alarms0026.items.len);
         try testHelpers.expectPositionEqual(0, 0, result.keyValuePair.alarms0026.items[0].alarmPosition);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0027.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0028.items.len);
     } else {
         return error.TestUnexpectedResult;
     }
@@ -163,10 +160,7 @@ test "key value pair: a colon followed by a space at the end of the line records
         try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, ' '), result.keyValuePair.space);
         try testHelpers.expectPositionEqual(0, 2, result.keyValuePair.spacePosition);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.value.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.kvpContent.items.len);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0026.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0027.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0028.items.len);
     } else {
         return error.TestUnexpectedResult;
     }
@@ -186,10 +180,7 @@ test "key value pair: a colon at the end of the line remains part of the key wit
         try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), result.keyValuePair.colon);
         try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), result.keyValuePair.space);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.value.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.kvpContent.items.len);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0026.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0027.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0028.items.len);
     } else {
         return error.TestUnexpectedResult;
     }
@@ -209,10 +200,7 @@ test "key value pair: a colon immediately before a line feed remains part of the
         try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), result.keyValuePair.colon);
         try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), result.keyValuePair.space);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.value.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.kvpContent.items.len);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0026.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0027.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0028.items.len);
     } else {
         return error.TestUnexpectedResult;
     }
@@ -232,10 +220,7 @@ test "key value pair: a colon immediately before a carriage return remains part 
         try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), result.keyValuePair.colon);
         try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), result.keyValuePair.space);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.value.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.kvpContent.items.len);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0026.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0027.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0028.items.len);
     } else {
         return error.TestUnexpectedResult;
     }
@@ -255,7 +240,6 @@ test "key value pair: a colon and space immediately before a carriage return sto
         try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, ':'), result.keyValuePair.colon);
         try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, ' '), result.keyValuePair.space);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.value.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.kvpContent.items.len);
     } else {
         return error.TestUnexpectedResult;
     }
@@ -276,8 +260,6 @@ test "key value pair: a colon-only line remains part of the key with unset separ
         try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), result.keyValuePair.space);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.value.items.len);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0026.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0027.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0028.items.len);
     } else {
         return error.TestUnexpectedResult;
     }
@@ -298,8 +280,6 @@ test "key value pair: an empty key with a space at the end of the line records A
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.value.items.len);
         try std.testing.expectEqual(@as(usize, 1), result.keyValuePair.alarms0026.items.len);
         try testHelpers.expectPositionEqual(0, 0, result.keyValuePair.alarms0026.items[0].alarmPosition);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0027.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0028.items.len);
     } else {
         return error.TestUnexpectedResult;
     }
@@ -318,12 +298,8 @@ test "key value pair: a leading colon followed by non-space remains part of the 
         try testHelpers.expectCodePointsEqual(&expectedKey, result.keyValuePair.key.items);
         try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), result.keyValuePair.colon);
         try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), result.keyValuePair.space);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.kvpContent.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.kvpContentPosition.items.len);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.value.items.len);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0026.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0027.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0028.items.len);
     } else {
         return error.TestUnexpectedResult;
     }
@@ -342,12 +318,8 @@ test "key value pair: a colon followed by non-space remains part of the key with
         try testHelpers.expectCodePointsEqual(&expectedKey, result.keyValuePair.key.items);
         try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), result.keyValuePair.colon);
         try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, null), result.keyValuePair.space);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.kvpContent.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.kvpContentPosition.items.len);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.value.items.len);
         try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0026.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0027.items.len);
-        try std.testing.expectEqual(@as(usize, 0), result.keyValuePair.alarms0028.items.len);
     } else {
         return error.TestUnexpectedResult;
     }

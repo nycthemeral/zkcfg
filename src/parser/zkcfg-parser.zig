@@ -171,7 +171,6 @@ pub fn zkSourceScan(
                     frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.colon and
                 recognizedKeyValuePair.keyValuePair.space ==
                     frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.space and
-                recognizedKeyValuePair.keyValuePair.kvpContent.items.len == 0 and
                 recognizedKeyValuePair.keyValuePair.value.items.len == 0)
             {
                 try recognizedFrontmatter.alarms0029.append(

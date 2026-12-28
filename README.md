@@ -465,7 +465,7 @@ host:
 
 - `tls` — `ALARM-0025` (missing colon delimiter).
 - `: 0.0.0.0` — `ALARM-0026` (empty key identifier).
-- `log-level:` followed by a tab — `ALARM-0028` (colon followed by tab).
+- `log-level:` followed by a tab — `ALARM-0025` (missing colon delimiter).
 - `host:` — `ALARM-0029` (empty value; a trailing space after `host:` emits the
   same alarm).
 

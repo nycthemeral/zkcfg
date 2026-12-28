@@ -15,8 +15,6 @@ test "alarm 0025: frontmatter line without colon emits ALARM-0025 and no ALARM-0
     try std.testing.expectEqual(@as(usize, 0), frontmatter.alarms0029.items.len);
     const pair = testHelpers.getKeyValuePair(frontmatter, 0) orelse return error.TestUnexpectedResult;
     try std.testing.expectEqual(@as(usize, 0), pair.alarms0026.items.len);
-    try std.testing.expectEqual(@as(usize, 0), pair.alarms0027.items.len);
-    try std.testing.expectEqual(@as(usize, 0), pair.alarms0028.items.len);
     arena.deinit();
 }
 
@@ -206,8 +204,6 @@ test "alarm 0025: colon-less line between valid pairs keeps surrounding pairs in
     try testHelpers.expectCodePointsEqual(&expectedFirstValue, firstPair.value.items);
     const badPair = testHelpers.getKeyValuePair(frontmatter, 1) orelse return error.TestUnexpectedResult;
     try std.testing.expectEqual(@as(usize, 0), badPair.alarms0026.items.len);
-    try std.testing.expectEqual(@as(usize, 0), badPair.alarms0027.items.len);
-    try std.testing.expectEqual(@as(usize, 0), badPair.alarms0028.items.len);
     const secondPair = testHelpers.getKeyValuePair(frontmatter, 2) orelse return error.TestUnexpectedResult;
     try testHelpers.expectCodePointsEqual(&expectedSecondValue, secondPair.value.items);
     arena.deinit();
