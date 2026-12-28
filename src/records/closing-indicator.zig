@@ -2,9 +2,28 @@ const std = @import("std");
 const parserTypes = @import("../types/parser-types.zig");
 
 pub const Record = struct {
-    pub const ClosingIndicatorContent = struct {
-        closingIndicatorContentPosition: parserTypes.Position,
-        closingIndicatorContent: parserTypes.CodePoint,
+    pub const UnexpectedContentPosition = struct {
+        unexpectedContentPosition: parserTypes.Position,
+
+        pub fn init(
+            position: parserTypes.Position,
+        ) UnexpectedContentPosition {
+            return UnexpectedContentPosition{
+                .unexpectedContentPosition = position,
+            };
+        }
+    };
+
+    pub const UnexpectedContent = struct {
+        unexpectedContent: parserTypes.CodePoint,
+
+        pub fn init(
+            content: parserTypes.CodePoint,
+        ) UnexpectedContent {
+            return UnexpectedContent{
+                .unexpectedContent = content,
+            };
+        }
     };
 
     pub const Alarm0018 = struct {
@@ -43,11 +62,26 @@ pub const Record = struct {
     closingIndicatorSecond: ?parserTypes.CodePoint = null,
     closingIndicatorThirdPosition: ?parserTypes.Position = null,
     closingIndicatorThird: ?parserTypes.CodePoint = null,
-    closingIndicatorContent: std.ArrayList(ClosingIndicatorContent) =
-        std.ArrayList(ClosingIndicatorContent).empty,
-    alarms0018: std.ArrayList(Alarm0018) = std.ArrayList(Alarm0018).empty,
-    alarms0019: std.ArrayList(Alarm0019) = std.ArrayList(Alarm0019).empty,
-    alarms0020: std.ArrayList(Alarm0020) = std.ArrayList(Alarm0020).empty,
+    unexpectedContentPosition: std.ArrayList(UnexpectedContentPosition),
+    unexpectedContent: std.ArrayList(UnexpectedContent),
+    alarms0018: std.ArrayList(Alarm0018),
+    alarms0019: std.ArrayList(Alarm0019),
+    alarms0020: std.ArrayList(Alarm0020),
+
+    pub fn init(
+        firstPosition: parserTypes.Position,
+        first: parserTypes.CodePoint,
+    ) Record {
+        return Record{
+            .closingIndicatorFirstPosition = firstPosition,
+            .closingIndicatorFirst = first,
+            .unexpectedContentPosition = std.ArrayList(UnexpectedContentPosition).empty,
+            .unexpectedContent = std.ArrayList(UnexpectedContent).empty,
+            .alarms0018 = std.ArrayList(Alarm0018).empty,
+            .alarms0019 = std.ArrayList(Alarm0019).empty,
+            .alarms0020 = std.ArrayList(Alarm0020).empty,
+        };
+    }
 };
 
 pub const Result = struct {

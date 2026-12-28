@@ -12,10 +12,8 @@ pub fn recognizeClosingIndicator(
         frontmatterTypes.Frontmatter.Syntax.indicator.closingIndicator.first)
     {
         if (cursorOps.currentCodePoint(cursor)) |firstIndicator| {
-            var recognizedClosingIndicator: closingIndicator.Record = closingIndicator.Record{
-                .closingIndicatorFirstPosition = cursor.position,
-                .closingIndicatorFirst = firstIndicator,
-            };
+            var recognizedClosingIndicator: closingIndicator.Record =
+                closingIndicator.Record.init(cursor.position, firstIndicator);
             var scanCursor: parserTypes.Cursor = cursorOps.advanceCodePoint(cursor);
 
             while (cursorOps.currentCodePoint(scanCursor) != null and
@@ -33,23 +31,28 @@ pub fn recognizeClosingIndicator(
                         scanCursor = cursorOps.advanceCodePoint(scanCursor);
                     }
                 } else if (frontmatterTypes.Frontmatter.Rules.prohibitsContentOnSameLineAsIndicators) {
-                    if (cursorOps.currentCodePoint(scanCursor)) |closingIndicatorContent| {
-                        try recognizedClosingIndicator.closingIndicatorContent.append(
+                    if (cursorOps.currentCodePoint(scanCursor)) |unexpectedContent| {
+                        try recognizedClosingIndicator.unexpectedContentPosition.append(
                             allocator,
-                            closingIndicator.Record.ClosingIndicatorContent{
-                                .closingIndicatorContentPosition = scanCursor.position,
-                                .closingIndicatorContent = closingIndicatorContent,
+                            closingIndicator.Record.UnexpectedContentPosition{
+                                .unexpectedContentPosition = scanCursor.position,
+                            },
+                        );
+                        try recognizedClosingIndicator.unexpectedContent.append(
+                            allocator,
+                            closingIndicator.Record.UnexpectedContent{
+                                .unexpectedContent = unexpectedContent,
                             },
                         );
 
-                        if (closingIndicatorContent == parserTypes.Whitespace.space) {
+                        if (unexpectedContent == parserTypes.Whitespace.space) {
                             try recognizedClosingIndicator.alarms0018.append(
                                 allocator,
                                 closingIndicator.Record.Alarm0018{
                                     .alarmPosition = scanCursor.position,
                                 },
                             );
-                        } else if (closingIndicatorContent == parserTypes.Whitespace.tab) {
+                        } else if (unexpectedContent == parserTypes.Whitespace.tab) {
                             try recognizedClosingIndicator.alarms0019.append(
                                 allocator,
                                 closingIndicator.Record.Alarm0019{
@@ -85,23 +88,28 @@ pub fn recognizeClosingIndicator(
                         scanCursor = cursorOps.advanceCodePoint(scanCursor);
                     }
                 } else if (frontmatterTypes.Frontmatter.Rules.prohibitsContentOnSameLineAsIndicators) {
-                    if (cursorOps.currentCodePoint(scanCursor)) |closingIndicatorContent| {
-                        try recognizedClosingIndicator.closingIndicatorContent.append(
+                    if (cursorOps.currentCodePoint(scanCursor)) |unexpectedContent| {
+                        try recognizedClosingIndicator.unexpectedContentPosition.append(
                             allocator,
-                            closingIndicator.Record.ClosingIndicatorContent{
-                                .closingIndicatorContentPosition = scanCursor.position,
-                                .closingIndicatorContent = closingIndicatorContent,
+                            closingIndicator.Record.UnexpectedContentPosition{
+                                .unexpectedContentPosition = scanCursor.position,
+                            },
+                        );
+                        try recognizedClosingIndicator.unexpectedContent.append(
+                            allocator,
+                            closingIndicator.Record.UnexpectedContent{
+                                .unexpectedContent = unexpectedContent,
                             },
                         );
 
-                        if (closingIndicatorContent == parserTypes.Whitespace.space) {
+                        if (unexpectedContent == parserTypes.Whitespace.space) {
                             try recognizedClosingIndicator.alarms0018.append(
                                 allocator,
                                 closingIndicator.Record.Alarm0018{
                                     .alarmPosition = scanCursor.position,
                                 },
                             );
-                        } else if (closingIndicatorContent == parserTypes.Whitespace.tab) {
+                        } else if (unexpectedContent == parserTypes.Whitespace.tab) {
                             try recognizedClosingIndicator.alarms0019.append(
                                 allocator,
                                 closingIndicator.Record.Alarm0019{
@@ -127,23 +135,28 @@ pub fn recognizeClosingIndicator(
                 cursorOps.currentCodePoint(scanCursor) != parserTypes.LineEnding.lineFeed and
                 cursorOps.currentCodePoint(scanCursor) != parserTypes.LineEnding.carriageReturn)
             {
-                if (cursorOps.currentCodePoint(scanCursor)) |closingIndicatorContent| {
-                    try recognizedClosingIndicator.closingIndicatorContent.append(
+                if (cursorOps.currentCodePoint(scanCursor)) |unexpectedContent| {
+                    try recognizedClosingIndicator.unexpectedContentPosition.append(
                         allocator,
-                        closingIndicator.Record.ClosingIndicatorContent{
-                            .closingIndicatorContentPosition = scanCursor.position,
-                            .closingIndicatorContent = closingIndicatorContent,
+                        closingIndicator.Record.UnexpectedContentPosition{
+                            .unexpectedContentPosition = scanCursor.position,
+                        },
+                    );
+                    try recognizedClosingIndicator.unexpectedContent.append(
+                        allocator,
+                        closingIndicator.Record.UnexpectedContent{
+                            .unexpectedContent = unexpectedContent,
                         },
                     );
 
-                    if (closingIndicatorContent == parserTypes.Whitespace.space) {
+                    if (unexpectedContent == parserTypes.Whitespace.space) {
                         try recognizedClosingIndicator.alarms0018.append(
                             allocator,
                             closingIndicator.Record.Alarm0018{
                                 .alarmPosition = scanCursor.position,
                             },
                         );
-                    } else if (closingIndicatorContent == parserTypes.Whitespace.tab) {
+                    } else if (unexpectedContent == parserTypes.Whitespace.tab) {
                         try recognizedClosingIndicator.alarms0019.append(
                             allocator,
                             closingIndicator.Record.Alarm0019{
