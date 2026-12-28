@@ -61,6 +61,40 @@ pub fn collectAlarms(
         }
     }
 
+    for (recognizedFrontmatter.postContent.items) |postContentEntry| {
+        for (postContentEntry.alarms0020.items) |alarm0020| {
+            try collectedAlarms.append(
+                allocator,
+                alarmRecord.Record{
+                    .id = frontmatterTypes.Frontmatter.Alarms.Alarm0020.id,
+                    .location = parserTypes.ContentLocation{
+                        .beginning = alarm0020.alarmPosition,
+                        .end = alarm0020.alarmPosition,
+                    },
+                    .condition = frontmatterTypes.Frontmatter.Alarms.Alarm0020.condition,
+                    .cause = frontmatterTypes.Frontmatter.Alarms.Alarm0020.cause,
+                },
+            );
+        }
+    }
+
+    for (recognizedFrontmatter.postLineEndings.items) |postLineEndingEntry| {
+        for (postLineEndingEntry.alarms0020.items) |alarm0020| {
+            try collectedAlarms.append(
+                allocator,
+                alarmRecord.Record{
+                    .id = frontmatterTypes.Frontmatter.Alarms.Alarm0020.id,
+                    .location = parserTypes.ContentLocation{
+                        .beginning = alarm0020.alarmPosition,
+                        .end = alarm0020.alarmPosition,
+                    },
+                    .condition = frontmatterTypes.Frontmatter.Alarms.Alarm0020.condition,
+                    .cause = frontmatterTypes.Frontmatter.Alarms.Alarm0020.cause,
+                },
+            );
+        }
+    }
+
     for (recognizedFrontmatter.alarms0013.items) |alarm0013| {
         try collectedAlarms.append(
             allocator,

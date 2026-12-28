@@ -5,6 +5,8 @@ const leadingWhitespace = @import("../records/leading-whitespace.zig");
 const lineEnding = @import("../records/line-ending.zig");
 const precedingLineEnding = @import("../records/preceding-line-ending.zig");
 const precedingContent = @import("../records/preceding-content.zig");
+const postLineEnding = @import("../records/post-line-ending.zig");
+const postContent = @import("../records/post-content.zig");
 const alarmRecord = @import("../records/alarm.zig");
 
 pub const Record = struct {
@@ -67,6 +69,8 @@ pub const Record = struct {
     lineEndings: std.ArrayList(lineEnding.Record),
     precedingLineEndings: std.ArrayList(precedingLineEnding.Record),
     precedingContent: std.ArrayList(precedingContent.Record),
+    postLineEndings: std.ArrayList(postLineEnding.Record),
+    postContent: std.ArrayList(postContent.Record),
     slots: std.ArrayList(parserTypes.ZkcfgRecord),
     alarms0013: std.ArrayList(Alarm0013),
     alarms0016: std.ArrayList(Alarm0016),
@@ -83,6 +87,8 @@ pub const Record = struct {
             .lineEndings = std.ArrayList(lineEnding.Record).empty,
             .precedingLineEndings = std.ArrayList(precedingLineEnding.Record).empty,
             .precedingContent = std.ArrayList(precedingContent.Record).empty,
+            .postLineEndings = std.ArrayList(postLineEnding.Record).empty,
+            .postContent = std.ArrayList(postContent.Record).empty,
             .slots = std.ArrayList(parserTypes.ZkcfgRecord).empty,
             .alarms0013 = std.ArrayList(Alarm0013).empty,
             .alarms0016 = std.ArrayList(Alarm0016).empty,
