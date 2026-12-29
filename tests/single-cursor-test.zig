@@ -58,3 +58,28 @@ test "cursor: document scan starts at (0,0) and ends at exact EOF position" {
     try h.expectPosition(0, 0, recordWithNewline.bufferStart);
     try h.expectPosition(3, 0, recordWithNewline.bufferEnd);
 }
+
+test "cursor: out-of-bounds offset returns null and advancing at or past EOF is idempotent" {
+    const buffer = [_]zkcfg.parserTypes.CodePoint{ 'x', 'y' };
+
+    var cursor = h.makeCursor(&buffer, 0, 0, 0);
+    cursor = zkcfg.cursorOps.advanceCodePoint(cursor);
+    try h.expectCursor(cursor, 1, 0, 1, 'y');
+
+    cursor = zkcfg.cursorOps.advanceCodePoint(cursor);
+    try h.expectCursor(cursor, 2, 0, 2, null);
+
+    // Advancing again at EOF must leave cursor unchanged.
+    cursor = zkcfg.cursorOps.advanceCodePoint(cursor);
+    try h.expectCursor(cursor, 2, 0, 2, null);
+
+    // Out-of-bounds offset also yields null and stays unchanged on advance.
+    const pastEof = h.makeCursor(&buffer, 2, 5, 99);
+    try h.expectCursor(pastEof, 99, 2, 5, null);
+    const advancedPast = zkcfg.cursorOps.advanceCodePoint(pastEof);
+    try h.expectCursor(advancedPast, 99, 2, 5, null);
+
+    // Advancing line from non-zero position preserves offset and resets column.
+    const nextLine = zkcfg.cursorOps.advanceCursorLine(h.makeCursor(&buffer, 4, 7, 1));
+    try h.expectCursor(nextLine, 1, 5, 0, 'y');
+}
