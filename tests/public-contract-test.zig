@@ -122,7 +122,7 @@ test "public contract: parseSource returns FileNotFound for missing file" {
     );
 }
 
-test "public contract: full disk pipeline parseSource -> reconcileZkcfgRecord" {
+test "public contract: full disk pipeline parseSource -> reconcileZkcfgRecord -> serializeZkcfgRecord" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
     const allocator = arena.allocator();
@@ -163,6 +163,19 @@ test "public contract: full disk pipeline parseSource -> reconcileZkcfgRecord" {
     try std.testing.expectEqual(@as(usize, 1), h.countAlarm(reconciledRecord.alarms, 1));
     try std.testing.expectEqual(@as(usize, 2), h.countAlarm(reconciledRecord.alarms, 11));
     try std.testing.expectEqual(@as(usize, 4), h.countAlarm(reconciledRecord.alarms, 20));
+
+    const serialized = try zkcfg.serialize.serializeZkcfgRecord(allocator, reconciledRecord);
+    try std.testing.expectEqualSlices(
+        zkcfg.parserTypes.CodePoint,
+        expectedCodePoints,
+        serialized.documentBuffer,
+    );
+    try std.testing.expectEqualSlices(
+        zkcfg.parserTypes.CodePoint,
+        serialized.codePoints.items,
+        serialized.documentBuffer,
+    );
+    try std.testing.expect(serialized.byteOrderMark == null);
 }
 
 test "public contract: all exported namespaces and standalone entry functions are callable" {

@@ -1,6 +1,7 @@
 //! Tests for serializing reconciled zkcfg records back into codepoint buffers.
 const std = @import("std");
 const zkcfg = @import("zkcfg");
+const h = @import("test-helpers.zig");
 const rh = @import("reconcile-helpers.zig");
 
 fn expectRoundTrip(
@@ -210,4 +211,245 @@ test "serialize: complex mixed interrupted inputs round-trip losslessly" {
     for (cases) |raw| {
         _ = try expectRoundTrip(arena.allocator(), raw);
     }
+}
+
+test "serialize: BOM-only documents yield empty codepoints and preserve BOM" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+
+    const boms = [_][]const u8{
+        zkcfg.decodeTypes.ByteOrderMark.utf32LittleEndian,
+        zkcfg.decodeTypes.ByteOrderMark.utf32BigEndian,
+        zkcfg.decodeTypes.ByteOrderMark.utf16LittleEndian,
+        zkcfg.decodeTypes.ByteOrderMark.utf16BigEndian,
+        zkcfg.decodeTypes.ByteOrderMark.utf8,
+    };
+
+    for (boms) |bom| {
+        const serialized = try expectRoundTrip(arena.allocator(), bom);
+        try std.testing.expectEqual(@as(usize, 0), serialized.documentBuffer.len);
+        try std.testing.expectEqual(@as(usize, 0), serialized.codePoints.items.len);
+        try std.testing.expectEqualSlices(u8, bom, serialized.byteOrderMark.?);
+    }
+}
+
+test "serialize: Unicode and trailing whitespace round-trip across all sections" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+
+    const raw =
+        "\xC3\xA9\xF0\x9F\x98\x80\n" ++
+        "===\xC3\xA9\n" ++
+        "\xE2\x82\xACkey: val\xF0\x9F\x98\x80 \t\n" ++
+        "a=b: c=d: e  \n" ++
+        "===\xF0\x9F\x98\x80\n" ++
+        "post\xE2\x82\xAC\n";
+    _ = try expectRoundTrip(arena.allocator(), raw);
+}
+
+test "serialize: large document reallocates codepoint buffer losslessly" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+
+    var raw: std.ArrayList(u8) = .empty;
+    try raw.appendSlice(allocator, "===\n");
+    var index: usize = 0;
+    while (index < 200) : (index += 1) {
+        var lineBuf: [32]u8 = undefined;
+        const line = try std.fmt.bufPrint(&lineBuf, "key{d}: value-{d}\n", .{ index, index });
+        try raw.appendSlice(allocator, line);
+    }
+    try raw.appendSlice(allocator, "===\n");
+
+    const serialized = try expectRoundTrip(allocator, raw.items);
+    try std.testing.expectEqual(raw.items.len, serialized.documentBuffer.len);
+}
+
+test "serialize unit: SerializedZkcfgRecord.init sets empty buffer and BOM" {
+    const emptyNull = zkcfg.serializeTypes.SerializedZkcfgRecord.init(null);
+    try std.testing.expectEqual(@as(usize, 0), emptyNull.documentBuffer.len);
+    try std.testing.expectEqual(@as(usize, 0), emptyNull.codePoints.items.len);
+    try std.testing.expect(emptyNull.byteOrderMark == null);
+
+    const emptyUtf8 = zkcfg.serializeTypes.SerializedZkcfgRecord.init(
+        zkcfg.decodeTypes.ByteOrderMark.utf8,
+    );
+    try std.testing.expectEqual(@as(usize, 0), emptyUtf8.documentBuffer.len);
+    try std.testing.expectEqual(@as(usize, 0), emptyUtf8.codePoints.items.len);
+    try std.testing.expectEqualSlices(
+        u8,
+        zkcfg.decodeTypes.ByteOrderMark.utf8,
+        emptyUtf8.byteOrderMark.?,
+    );
+}
+
+test "serialize unit: synthetic empty slot, null fields, and combined fields" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+
+    const pos = zkcfg.parserTypes.Position{ .lineNumber = 0, .columnNumber = 0 };
+    const fm = zkcfg.frontmatter.Record.init(pos);
+    var rec = zkcfg.reconciled.ZkcfgRecord.init(rh.emptyParseResult(fm));
+
+    // Empty slot and populated slots whose optional inner fields are all null.
+    try rec.slots.append(allocator, .{ .position = pos });
+    try rec.slots.append(allocator, .{
+        .position = pos,
+        .leadingWhitespace = .{ .alarms0001 = .empty },
+    });
+    try rec.slots.append(allocator, .{
+        .position = pos,
+        .precedingContent = .{ .alarms0011 = .empty },
+    });
+    try rec.slots.append(allocator, .{
+        .position = pos,
+        .precedingLineEnding = .{ .alarms0012 = .empty },
+    });
+    try rec.slots.append(allocator, .{ .position = pos, .lineEnding = .{} });
+    try rec.slots.append(allocator, .{
+        .position = pos,
+        .postContent = .{ .alarms0020 = .empty },
+    });
+    try rec.slots.append(allocator, .{
+        .position = pos,
+        .postLineEnding = .{ .alarms0020 = .empty },
+    });
+
+    // Leading whitespace with both space and tab set emits space then tab.
+    try rec.slots.append(allocator, .{
+        .position = pos,
+        .leadingWhitespace = .{
+            .spacePosition = pos,
+            .space = ' ',
+            .tabPosition = pos,
+            .tab = '\t',
+            .alarms0001 = .empty,
+        },
+    });
+
+    // Key-value pairs with colon-only, space-only, and completely empty fields.
+    var colonOnly = zkcfg.keyValuePairRecord.Record.init(pos);
+    colonOnly.colon = ':';
+    try rec.slots.append(allocator, .{ .position = pos, .keyValuePair = colonOnly });
+
+    var spaceOnly = zkcfg.keyValuePairRecord.Record.init(pos);
+    spaceOnly.space = ' ';
+    try rec.slots.append(allocator, .{ .position = pos, .keyValuePair = spaceOnly });
+
+    try rec.slots.append(allocator, .{
+        .position = pos,
+        .keyValuePair = zkcfg.keyValuePairRecord.Record.init(pos),
+    });
+
+    const serialized = try zkcfg.serialize.serializeZkcfgRecord(allocator, rec);
+    try h.expectCodePoints(" \t: ", serialized.documentBuffer);
+}
+
+test "serialize unit: synthetic partial indicators with null first position" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+
+    const pos = zkcfg.parserTypes.Position{ .lineNumber = 0, .columnNumber = 0 };
+    const fm = zkcfg.frontmatter.Record.init(pos);
+    var rec = zkcfg.reconciled.ZkcfgRecord.init(rh.emptyParseResult(fm));
+    const chain = zkcfg.parserTypes.SlotChain.column0Slots.column0Chain(0);
+
+    var openSecond = zkcfg.reconciled.OpeningIndicator.init(chain);
+    openSecond.openingIndicatorSecond = '=';
+    try openSecond.unexpectedContentAfterFirst.append(allocator, .{ .unexpectedContent = 'a' });
+    try openSecond.unexpectedContentAfterSecond.append(allocator, .{ .unexpectedContent = 'b' });
+
+    var openThird = zkcfg.reconciled.OpeningIndicator.init(chain);
+    openThird.openingIndicatorThird = '=';
+    try openThird.unexpectedContentAfterSecond.append(allocator, .{ .unexpectedContent = 'c' });
+    try openThird.unexpectedContentAfterThird.append(allocator, .{ .unexpectedContent = 'd' });
+
+    var openOnlyUnexpected = zkcfg.reconciled.OpeningIndicator.init(chain);
+    try openOnlyUnexpected.unexpectedContentAfterFirst.append(
+        allocator,
+        .{ .unexpectedContent = 'u' },
+    );
+
+    var closeSecond = zkcfg.reconciled.ClosingIndicator.init(chain);
+    closeSecond.closingIndicatorSecond = '=';
+    try closeSecond.unexpectedContentAfterFirst.append(allocator, .{ .unexpectedContent = 'e' });
+    try closeSecond.unexpectedContentAfterSecond.append(allocator, .{ .unexpectedContent = 'f' });
+
+    var closeThird = zkcfg.reconciled.ClosingIndicator.init(chain);
+    closeThird.closingIndicatorThird = '=';
+    try closeThird.unexpectedContentAfterSecond.append(allocator, .{ .unexpectedContent = 'g' });
+    try closeThird.unexpectedContentAfterThird.append(allocator, .{ .unexpectedContent = 'h' });
+
+    var closeOnlyUnexpected = zkcfg.reconciled.ClosingIndicator.init(chain);
+    try closeOnlyUnexpected.unexpectedContentAfterFirst.append(
+        allocator,
+        .{ .unexpectedContent = 'w' },
+    );
+
+    try rec.slots.append(allocator, .{ .position = pos, .openingIndicator = openSecond });
+    try rec.slots.append(allocator, .{ .position = pos, .openingIndicator = openThird });
+    try rec.slots.append(allocator, .{ .position = pos, .openingIndicator = openOnlyUnexpected });
+    try rec.slots.append(allocator, .{ .position = pos, .closingIndicator = closeSecond });
+    try rec.slots.append(allocator, .{ .position = pos, .closingIndicator = closeThird });
+    try rec.slots.append(allocator, .{ .position = pos, .closingIndicator = closeOnlyUnexpected });
+
+    const serialized = try zkcfg.serialize.serializeZkcfgRecord(allocator, rec);
+    try h.expectCodePoints("a=bc=due=fg=hw", serialized.documentBuffer);
+}
+
+test "serialize unit: edited reconciled record serializes updated value and BOM" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+
+    var run = try rh.decodeParseAndReconcile(allocator, "\xEF\xBB\xBF===\ntitle: old\n===\n");
+    var pair = run.reconciled.slots.items[2].keyValuePair.?;
+    pair.value = .empty;
+    for (try h.toCodePoints(allocator, "new-value")) |cp| {
+        try pair.value.append(allocator, cp);
+    }
+    run.reconciled.slots.items[2].keyValuePair = pair;
+
+    const serialized = try zkcfg.serialize.serializeZkcfgRecord(allocator, run.reconciled);
+    try h.expectCodePoints("===\ntitle: new-value\n===\n", serialized.documentBuffer);
+    try std.testing.expectEqualSlices(
+        u8,
+        zkcfg.decodeTypes.ByteOrderMark.utf8,
+        serialized.byteOrderMark.?,
+    );
+}
+
+test "serialize unit: multi-field slot follows branch priority and emits first match" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+
+    const pos = zkcfg.parserTypes.Position{ .lineNumber = 0, .columnNumber = 0 };
+    const fm = zkcfg.frontmatter.Record.init(pos);
+    var rec = zkcfg.reconciled.ZkcfgRecord.init(rh.emptyParseResult(fm));
+
+    try rec.slots.append(allocator, .{
+        .position = pos,
+        .leadingWhitespace = zkcfg.leadingWhitespaceRecord.Record.initSpace(pos, ' '),
+        .lineEnding = .{ .lineFeedPosition = pos, .lineFeed = '\n' },
+    });
+
+    const serialized = try zkcfg.serialize.serializeZkcfgRecord(allocator, rec);
+    try h.expectCodePoints(" ", serialized.documentBuffer);
+}
+
+test "serialize unit: propagates OutOfMemory on codepoint buffer growth" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+
+    const run = try rh.decodeParseAndReconcile(arena.allocator(), "===\nk: v\n===\n");
+    var failing = std.testing.FailingAllocator.init(arena.allocator(), .{ .fail_index = 0 });
+
+    try std.testing.expectError(
+        error.OutOfMemory,
+        zkcfg.serialize.serializeZkcfgRecord(failing.allocator(), run.reconciled),
+    );
 }

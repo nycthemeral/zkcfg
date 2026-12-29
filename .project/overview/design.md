@@ -60,7 +60,7 @@ Code is organized by responsibility:
 - `src/decode/` — Three-stage byte-to-code-point decoder.
 - `src/parser/` — Cursor primitives, independent construct recognizers,
   document scanner, and alarm collector.
-- `src/serialize/` (planned) — Record-to-code-point serializer.
+- `src/serialize/` — Record-to-code-point serializer.
 - `src/encode/` (planned) — Three-stage code-point-to-byte encoder mirroring
   `src/decode/`.
 
