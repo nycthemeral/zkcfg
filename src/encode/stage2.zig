@@ -1,17 +1,18 @@
+const std = @import("std");
 const decodeTypes = @import("../types/decode-types.zig");
 const encodeTypes = @import("../types/encode-types.zig");
 
 pub fn orderSource(
+    allocator: std.mem.Allocator,
     encodedSource: encodeTypes.EncodedSource,
-    writeBuffer: decodeTypes.VarBytes,
 ) !encodeTypes.OrderedSource {
     if (encodedSource.byteOrder) |byteOrder| {
         if (encodedSource.utf32.front() != null) {
-            return try orderUtf32(encodedSource, byteOrder, writeBuffer);
+            return try orderUtf32(allocator, encodedSource, byteOrder);
         }
 
         if (encodedSource.utf16.front() != null) {
-            return try orderUtf16(encodedSource, byteOrder, writeBuffer);
+            return try orderUtf16(allocator, encodedSource, byteOrder);
         }
 
         if (encodedSource.trailingBytes) |trailingBytes| {
@@ -32,74 +33,58 @@ pub fn orderSource(
     };
 }
 
-fn appendTrailingBytes(
-    trailingBytes: ?decodeTypes.ByteDeque,
-    unusedBuffer: decodeTypes.VarBytes,
-) !decodeTypes.VarBytes {
-    var writer: encodeTypes.ByteWriter =
-        encodeTypes.ByteWriter.fixed(unusedBuffer);
-
-    if (trailingBytes) |trailingDeque| {
-        var trailingIterator: decodeTypes.ByteDeque.Iterator =
-            trailingDeque.iterator();
-        while (trailingIterator.next()) |trailing| {
-            try writer.writeByte(trailing);
-        }
-    }
-
-    return writer.buffered();
-}
-
 fn orderUtf16(
+    allocator: std.mem.Allocator,
     encodedSource: encodeTypes.EncodedSource,
     byteOrder: decodeTypes.ByteOrder,
-    writeBuffer: decodeTypes.VarBytes,
 ) !encodeTypes.OrderedSource {
     var writer: encodeTypes.ByteWriter =
-        encodeTypes.ByteWriter.fixed(writeBuffer);
+        encodeTypes.ByteWriter.init(allocator);
     var utf16Iterator: decodeTypes.WordDeque.Iterator =
         encodedSource.utf16.iterator();
 
-    while (utf16Iterator.next()) |utf16| {
-        try writer.writeInt(decodeTypes.Word, utf16, byteOrder);
+    while (utf16Iterator.next()) |encodedUtf16| {
+        try writer.writer.writeInt(decodeTypes.Word, encodedUtf16, byteOrder);
     }
 
-    writer.advance(
-        (try appendTrailingBytes(
-            encodedSource.trailingBytes,
-            writer.unusedCapacitySlice(),
-        )).len,
-    );
+    if (encodedSource.trailingBytes) |trailingBytes| {
+        var trailingIterator: decodeTypes.ByteDeque.Iterator =
+            trailingBytes.iterator();
+        while (trailingIterator.next()) |trailingContent| {
+            try writer.writer.writeByte(trailingContent);
+        }
+    }
 
     return encodeTypes.OrderedSource{
-        .bytes = decodeTypes.ByteDequeView.fromVarBytes(writer.buffered()),
+        .bytes = decodeTypes.ByteDequeView.fromVarBytes(writer.written()),
         .byteOrderMark = encodedSource.byteOrderMark,
     };
 }
 
 fn orderUtf32(
+    allocator: std.mem.Allocator,
     encodedSource: encodeTypes.EncodedSource,
     byteOrder: decodeTypes.ByteOrder,
-    writeBuffer: decodeTypes.VarBytes,
 ) !encodeTypes.OrderedSource {
     var writer: encodeTypes.ByteWriter =
-        encodeTypes.ByteWriter.fixed(writeBuffer);
+        encodeTypes.ByteWriter.init(allocator);
     var utf32Iterator: decodeTypes.PackedDwordDeque.Iterator =
         encodedSource.utf32.iterator();
 
-    while (utf32Iterator.next()) |utf32| {
-        try writer.writeStruct(utf32, byteOrder);
+    while (utf32Iterator.next()) |encodedUtf32| {
+        try writer.writer.writeStruct(encodedUtf32, byteOrder);
     }
 
-    writer.advance(
-        (try appendTrailingBytes(
-            encodedSource.trailingBytes,
-            writer.unusedCapacitySlice(),
-        )).len,
-    );
+    if (encodedSource.trailingBytes) |trailingBytes| {
+        var trailingIterator: decodeTypes.ByteDeque.Iterator =
+            trailingBytes.iterator();
+        while (trailingIterator.next()) |trailingContent| {
+            try writer.writer.writeByte(trailingContent);
+        }
+    }
 
     return encodeTypes.OrderedSource{
-        .bytes = decodeTypes.ByteDequeView.fromVarBytes(writer.buffered()),
+        .bytes = decodeTypes.ByteDequeView.fromVarBytes(writer.written()),
         .byteOrderMark = encodedSource.byteOrderMark,
     };
 }

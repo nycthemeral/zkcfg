@@ -9,16 +9,16 @@ pub fn rebuildSource(
     var rebuiltSource: encodeTypes.RebuiltSource =
         encodeTypes.RebuiltSource.init(orderedSource.byteOrderMark);
 
-    if (orderedSource.byteOrderMark) |byteOrderMark| {
-        for (byteOrderMark) |byteOrderMarkByte| {
-            try rebuiltSource.bytes.append(allocator, byteOrderMarkByte);
+    if (orderedSource.byteOrderMark) |orderedByteOrderMark| {
+        for (orderedByteOrderMark) |byteOrderMark| {
+            try rebuiltSource.bytes.append(allocator, byteOrderMark);
         }
     }
 
     var orderedIterator: decodeTypes.ByteDeque.Iterator =
         orderedSource.bytes.iterator();
-    while (orderedIterator.next()) |ordered| {
-        try rebuiltSource.bytes.append(allocator, ordered);
+    while (orderedIterator.next()) |orderedContent| {
+        try rebuiltSource.bytes.append(allocator, orderedContent);
     }
 
     rebuiltSource.sourceBytes = rebuiltSource.bytes.items;

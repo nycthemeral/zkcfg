@@ -10,8 +10,7 @@ fn expectByteRoundTrip(
 ) !zkcfg.encodeTypes.RebuiltSource {
     const run = try rh.decodeParseAndReconcile(allocator, raw);
     const serialized = try zkcfg.serialize.serializeZkcfgRecord(allocator, run.reconciled);
-    var writeBuffer: [4096]u8 = undefined;
-    const rebuilt = try zkcfg.encode.encodeSource(allocator, serialized, &writeBuffer);
+    const rebuilt = try zkcfg.encode.encodeSource(allocator, serialized);
 
     try std.testing.expectEqualSlices(u8, raw, rebuilt.sourceBytes);
     try std.testing.expectEqualSlices(u8, rebuilt.bytes.items, rebuilt.sourceBytes);
@@ -219,8 +218,7 @@ test "encode: edited record transcodes across UTF-8, UTF-16, and UTF-32" {
     for (targetBoms) |targetBom| {
         run.reconciled.byteOrderMark = targetBom;
         const serialized = try zkcfg.serialize.serializeZkcfgRecord(allocator, run.reconciled);
-        var writeBuffer: [4096]u8 = undefined;
-        const rebuilt = try zkcfg.encode.encodeSource(allocator, serialized, &writeBuffer);
+        const rebuilt = try zkcfg.encode.encodeSource(allocator, serialized);
         const owned = try allocator.dupe(u8, rebuilt.sourceBytes);
         const decoded = try zkcfg.decode.decodeSource(allocator, owned);
 
@@ -248,8 +246,7 @@ test "encode: cross-encoding fault origins, inserted U+FFFD, invalid scalars, an
     const run = try rh.decodeParseAndReconcile(allocator, utf16Faulty);
     var serialized = try zkcfg.serialize.serializeZkcfgRecord(allocator, run.reconciled);
     serialized.byteOrderMark = null;
-    var writeBuffer: [4096]u8 = undefined;
-    const transcoded = try zkcfg.encode.encodeSource(allocator, serialized, &writeBuffer);
+    const transcoded = try zkcfg.encode.encodeSource(allocator, serialized);
     try std.testing.expectEqualSlices(u8, "a\xEF\xBF\xBDb\xEF\xBF\xBD", transcoded.sourceBytes);
 
     // Synthetic record with caller-inserted U+FFFD (empty origins) and an invalid surrogate u21.
@@ -259,7 +256,7 @@ test "encode: cross-encoding fault origins, inserted U+FFFD, invalid scalars, an
     try synthetic.codePoints.append(allocator, 0xFFFD);
     try synthetic.codePoints.append(allocator, 0xD800);
     synthetic.documentBuffer = synthetic.codePoints.items;
-    const rebuiltUtf32 = try zkcfg.encode.encodeSource(allocator, synthetic, &writeBuffer);
+    const rebuiltUtf32 = try zkcfg.encode.encodeSource(allocator, synthetic);
     const expectedUtf32 = try buildUtf32(
         allocator,
         .big,
@@ -273,7 +270,7 @@ test "encode: cross-encoding fault origins, inserted U+FFFD, invalid scalars, an
     try unknownBom.codePoints.append(allocator, 'o');
     try unknownBom.codePoints.append(allocator, 'k');
     unknownBom.documentBuffer = unknownBom.codePoints.items;
-    const rebuiltUnknown = try zkcfg.encode.encodeSource(allocator, unknownBom, &writeBuffer);
+    const rebuiltUnknown = try zkcfg.encode.encodeSource(allocator, unknownBom);
     try std.testing.expect(rebuiltUnknown.byteOrderMark == null);
     try std.testing.expectEqualSlices(u8, "ok", rebuiltUnknown.sourceBytes);
 
@@ -283,7 +280,7 @@ test "encode: cross-encoding fault origins, inserted U+FFFD, invalid scalars, an
     );
     try syntheticUtf16.codePoints.append(allocator, 0xFFFD);
     syntheticUtf16.documentBuffer = syntheticUtf16.codePoints.items;
-    const rebuiltUtf16 = try zkcfg.encode.encodeSource(allocator, syntheticUtf16, &writeBuffer);
+    const rebuiltUtf16 = try zkcfg.encode.encodeSource(allocator, syntheticUtf16);
     const expectedUtf16 = try buildUtf16(allocator, .little, &[_]u16{0xFFFD}, &[_]u8{});
     try std.testing.expectEqualSlices(u8, expectedUtf16, rebuiltUtf16.sourceBytes);
 }

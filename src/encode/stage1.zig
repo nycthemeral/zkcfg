@@ -79,33 +79,28 @@ pub fn encodeSource(
     };
 }
 
-fn utf8FaultByte(
-    faultOrigin: ?decodeTypes.FaultReplacementOrigin,
-) ?decodeTypes.Byte {
-    if (faultOrigin) |origin| {
-        return origin.utf8;
-    }
-    return null;
-}
-
 fn encodeUtf8(
     allocator: std.mem.Allocator,
     serializedZkcfgRecord: serializeTypes.SerializedZkcfgRecord,
 ) !decodeTypes.ByteDeque {
-    var writer: encodeTypes.AllocatingByteWriter =
-        encodeTypes.AllocatingByteWriter.init(allocator);
+    var writer: encodeTypes.ByteWriter =
+        encodeTypes.ByteWriter.init(allocator);
     var faultOriginIterator: decodeTypes.FaultReplacementOriginDeque.Iterator =
         serializedZkcfgRecord.faultReplacementOrigins.iterator();
 
-    for (serializedZkcfgRecord.documentBuffer) |serializedCodePoint| {
-        if (serializedCodePoint == std.unicode.replacement_character) {
-            if (utf8FaultByte(faultOriginIterator.next())) |utf8Fault| {
-                try writer.writer.writeByte(utf8Fault);
+    for (serializedZkcfgRecord.documentBuffer) |serializedContent| {
+        if (serializedContent == std.unicode.replacement_character) {
+            if (faultOriginIterator.next()) |faultOrigin| {
+                if (faultOrigin.utf8) |utf8Fault| {
+                    try writer.writer.writeByte(utf8Fault);
+                } else {
+                    try writer.writer.printUnicodeCodepoint(serializedContent);
+                }
             } else {
-                try writer.writer.printUnicodeCodepoint(serializedCodePoint);
+                try writer.writer.printUnicodeCodepoint(serializedContent);
             }
         } else {
-            try writer.writer.printUnicodeCodepoint(serializedCodePoint);
+            try writer.writer.printUnicodeCodepoint(serializedContent);
         }
     }
 
@@ -123,11 +118,9 @@ fn encodeUtf16(
     encodedSource.byteOrder = byteOrder;
     var faultOriginIterator: decodeTypes.FaultReplacementOriginDeque.Iterator =
         serializedZkcfgRecord.faultReplacementOrigins.iterator();
-    var utf8Writer: encodeTypes.AllocatingByteWriter =
-        encodeTypes.AllocatingByteWriter.init(allocator);
 
-    for (serializedZkcfgRecord.documentBuffer) |serializedCodePoint| {
-        if (serializedCodePoint == std.unicode.replacement_character) {
+    for (serializedZkcfgRecord.documentBuffer) |serializedContent| {
+        if (serializedContent == std.unicode.replacement_character) {
             if (faultOriginIterator.next()) |faultOrigin| {
                 if (faultOrigin.utf16) |utf16Fault| {
                     try encodedSource.utf16.pushBack(allocator, utf16Fault);
@@ -145,8 +138,10 @@ fn encodeUtf16(
                     std.unicode.replacement_character,
                 );
             }
-        } else if (std.unicode.utf8ValidCodepoint(serializedCodePoint)) {
-            try utf8Writer.writer.printUnicodeCodepoint(serializedCodePoint);
+        } else if (std.unicode.utf8ValidCodepoint(serializedContent)) {
+            var utf8Writer: encodeTypes.ByteWriter =
+                encodeTypes.ByteWriter.init(allocator);
+            try utf8Writer.writer.printUnicodeCodepoint(serializedContent);
             for (try std.unicode.utf8ToUtf16LeAlloc(
                 allocator,
                 utf8Writer.written(),
@@ -156,7 +151,6 @@ fn encodeUtf16(
                     std.mem.littleToNative(decodeTypes.Word, utf16LittleEndian),
                 );
             }
-            utf8Writer.writer.undo(utf8Writer.written().len);
         } else {
             try encodedSource.utf16.pushBack(
                 allocator,
@@ -180,8 +174,8 @@ fn encodeUtf32(
     var faultOriginIterator: decodeTypes.FaultReplacementOriginDeque.Iterator =
         serializedZkcfgRecord.faultReplacementOrigins.iterator();
 
-    for (serializedZkcfgRecord.documentBuffer) |serializedCodePoint| {
-        if (serializedCodePoint == std.unicode.replacement_character) {
+    for (serializedZkcfgRecord.documentBuffer) |serializedContent| {
+        if (serializedContent == std.unicode.replacement_character) {
             if (faultOriginIterator.next()) |faultOrigin| {
                 if (faultOrigin.utf32) |utf32Fault| {
                     try encodedSource.utf32.pushBack(allocator, utf32Fault);
@@ -203,11 +197,11 @@ fn encodeUtf32(
                     },
                 );
             }
-        } else if (std.unicode.utf8ValidCodepoint(serializedCodePoint)) {
+        } else if (std.unicode.utf8ValidCodepoint(serializedContent)) {
             try encodedSource.utf32.pushBack(
                 allocator,
                 decodeTypes.PackedDword{
-                    .codePoint = serializedCodePoint,
+                    .codePoint = serializedContent,
                 },
             );
         } else {

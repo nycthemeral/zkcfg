@@ -181,8 +181,7 @@ test "public contract: full disk pipeline parseSource -> reconcileZkcfgRecord ->
     );
     try std.testing.expect(serialized.byteOrderMark == null);
 
-    var writeBuffer: [4096]u8 = undefined;
-    const rebuilt = try zkcfg.encode.encodeSource(allocator, serialized, &writeBuffer);
+    const rebuilt = try zkcfg.encode.encodeSource(allocator, serialized);
     try std.testing.expectEqualSlices(u8, source, rebuilt.sourceBytes);
     try std.testing.expectEqualSlices(u8, rebuilt.bytes.items, rebuilt.sourceBytes);
     try std.testing.expect(rebuilt.byteOrderMark == null);
@@ -230,8 +229,7 @@ test "public contract: all exported namespaces and standalone entry functions ar
         serialized.documentBuffer,
     );
 
-    var writeBuffer: [4096]u8 = undefined;
-    const rebuilt = try zkcfg.encode.encodeSource(allocator, serialized, &writeBuffer);
+    const rebuilt = try zkcfg.encode.encodeSource(allocator, serialized);
     try std.testing.expectEqualSlices(u8, "===\nk: v\n===\n", rebuilt.sourceBytes);
 
     // Standalone cursor and recognizer entry points.

@@ -61,7 +61,7 @@ Code is organized by responsibility:
 - `src/parser/` — Cursor primitives, independent construct recognizers,
   document scanner, and alarm collector.
 - `src/serialize/` — Record-to-code-point serializer.
-- `src/encode/` (planned) — Three-stage code-point-to-byte encoder mirroring
+- `src/encode/` — Three-stage code-point-to-byte encoder mirroring
   `src/decode/`.
 
 ## Major Features
