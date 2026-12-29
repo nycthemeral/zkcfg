@@ -3,6 +3,7 @@ const std = @import("std");
 pub const parserTypes = @import("types/parser-types.zig");
 pub const frontmatterTypes = @import("types/frontmatter-types.zig");
 pub const decodeTypes = @import("types/decode-types.zig");
+pub const serializeTypes = @import("types/serialize-types.zig");
 pub const frontmatter = @import("records/frontmatter.zig");
 pub const reconciled = @import("records/reconciled.zig");
 pub const leadingWhitespaceRecord = @import("records/leading-whitespace.zig");
@@ -19,6 +20,7 @@ pub const closingIndicator = @import("parser/closing-indicator.zig");
 pub const keyValuePair = @import("parser/key-value-pair.zig");
 pub const cursorOps = @import("parser/cursor-ops.zig");
 pub const reconcile = @import("utils/reconcile.zig");
+pub const serialize = @import("serialize/zkcfg-serialize.zig");
 
 pub fn parseSource(
     allocator: std.mem.Allocator,

@@ -174,6 +174,7 @@ test "public contract: all exported namespaces and standalone entry functions ar
     _ = zkcfg.parserTypes.Position;
     _ = zkcfg.frontmatterTypes.Frontmatter;
     _ = zkcfg.decodeTypes.DecodedSource;
+    _ = zkcfg.serializeTypes.SerializedZkcfgRecord;
     _ = zkcfg.frontmatter.Result;
     _ = zkcfg.reconciled.ZkcfgRecord;
     _ = zkcfg.leadingWhitespaceRecord.Record;
@@ -196,6 +197,13 @@ test "public contract: all exported namespaces and standalone entry functions ar
         .trailingBytes = decoded.trailingBytes,
     });
     try std.testing.expectEqual(@as(usize, 6), reconciledRecord.slots.items.len);
+
+    const serialized = try zkcfg.serialize.serializeZkcfgRecord(allocator, reconciledRecord);
+    try std.testing.expectEqualSlices(
+        zkcfg.parserTypes.CodePoint,
+        decoded.documentBuffer,
+        serialized.documentBuffer,
+    );
 
     // Standalone cursor and recognizer entry points.
     const sample = try h.toCodePoints(allocator, " ===\nk: v\n===\n");
