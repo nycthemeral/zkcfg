@@ -1,7 +1,7 @@
 # zkcfg
 
-`zkcfg` is a formalized configuration language, decoder and parser that uses
-deliberately simple key-value format syntax, and the `.zk` file extension.
+`zkcfg` is a formalized configuration language, decoder, parser, serializer, and
+encoder that uses a simple key-value syntax and the `.zk` file extension.
 
 **Requirements:**
 
@@ -27,8 +27,8 @@ Licensed under the [MIT License](LICENSE).
   collecting alarms throughout the document.
 - **Detailed source positions:** Recognized elements and alarms retain their
   source locations.
-- **Unicode-aware decoding:** Supports UTF-8, UTF-16, and UTF-32, including BOM
-  detection and encoding fault reporting.
+- **Unicode-aware round-trips:** Decodes and re-encodes UTF-8, UTF-16, and
+  UTF-32 losslessly, preserving BOMs, encoding faults, and trailing bytes.
 - **Zero third-party dependencies.**
 
 ## Syntax
@@ -183,31 +183,17 @@ diagnostics.
 
 ## API Overview
 
-The main public entry point is:
+The public root module exposes two symmetric file entry points:
 
-`parseSource`
-
-It accepts:
-
-- An allocator.
-- A `std.Io` instance.
-- A file path.
-
-It returns a result containing the parsed frontmatter and decoding information.
-
-The parsed frontmatter record includes:
-
-- Document start and end positions.
-- Leading-whitespace observations.
-- An ordered collection of recognized structural elements.
-- Opening and closing fence information.
-- Every recognized key-value pair.
-- Pair-specific validation information.
-- Individual alarm collections.
-- A unified collection of all alarms.
-
-The decoder and scanner are also exposed as individual components. However,
-there is currently no dedicated one-step in-memory parsing entry point.
+- `parseSource(allocator, io, filePath)` returning
+  `!zkcfg.reconciled.ZkcfgRecord` — reads, decodes, parses, and reconciles a
+  `.zk` file into a document-ordered `ZkcfgRecord` containing `slots`, unified
+  `alarms`, BOM identity, encoding faults, trailing bytes, and fault
+  replacement origins.
+- `writeSource(allocator, io, filePath, record)` returning
+  `!zkcfg.encodeTypes.RebuiltSource` — serializes and encodes a `ZkcfgRecord`
+  back into its original (or updated) encoding and writes the resulting bytes
+  to `filePath`.
 
 ## Installation
 
@@ -232,34 +218,29 @@ It does not provide a standalone executable.
 
 ## Usage
 
-A minimal example of parsing a configuration file:
+A minimal example of reading and writing a configuration file:
 
 ```zig
 const std = @import("std");
 const zkcfg = @import("zkcfg");
 
-pub fn parseConfigFile(
+pub fn roundTripConfigFile(
     allocator: std.mem.Allocator,
     io: std.Io,
     filePath: zkcfg.decodeTypes.FilePath,
-) !zkcfg.frontmatter.Result {
-    return try zkcfg.parseSource(
-        allocator,
-        io,
-        filePath,
-    );
+) !zkcfg.encodeTypes.RebuiltSource {
+    const record = try zkcfg.parseSource(allocator, io, filePath);
+    return try zkcfg.writeSource(allocator, io, filePath, record);
 }
 ```
 
-Not a requirement but best practice using Zig 0.17.1+
-`main(init: std.process.Init)`, pass `init.arena.allocator()`
-and `init.io` directly into `parseSource` or `parseConfigFile`.
+Not a requirement, but when using Zig 0.17.1+ `main(init: std.process.Init)`,
+pass `init.arena.allocator()` and `init.io` directly into `parseSource` and
+`writeSource`.
 
-The returned result provides the parsed frontmatter, recognized key-value pairs,
-decoding information, and collected alarms.
-
-Applications can then decide how to interpret the configuration data and how to
-handle any reported issues.
+The returned `ZkcfgRecord` provides document-ordered slots (including all
+key-value pairs), encoding metadata, and collected alarms. Applications can
+inspect or update the record and pass it straight to `writeSource`.
 
 ## Valid Examples
 

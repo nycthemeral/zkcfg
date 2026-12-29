@@ -60,6 +60,7 @@ Code is organized by responsibility:
 - `src/decode/` — Three-stage byte-to-code-point decoder.
 - `src/parser/` — Cursor primitives, independent construct recognizers,
   document scanner, and alarm collector.
+- `src/utils/` — Reconciliation merging split parser lists into document order.
 - `src/serialize/` — Record-to-code-point serializer.
 - `src/encode/` — Three-stage code-point-to-byte encoder mirroring
   `src/decode/`.
@@ -113,12 +114,13 @@ interleaves indicator characters by position. No sorting is needed.
 #### Input Shape (After Parsing)
 
 ```text
-Slot 0 — frontmatter.Result (produced by parseSource)
+Slot 0 — frontmatter.Result (produced by decode + scan)
 ├── byteOrderMark: ?decodeTypes.Bytes
 ├── utf8Faults: decodeTypes.ByteDeque
 ├── utf16Faults: decodeTypes.WordDeque
 ├── utf32Faults: decodeTypes.PackedDwordDeque
 ├── trailingBytes: ?decodeTypes.ByteDeque
+├── faultReplacementOrigins: decodeTypes.FaultReplacementOriginDeque
 └── frontmatter: frontmatter.Record (produced by zkSourceScan)
     ├── bufferStart: Position
     ├── bufferEnd: Position
@@ -245,7 +247,7 @@ exact document order. In `reconciled.OpeningIndicator` and
 included only when non-null.
 
 ```text
-reconciled.ZkcfgRecord (produced by reconcileZkcfgRecord)
+reconciled.ZkcfgRecord (produced by parseSource / reconcileZkcfgRecord)
 ├── bufferStart: Position
 ├── bufferEnd: Position
 ├── byteOrderMark: ?decodeTypes.Bytes
@@ -253,6 +255,7 @@ reconciled.ZkcfgRecord (produced by reconcileZkcfgRecord)
 ├── utf16Faults: decodeTypes.WordDeque
 ├── utf32Faults: decodeTypes.PackedDwordDeque
 ├── trailingBytes: ?decodeTypes.ByteDeque
+├── faultReplacementOrigins: decodeTypes.FaultReplacementOriginDeque
 ├── alarms: alarmRecord.List
 └── slots: std.ArrayList(reconciled.Slot)
     │
@@ -324,33 +327,26 @@ encoding on write.
 ## Data Flow
 
 ```text
-Read Path
-  Raw Bytes
+Read Path (parseSource)
+  File Bytes
     -> [Decoding: BOM Detection -> Unit Framing -> Code-Point Decoding]
-    -> Codepoint Buffer (+ BOM, encoding faults, trailing bytes)
+    -> Codepoint Buffer (+ BOM, faults, trailing bytes, faultReplacementOrigins)
     -> [Parsing: Single Cursor + Independent Recognizers + Alarm Collector]
-    -> Parsed Records (+ alarms, BOM, encoding faults, trailing bytes)
-
-Write Path
-  Parsed Records (+ original BOM / target encoding)
+    -> Parsed Records (+ alarms, BOM, faults, trailing bytes, origins)
     -> [Reconciliation: Merge 7 Lists + Group Indicator Unexpected Content]
     -> Reconciled ZkcfgRecord
+
+Write Path (writeSource)
+  Reconciled ZkcfgRecord (+ original BOM / target encoding, origins)
     -> [Serialization: Emit Code Points in Order]
-    -> Codepoint Buffer
+    -> Codepoint Buffer (+ BOM, faultReplacementOrigins)
     -> [Encoding: Code-Point Encoding -> Byte Ordering -> BOM Emission]
-    -> Raw Bytes
+    -> Raw Bytes -> File on Disk
 ```
 
-1. On read, raw bytes pass through the three-stage decoder to produce a single
-   codepoint buffer along with the detected BOM, encoding faults, and trailing
-   bytes.
-2. The sequential scanner reads the codepoint buffer from start to finish with
-   a single cursor, passing it to each independent recognition function to
-   build structured records and collect alarms.
-3. On write, reconciliation merges the seven parser lists and places indicator
-   `unexpectedContent` after `first`, `second`, or `third` by position into
-   `reconciled.ZkcfgRecord`.
-4. The serializer walks `reconciled.ZkcfgRecord.slots` in order to emit a
-   single codepoint buffer without loss.
-5. The encoder reverses decoding using the saved BOM identity to produce raw
-   bytes in the original encoding.
+1. `parseSource` reads a file and runs decoding, scanning, and reconciliation,
+   returning a document-ordered `reconciled.ZkcfgRecord` with unified alarms,
+   BOM identity, encoding faults, trailing bytes, and fault replacement origins.
+2. `writeSource` serializes a `reconciled.ZkcfgRecord` back into a codepoint
+   buffer, encodes it into raw bytes in the original (or updated) encoding using
+   the saved BOM and fault origins, and writes the bytes to disk.
