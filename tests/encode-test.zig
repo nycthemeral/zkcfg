@@ -136,10 +136,10 @@ test "encode: UTF-16LE and UTF-16BE round-trip BMP, surrogates, faults, and trai
         '=',    '=',    '=',    '\n',
         'k',    ':',    ' ',    0x0000,
         0xD7FF, 0xE000, 0xFFFF, 0xFFFD,
-        0xD800, 0xD83D, 0xDE00, 0xDBFF,
-        0xDFFF, 0xDC00, 0xD801, 0xFFFD,
-        '\n',   '=',    '=',    '=',
-        '\n',
+        0xD800, 0xD83D, 0xDE00, 0xD800,
+        0xDC00, 0xDBFF, 0xDFFF, 0xDC00,
+        0xD801, 0xFFFD, '\n',   '=',
+        '=',    '=',    '\n',
     };
 
     const endians = [_]std.builtin.Endian{ .little, .big };
@@ -149,6 +149,17 @@ test "encode: UTF-16LE and UTF-16BE round-trip BMP, surrogates, faults, and trai
 
         const withTrailing = try buildUtf16(arena.allocator(), endian, &words, &[_]u8{0x99});
         _ = try expectByteRoundTrip(arena.allocator(), withTrailing);
+
+        const eofLoneHigh = try buildUtf16(arena.allocator(), endian, &[_]u16{ 'a', 0xD800 }, &[_]u8{});
+        _ = try expectByteRoundTrip(arena.allocator(), eofLoneHigh);
+
+        const eofLoneHighTrailing = try buildUtf16(
+            arena.allocator(),
+            endian,
+            &[_]u16{ 'a', 0xD800 },
+            &[_]u8{0x77},
+        );
+        _ = try expectByteRoundTrip(arena.allocator(), eofLoneHighTrailing);
 
         const trailingOnly = try buildUtf16(arena.allocator(), endian, &[_]u16{}, &[_]u8{0xAB});
         _ = try expectByteRoundTrip(arena.allocator(), trailingOnly);
@@ -183,13 +194,15 @@ test "encode: UTF-32LE and UTF-32BE round-trip scalars, faults with overflow, an
             _ = try expectByteRoundTrip(arena.allocator(), raw);
         }
 
-        const trailingOnly = try buildUtf32(
-            arena.allocator(),
-            endian,
-            &[_]u32{},
-            &[_]u8{ 0x01, 0x02, 0x03 },
-        );
-        _ = try expectByteRoundTrip(arena.allocator(), trailingOnly);
+        for (trailingCases[1..]) |trailing| {
+            const trailingOnly = try buildUtf32(
+                arena.allocator(),
+                endian,
+                &[_]u32{},
+                trailing,
+            );
+            _ = try expectByteRoundTrip(arena.allocator(), trailingOnly);
+        }
     }
 }
 
@@ -206,24 +219,60 @@ test "encode: edited record transcodes across UTF-8, UTF-16, and UTF-32" {
     }
     run.reconciled.slots.items[2].keyValuePair = pair;
 
-    const targetBoms = [_]?[]const u8{
-        null,
-        zkcfg.decodeTypes.ByteOrderMark.utf8,
-        zkcfg.decodeTypes.ByteOrderMark.utf16LittleEndian,
-        zkcfg.decodeTypes.ByteOrderMark.utf16BigEndian,
-        zkcfg.decodeTypes.ByteOrderMark.utf32LittleEndian,
-        zkcfg.decodeTypes.ByteOrderMark.utf32BigEndian,
+    const expectedUtf8 = "===\ntitle: new-\xF0\x9F\x98\x80\n===\n";
+    const expectedUtf16Words = [_]u16{
+        '=',    '=',  '=', '\n',
+        't',    'i',  't', 'l',
+        'e',    ':',  ' ', 'n',
+        'e',    'w',  '-', 0xD83D,
+        0xDE00, '\n', '=', '=',
+        '=',    '\n',
+    };
+    const expectedUtf32Dwords = [_]u32{
+        '=',  '=', '=', '\n',
+        't',  'i', 't', 'l',
+        'e',  ':', ' ', 'n',
+        'e',  'w', '-', 0x0001F600,
+        '\n', '=', '=', '=',
+        '\n',
     };
 
-    for (targetBoms) |targetBom| {
-        run.reconciled.byteOrderMark = targetBom;
+    const TargetCase = struct {
+        bom: ?[]const u8,
+        expectedBytes: []const u8,
+    };
+    const targetCases = [_]TargetCase{
+        .{ .bom = null, .expectedBytes = expectedUtf8 },
+        .{ .bom = zkcfg.decodeTypes.ByteOrderMark.utf8, .expectedBytes = "\xEF\xBB\xBF" ++ expectedUtf8 },
+        .{
+            .bom = zkcfg.decodeTypes.ByteOrderMark.utf16LittleEndian,
+            .expectedBytes = try buildUtf16(allocator, .little, &expectedUtf16Words, &[_]u8{}),
+        },
+        .{
+            .bom = zkcfg.decodeTypes.ByteOrderMark.utf16BigEndian,
+            .expectedBytes = try buildUtf16(allocator, .big, &expectedUtf16Words, &[_]u8{}),
+        },
+        .{
+            .bom = zkcfg.decodeTypes.ByteOrderMark.utf32LittleEndian,
+            .expectedBytes = try buildUtf32(allocator, .little, &expectedUtf32Dwords, &[_]u8{}),
+        },
+        .{
+            .bom = zkcfg.decodeTypes.ByteOrderMark.utf32BigEndian,
+            .expectedBytes = try buildUtf32(allocator, .big, &expectedUtf32Dwords, &[_]u8{}),
+        },
+    };
+
+    for (targetCases) |targetCase| {
+        run.reconciled.byteOrderMark = targetCase.bom;
         const serialized = try zkcfg.serialize.serializeZkcfgRecord(allocator, run.reconciled);
         const rebuilt = try zkcfg.encode.encodeSource(allocator, serialized);
+        try std.testing.expectEqualSlices(u8, targetCase.expectedBytes, rebuilt.sourceBytes);
+
         const owned = try allocator.dupe(u8, rebuilt.sourceBytes);
         const decoded = try zkcfg.decode.decodeSource(allocator, owned);
 
-        try h.expectCodePoints("===\ntitle: new-\xF0\x9F\x98\x80\n===\n", decoded.documentBuffer);
-        if (targetBom) |expectedBom| {
+        try h.expectCodePoints(expectedUtf8, decoded.documentBuffer);
+        if (targetCase.bom) |expectedBom| {
             try std.testing.expectEqualSlices(u8, expectedBom, decoded.byteOrderMark.?);
         } else {
             try std.testing.expect(decoded.byteOrderMark == null);

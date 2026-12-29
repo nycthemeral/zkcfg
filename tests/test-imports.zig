@@ -11,5 +11,6 @@ test {
     _ = @import("reconcile-indicator-test.zig");
     _ = @import("serialize-test.zig");
     _ = @import("encode-test.zig");
+    _ = @import("encode-edge-test.zig");
     _ = @import("public-contract-test.zig");
 }
