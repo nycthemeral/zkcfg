@@ -95,12 +95,216 @@ cursor to produce structured records and alarms.
   functions in order, records document-level alarms, and gathers all alarms
   into one list.
 
+### Reconciliation
+
+Merges the grouped parser output into one document-ordered sequence before
+serialization.
+
+Each list inside `frontmatter.Record` is already in observed order, but
+recognized content is split across seven separate lists (`leadingWhitespace`,
+`lineEndings`, `precedingLineEndings`, `precedingContent`, `postLineEndings`,
+`postContent`, and `slots`). Inside `openingIndicator.Record` and
+`closingIndicator.Record`, `unexpectedContent` is also stored separately from
+`first`, `second`, and `third`.
+
+Reconciliation merges those lists linearly by `(lineNumber, columnNumber)` and
+interleaves indicator characters by position. No sorting is needed.
+
+#### Input Shape (After Parsing)
+
+```text
+Slot 0 — frontmatter.Result (produced by parseSource)
+├── byteOrderMark: ?decodeTypes.Bytes
+├── utf8Faults: decodeTypes.ByteDeque
+├── utf16Faults: decodeTypes.WordDeque
+├── utf32Faults: decodeTypes.PackedDwordDeque
+├── trailingBytes: ?decodeTypes.ByteDeque
+└── frontmatter: frontmatter.Record (produced by zkSourceScan)
+    ├── bufferStart: Position
+    ├── bufferEnd: Position
+    ├── leadingWhitespace: std.ArrayList(leadingWhitespace.Record)
+    │   ├── spacePosition: ?Position
+    │   ├── space: ?CodePoint
+    │   ├── tabPosition: ?Position
+    │   ├── tab: ?CodePoint
+    │   └── alarms0001: std.ArrayList(Alarm0001)
+    │       └── alarmPosition: Position
+    ├── lineEndings: std.ArrayList(lineEnding.Record)
+    │   ├── carriageReturnPosition: ?Position
+    │   ├── carriageReturn: ?CodePoint
+    │   ├── lineFeedPosition: ?Position
+    │   └── lineFeed: ?CodePoint
+    ├── precedingLineEndings: std.ArrayList(precedingLineEnding.Record)
+    │   ├── carriageReturnPosition: ?Position
+    │   ├── carriageReturn: ?CodePoint
+    │   ├── lineFeedPosition: ?Position
+    │   ├── lineFeed: ?CodePoint
+    │   └── alarms0012: std.ArrayList(Alarm0012)
+    │       └── alarmPosition: Position
+    ├── precedingContent: std.ArrayList(precedingContent.Record)
+    │   ├── precedingContentPosition: ?Position
+    │   ├── precedingContent: ?CodePoint
+    │   └── alarms0011: std.ArrayList(Alarm0011)
+    │       └── alarmPosition: Position
+    ├── postLineEndings: std.ArrayList(postLineEnding.Record)
+    │   ├── carriageReturnPosition: ?Position
+    │   ├── carriageReturn: ?CodePoint
+    │   ├── lineFeedPosition: ?Position
+    │   ├── lineFeed: ?CodePoint
+    │   └── alarms0020: std.ArrayList(Alarm0020)
+    │       └── alarmPosition: Position
+    ├── postContent: std.ArrayList(postContent.Record)
+    │   ├── postContentPosition: ?Position
+    │   ├── postContent: ?CodePoint
+    │   └── alarms0020: std.ArrayList(Alarm0020)
+    │       └── alarmPosition: Position
+    ├── alarms0013: std.ArrayList(Alarm0013)
+    │   └── alarmPosition: Position
+    ├── alarms0016: std.ArrayList(Alarm0016)
+    │   └── alarmPosition: Position
+    ├── alarms0017: std.ArrayList(Alarm0017)
+    │   └── alarmLocation: ContentLocation
+    ├── alarms0024: std.ArrayList(Alarm0024)
+    │   └── alarmPosition: Position
+    ├── alarms0030: std.ArrayList(Alarm0030)
+    │   └── alarmPosition: Position
+    ├── alarms: alarmRecord.List (std.ArrayList(alarmRecord.Record))
+    │   ├── id: usize
+    │   ├── location: ContentLocation
+    │   ├── condition: []const u8
+    │   └── cause: []const u8
+    └── slots: std.ArrayList(ZkcfgRecord)
+        │
+        ├── Slot 0.1 — ZkcfgRecord
+        │   ├── slotChain: column0Slots (slots: [0, 1])
+        │   └── openingIndicator: ?openingIndicator.Record
+        │       ├── openingIndicatorFirstPosition: ?Position
+        │       ├── openingIndicatorFirst: ?CodePoint
+        │       ├── openingIndicatorSecondPosition: ?Position
+        │       ├── openingIndicatorSecond: ?CodePoint
+        │       ├── openingIndicatorThirdPosition: ?Position
+        │       ├── openingIndicatorThird: ?CodePoint
+        │       ├── unexpectedContentPosition: std.ArrayList(...)
+        │       │   └── unexpectedContentPosition: Position
+        │       ├── unexpectedContent: std.ArrayList(...)
+        │       │   └── unexpectedContent: CodePoint
+        │       ├── alarms0021: std.ArrayList(Alarm0021)
+        │       │   └── alarmPosition: Position
+        │       ├── alarms0022: std.ArrayList(Alarm0022)
+        │       │   └── alarmPosition: Position
+        │       └── alarms0023: std.ArrayList(Alarm0023)
+        │           └── alarmPosition: Position
+        │
+        ├── Slot 0.2 — ZkcfgRecord
+        │   ├── slotChain: column0Slots (slots: [0, 2])
+        │   └── keyValuePair: ?keyValuePair.Record
+        │       ├── keyValuePairLocation: ContentLocation
+        │       ├── keyLocation: ContentLocation
+        │       ├── key: std.ArrayList(CodePoint)
+        │       ├── firstColonPosition: ?Position
+        │       ├── colonPosition: Position
+        │       ├── colon: ?CodePoint
+        │       ├── spacePosition: Position
+        │       ├── space: ?CodePoint
+        │       ├── valueLocation: ContentLocation
+        │       ├── value: std.ArrayList(CodePoint)
+        │       ├── alarms0025: std.ArrayList(Alarm0025)
+        │       │   └── alarmPosition: Position
+        │       ├── alarms0026: std.ArrayList(Alarm0026)
+        │       │   └── alarmPosition: Position
+        │       └── alarms0029: std.ArrayList(Alarm0029)
+        │           └── alarmPosition: Position
+        │
+        └── Slot 0.3 — ZkcfgRecord
+            ├── slotChain: column0Slots (slots: [0, 3])
+            └── closingIndicator: ?closingIndicator.Record
+                ├── closingIndicatorFirstPosition: ?Position
+                ├── closingIndicatorFirst: ?CodePoint
+                ├── closingIndicatorSecondPosition: ?Position
+                ├── closingIndicatorSecond: ?CodePoint
+                ├── closingIndicatorThirdPosition: ?Position
+                ├── closingIndicatorThird: ?CodePoint
+                ├── unexpectedContentPosition: std.ArrayList(...)
+                │   └── unexpectedContentPosition: Position
+                ├── unexpectedContent: std.ArrayList(...)
+                │   └── unexpectedContent: CodePoint
+                ├── alarms0018: std.ArrayList(Alarm0018)
+                │   └── alarmPosition: Position
+                ├── alarms0019: std.ArrayList(Alarm0019)
+                │   └── alarmPosition: Position
+                └── alarms0020: std.ArrayList(Alarm0020)
+                    └── alarmPosition: Position
+```
+
+#### Output Shape (After Reconciliation)
+
+One ordered list (`slots`) replaces the seven split lists. Slots appear in
+exact document order. In `reconciled.OpeningIndicator` and
+`reconciled.ClosingIndicator`, `unexpectedContent` is placed after `first`,
+`second`, or `third` by position. In `keyValuePair`, `colon` and `space` are
+included only when non-null.
+
+```text
+reconciled.ZkcfgRecord (produced by reconcileZkcfgRecord)
+├── bufferStart: Position
+├── bufferEnd: Position
+├── byteOrderMark: ?decodeTypes.Bytes
+├── utf8Faults: decodeTypes.ByteDeque
+├── utf16Faults: decodeTypes.WordDeque
+├── utf32Faults: decodeTypes.PackedDwordDeque
+├── trailingBytes: ?decodeTypes.ByteDeque
+├── alarms: alarmRecord.List
+└── slots: std.ArrayList(reconciled.Slot)
+    │
+    ├── Slot — leadingWhitespace (at Position)
+    │   └── leadingWhitespace.Record
+    │
+    ├── Slot — precedingContent (at Position)
+    │   └── precedingContent.Record
+    │
+    ├── Slot — precedingLineEnding (at Position)
+    │   └── precedingLineEnding.Record
+    │
+    ├── Slot — openingIndicator (Slot 0.1, reconciled.OpeningIndicator)
+    │   ├── slotChain: column0Slots
+    │   ├── openingIndicatorFirst: ?CodePoint
+    │   ├── unexpectedContentAfterFirst: std.ArrayList(UnexpectedContent)
+    │   ├── openingIndicatorSecond: ?CodePoint
+    │   ├── unexpectedContentAfterSecond: std.ArrayList(UnexpectedContent)
+    │   ├── openingIndicatorThird: ?CodePoint
+    │   └── unexpectedContentAfterThird: std.ArrayList(UnexpectedContent)
+    │
+    ├── Slot — lineEnding (at Position)
+    │   └── lineEnding.Record
+    │
+    ├── Slot — keyValuePair (Slot 0.2, keyValuePair.Record)
+    │   ├── key: std.ArrayList(CodePoint)
+    │   ├── colon: ?CodePoint (only when present)
+    │   ├── space: ?CodePoint (only when present)
+    │   └── value: std.ArrayList(CodePoint)
+    │
+    ├── Slot — closingIndicator (Slot 0.3, reconciled.ClosingIndicator)
+    │   ├── slotChain: column0Slots
+    │   ├── closingIndicatorFirst: ?CodePoint
+    │   ├── unexpectedContentAfterFirst: std.ArrayList(UnexpectedContent)
+    │   ├── closingIndicatorSecond: ?CodePoint
+    │   ├── unexpectedContentAfterSecond: std.ArrayList(UnexpectedContent)
+    │   ├── closingIndicatorThird: ?CodePoint
+    │   └── unexpectedContentAfterThird: std.ArrayList(UnexpectedContent)
+    │
+    ├── Slot — postContent (at Position)
+    │   └── postContent.Record
+    │
+    └── Slot — postLineEnding (at Position)
+        └── postLineEnding.Record
+```
+
 ### Serialization
 
-Reverses parsing losslessly by converting structured records back into a single
-codepoint (`u21`) buffer.
+Reverses parsing losslessly by converting `reconciled.ZkcfgRecord` into a
+single codepoint (`u21`) buffer.
 
-- Walks the recorded structure in order across valid and malformed documents.
+- Walks `slots` in order across valid and malformed documents.
 - Emits leading whitespace, indicators, keys, separators, values, extra
   content, and line endings without loss.
 
@@ -129,7 +333,9 @@ Read Path
 
 Write Path
   Parsed Records (+ original BOM / target encoding)
-    -> [Serialization: Lossless Record Reconstruction]
+    -> [Reconciliation: Merge 7 Lists + Group Indicator Unexpected Content]
+    -> Reconciled ZkcfgRecord
+    -> [Serialization: Emit Code Points in Order]
     -> Codepoint Buffer
     -> [Encoding: Code-Point Encoding -> Byte Ordering -> BOM Emission]
     -> Raw Bytes
@@ -141,7 +347,10 @@ Write Path
 2. The sequential scanner reads the codepoint buffer from start to finish with
    a single cursor, passing it to each independent recognition function to
    build structured records and collect alarms.
-3. On write, the serializer converts the structured records back into a single
-   codepoint buffer without loss.
-4. The encoder reverses decoding using the saved BOM identity to produce raw
+3. On write, reconciliation merges the seven parser lists and places indicator
+   `unexpectedContent` after `first`, `second`, or `third` by position into
+   `reconciled.ZkcfgRecord`.
+4. The serializer walks `reconciled.ZkcfgRecord.slots` in order to emit a
+   single codepoint buffer without loss.
+5. The encoder reverses decoding using the saved BOM identity to produce raw
    bytes in the original encoding.

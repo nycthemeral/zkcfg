@@ -1,0 +1,91 @@
+const std = @import("std");
+const parserTypes = @import("../types/parser-types.zig");
+const decodeTypes = @import("../types/decode-types.zig");
+const alarmRecord = @import("alarm.zig");
+const frontmatter = @import("frontmatter.zig");
+const leadingWhitespace = @import("leading-whitespace.zig");
+const lineEnding = @import("line-ending.zig");
+const precedingLineEnding = @import("preceding-line-ending.zig");
+const precedingContent = @import("preceding-content.zig");
+const postLineEnding = @import("post-line-ending.zig");
+const postContent = @import("post-content.zig");
+const openingIndicator = @import("opening-indicator.zig");
+const closingIndicator = @import("closing-indicator.zig");
+const keyValuePair = @import("key-value-pair.zig");
+
+pub const OpeningIndicator = struct {
+    slotChain: parserTypes.SlotChain.column0Slots,
+    openingIndicatorFirst: ?parserTypes.CodePoint = null,
+    unexpectedContentAfterFirst: std.ArrayList(openingIndicator.Record.UnexpectedContent),
+    openingIndicatorSecond: ?parserTypes.CodePoint = null,
+    unexpectedContentAfterSecond: std.ArrayList(openingIndicator.Record.UnexpectedContent),
+    openingIndicatorThird: ?parserTypes.CodePoint = null,
+    unexpectedContentAfterThird: std.ArrayList(openingIndicator.Record.UnexpectedContent),
+
+    pub fn init(slotChain: parserTypes.SlotChain.column0Slots) OpeningIndicator {
+        return OpeningIndicator{
+            .slotChain = slotChain,
+            .unexpectedContentAfterFirst = std.ArrayList(openingIndicator.Record.UnexpectedContent).empty,
+            .unexpectedContentAfterSecond = std.ArrayList(openingIndicator.Record.UnexpectedContent).empty,
+            .unexpectedContentAfterThird = std.ArrayList(openingIndicator.Record.UnexpectedContent).empty,
+        };
+    }
+};
+
+pub const ClosingIndicator = struct {
+    slotChain: parserTypes.SlotChain.column0Slots,
+    closingIndicatorFirst: ?parserTypes.CodePoint = null,
+    unexpectedContentAfterFirst: std.ArrayList(closingIndicator.Record.UnexpectedContent),
+    closingIndicatorSecond: ?parserTypes.CodePoint = null,
+    unexpectedContentAfterSecond: std.ArrayList(closingIndicator.Record.UnexpectedContent),
+    closingIndicatorThird: ?parserTypes.CodePoint = null,
+    unexpectedContentAfterThird: std.ArrayList(closingIndicator.Record.UnexpectedContent),
+
+    pub fn init(slotChain: parserTypes.SlotChain.column0Slots) ClosingIndicator {
+        return ClosingIndicator{
+            .slotChain = slotChain,
+            .unexpectedContentAfterFirst = std.ArrayList(closingIndicator.Record.UnexpectedContent).empty,
+            .unexpectedContentAfterSecond = std.ArrayList(closingIndicator.Record.UnexpectedContent).empty,
+            .unexpectedContentAfterThird = std.ArrayList(closingIndicator.Record.UnexpectedContent).empty,
+        };
+    }
+};
+
+pub const Slot = struct {
+    position: parserTypes.Position,
+    leadingWhitespace: ?leadingWhitespace.Record = null,
+    precedingContent: ?precedingContent.Record = null,
+    precedingLineEnding: ?precedingLineEnding.Record = null,
+    openingIndicator: ?OpeningIndicator = null,
+    lineEnding: ?lineEnding.Record = null,
+    keyValuePair: ?keyValuePair.Record = null,
+    closingIndicator: ?ClosingIndicator = null,
+    postContent: ?postContent.Record = null,
+    postLineEnding: ?postLineEnding.Record = null,
+};
+
+pub const ZkcfgRecord = struct {
+    bufferStart: parserTypes.Position,
+    bufferEnd: parserTypes.Position,
+    byteOrderMark: ?decodeTypes.Bytes,
+    utf8Faults: decodeTypes.ByteDeque,
+    utf16Faults: decodeTypes.WordDeque,
+    utf32Faults: decodeTypes.PackedDwordDeque,
+    trailingBytes: ?decodeTypes.ByteDeque,
+    alarms: alarmRecord.List,
+    slots: std.ArrayList(Slot),
+
+    pub fn init(parseResult: frontmatter.Result) ZkcfgRecord {
+        return ZkcfgRecord{
+            .bufferStart = parseResult.frontmatter.bufferStart,
+            .bufferEnd = parseResult.frontmatter.bufferEnd,
+            .byteOrderMark = parseResult.byteOrderMark,
+            .utf8Faults = parseResult.utf8Faults,
+            .utf16Faults = parseResult.utf16Faults,
+            .utf32Faults = parseResult.utf32Faults,
+            .trailingBytes = parseResult.trailingBytes,
+            .alarms = parseResult.frontmatter.alarms,
+            .slots = std.ArrayList(Slot).empty,
+        };
+    }
+};
