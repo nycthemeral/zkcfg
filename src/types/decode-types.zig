@@ -38,6 +38,16 @@ pub const PackedDword = packed struct(Dword) {
 
 pub const PackedDwordDeque = std.Deque(PackedDword);
 
+pub const FaultReplacementOrigin = struct {
+    codePoint: ?parserTypes.CodePoint = null,
+    utf8Byte: ?Byte = null,
+    utf16Word: ?Word = null,
+    utf32Dword: ?PackedDword = null,
+    trailingBytes: ?ByteDeque = null,
+};
+
+pub const FaultReplacementOriginDeque = std.Deque(FaultReplacementOrigin);
+
 pub const ByteOrderMark = struct {
     pub const utf32LittleEndian: Bytes = "\xFF\xFE\x00\x00";
     pub const utf32BigEndian: Bytes = "\x00\x00\xFE\xFF";
@@ -81,6 +91,7 @@ pub const DecodedSource = struct {
     utf16Faults: WordDeque,
     utf32Faults: PackedDwordDeque,
     trailingBytes: ?ByteDeque,
+    faultReplacementOrigins: FaultReplacementOriginDeque,
 
     pub fn init(byteOrderMark: ?Bytes) DecodedSource {
         return DecodedSource{
@@ -91,6 +102,7 @@ pub const DecodedSource = struct {
             .utf16Faults = WordDeque.empty,
             .utf32Faults = PackedDwordDeque.empty,
             .trailingBytes = null,
+            .faultReplacementOrigins = FaultReplacementOriginDeque.empty,
         };
     }
 };

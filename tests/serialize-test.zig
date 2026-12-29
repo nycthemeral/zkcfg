@@ -141,9 +141,13 @@ test "serialize: UTF-8, UTF-16, and UTF-32 inputs preserve BOM, Unicode, and rep
 
     const utf8Bad = try expectRoundTrip(
         arena.allocator(),
-        "===\nk: \xC3\xA9\xFF\n===\n",
+        "===\nk: \xC3\xA9\xEF\xBF\xBD\xFF\n===\n",
     );
     try std.testing.expect(utf8Bad.byteOrderMark == null);
+    try h.expectFaultReplacementOrigins(&[_]h.ExpectedFaultOrigin{
+        .{ .codePoint = 0xFFFD },
+        .{ .utf8Byte = 0xFF },
+    }, utf8Bad.faultReplacementOrigins);
 
     const utf16LeBad = try expectRoundTrip(
         arena.allocator(),
@@ -157,6 +161,10 @@ test "serialize: UTF-8, UTF-16, and UTF-32 inputs preserve BOM, Unicode, and rep
         zkcfg.decodeTypes.ByteOrderMark.utf16LittleEndian,
         utf16LeBad.byteOrderMark.?,
     );
+    try h.expectFaultReplacementOrigins(&[_]h.ExpectedFaultOrigin{
+        .{ .utf16Word = 0xD800 },
+        .{ .trailingBytes = &[_]u8{0x99} },
+    }, utf16LeBad.faultReplacementOrigins);
 
     const utf16Be = try expectRoundTrip(
         arena.allocator(),
@@ -196,6 +204,10 @@ test "serialize: UTF-8, UTF-16, and UTF-32 inputs preserve BOM, Unicode, and rep
         zkcfg.decodeTypes.ByteOrderMark.utf32BigEndian,
         utf32BeBad.byteOrderMark.?,
     );
+    try h.expectFaultReplacementOrigins(&[_]h.ExpectedFaultOrigin{
+        .{ .utf32Dword = 0x00110000 },
+        .{ .trailingBytes = &[_]u8{ 0xAA, 0xBB } },
+    }, utf32BeBad.faultReplacementOrigins);
 }
 
 test "serialize: complex mixed interrupted inputs round-trip losslessly" {
@@ -271,6 +283,7 @@ test "serialize unit: SerializedZkcfgRecord.init sets empty buffer and BOM" {
     try std.testing.expectEqual(@as(usize, 0), emptyNull.documentBuffer.len);
     try std.testing.expectEqual(@as(usize, 0), emptyNull.codePoints.items.len);
     try std.testing.expect(emptyNull.byteOrderMark == null);
+    try h.expectFaultReplacementOrigins(&[_]h.ExpectedFaultOrigin{}, emptyNull.faultReplacementOrigins);
 
     const emptyUtf8 = zkcfg.serializeTypes.SerializedZkcfgRecord.init(
         zkcfg.decodeTypes.ByteOrderMark.utf8,

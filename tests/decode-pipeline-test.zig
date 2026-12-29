@@ -319,3 +319,32 @@ test "decode: truncated UTF-8 at EOF and mid-stream recovers and preserves BOM a
     );
     try h.expectByteDeque(&[_]u8{ 0xF0, 0x9F, 0x98 }, trunc4.utf8Faults);
 }
+
+test "decode: UTF-8 faultReplacementOrigins distinguishes literal U+FFFD from invalid bytes" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+
+    const clean = try runDecode(arena.allocator(), "abc\xC3\xA9");
+    try h.expectFaultReplacementOrigins(&[_]h.ExpectedFaultOrigin{}, clean.faultReplacementOrigins);
+
+    const literalThenFault = try runDecode(arena.allocator(), "\xEF\xBF\xBD\xFF");
+    try std.testing.expectEqualSlices(u21, &[_]u21{ 0xFFFD, 0xFFFD }, literalThenFault.documentBuffer);
+    try h.expectByteDeque(&[_]u8{0xFF}, literalThenFault.utf8Faults);
+    try h.expectFaultReplacementOrigins(&[_]h.ExpectedFaultOrigin{
+        .{ .codePoint = 0xFFFD },
+        .{ .utf8Byte = 0xFF },
+    }, literalThenFault.faultReplacementOrigins);
+
+    const faultThenLiteral = try runDecode(arena.allocator(), "\xEF\xBB\xBFA\xFF\xEF\xBF\xBD\x80B");
+    try std.testing.expectEqualSlices(
+        u21,
+        &[_]u21{ 'A', 0xFFFD, 0xFFFD, 0xFFFD, 'B' },
+        faultThenLiteral.documentBuffer,
+    );
+    try h.expectByteDeque(&[_]u8{ 0xFF, 0x80 }, faultThenLiteral.utf8Faults);
+    try h.expectFaultReplacementOrigins(&[_]h.ExpectedFaultOrigin{
+        .{ .utf8Byte = 0xFF },
+        .{ .codePoint = 0xFFFD },
+        .{ .utf8Byte = 0x80 },
+    }, faultThenLiteral.faultReplacementOrigins);
+}

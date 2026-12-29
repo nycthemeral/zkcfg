@@ -100,6 +100,7 @@ pub fn serializeZkcfgRecord(
         }
     }
 
+    serializedZkcfgRecord.faultReplacementOrigins = reconciledZkcfgRecord.faultReplacementOrigins;
     serializedZkcfgRecord.documentBuffer = serializedZkcfgRecord.codePoints.items;
     return serializedZkcfgRecord;
 }

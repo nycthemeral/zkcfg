@@ -40,6 +40,7 @@ pub fn decodeParseAndReconcile(
         .utf16Faults = decoded.utf16Faults,
         .utf32Faults = decoded.utf32Faults,
         .trailingBytes = decoded.trailingBytes,
+        .faultReplacementOrigins = decoded.faultReplacementOrigins,
     };
     const reconciledRecord = try zkcfg.reconcile.reconcileZkcfgRecord(allocator, parseResult);
     return ReconcileRun{
@@ -238,5 +239,6 @@ pub fn emptyParseResult(frontmatterRecord: zkcfg.frontmatter.Record) zkcfg.front
         .utf16Faults = zkcfg.decodeTypes.WordDeque.empty,
         .utf32Faults = zkcfg.decodeTypes.PackedDwordDeque.empty,
         .trailingBytes = null,
+        .faultReplacementOrigins = zkcfg.decodeTypes.FaultReplacementOriginDeque.empty,
     };
 }

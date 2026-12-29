@@ -95,6 +95,10 @@ test "public contract: parseSource propagates encoding faults, trailing bytes, a
     );
     try h.expectWordDeque(&[_]u16{0xD800}, result.utf16Faults);
     try h.expectByteDeque(&[_]u8{0x99}, result.trailingBytes.?);
+    try h.expectFaultReplacementOrigins(&[_]h.ExpectedFaultOrigin{
+        .{ .utf16Word = 0xD800 },
+        .{ .trailingBytes = &[_]u8{0x99} },
+    }, result.faultReplacementOrigins);
     try std.testing.expectEqual(@as(usize, 1), h.countAlarm(result.frontmatter.alarms, 1));
     try std.testing.expectEqual(@as(usize, 1), h.countAlarm(result.frontmatter.alarms, 20));
     try std.testing.expectEqualSlices(
@@ -208,6 +212,7 @@ test "public contract: all exported namespaces and standalone entry functions ar
         .utf16Faults = decoded.utf16Faults,
         .utf32Faults = decoded.utf32Faults,
         .trailingBytes = decoded.trailingBytes,
+        .faultReplacementOrigins = decoded.faultReplacementOrigins,
     });
     try std.testing.expectEqual(@as(usize, 6), reconciledRecord.slots.items.len);
 

@@ -107,4 +107,5 @@ pub const Result = struct {
     utf16Faults: decodeTypes.WordDeque,
     utf32Faults: decodeTypes.PackedDwordDeque,
     trailingBytes: ?decodeTypes.ByteDeque,
+    faultReplacementOrigins: decodeTypes.FaultReplacementOriginDeque,
 };

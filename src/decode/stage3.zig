@@ -25,6 +25,12 @@ pub fn decodeSource(
             allocator,
             std.unicode.replacement_character,
         );
+        try decodedSource.faultReplacementOrigins.pushBack(
+            allocator,
+            decodeTypes.FaultReplacementOrigin{
+                .trailingBytes = trailingBytes,
+            },
+        );
         decodedSource.trailingBytes = trailingBytes;
         decodedSource.documentBuffer = decodedSource.codePoints.items;
     }
@@ -69,6 +75,14 @@ fn decodeUtf8(
                     try reader.take(decodeTypes.ByteOrderMark.utf8.len),
                 ),
             );
+            if (decodedSource.codePoints.last() == std.unicode.replacement_character) {
+                try decodedSource.faultReplacementOrigins.pushBack(
+                    allocator,
+                    decodeTypes.FaultReplacementOrigin{
+                        .codePoint = std.unicode.replacement_character,
+                    },
+                );
+            }
         } else if (reader.bufferedLen() >= decodeTypes.ByteOrderMark.utf32LittleEndian.len and
             std.unicode.utf8ValidateSlice(
                 try reader.peek(decodeTypes.ByteOrderMark.utf32LittleEndian.len),
@@ -86,6 +100,14 @@ fn decodeUtf8(
                 std.unicode.replacement_character,
             );
             try decodedSource.utf8Faults.pushBack(allocator, try reader.takeByte());
+            if (decodedSource.utf8Faults.back()) |faultByte| {
+                try decodedSource.faultReplacementOrigins.pushBack(
+                    allocator,
+                    decodeTypes.FaultReplacementOrigin{
+                        .utf8Byte = faultByte,
+                    },
+                );
+            }
         }
     }
 
@@ -122,12 +144,24 @@ fn decodeUtf16(
                         allocator,
                         std.unicode.replacement_character,
                     );
+                    try decodedSource.faultReplacementOrigins.pushBack(
+                        allocator,
+                        decodeTypes.FaultReplacementOrigin{
+                            .utf16Word = firstWord,
+                        },
+                    );
                     try decodedSource.utf16Faults.pushBack(allocator, firstWord);
                 }
             } else {
                 try decodedSource.codePoints.append(
                     allocator,
                     std.unicode.replacement_character,
+                );
+                try decodedSource.faultReplacementOrigins.pushBack(
+                    allocator,
+                    decodeTypes.FaultReplacementOrigin{
+                        .utf16Word = firstWord,
+                    },
                 );
                 try decodedSource.utf16Faults.pushBack(allocator, firstWord);
             }
@@ -136,9 +170,23 @@ fn decodeUtf16(
                 allocator,
                 std.unicode.replacement_character,
             );
+            try decodedSource.faultReplacementOrigins.pushBack(
+                allocator,
+                decodeTypes.FaultReplacementOrigin{
+                    .utf16Word = firstWord,
+                },
+            );
             try decodedSource.utf16Faults.pushBack(allocator, firstWord);
         } else {
             try decodedSource.codePoints.append(allocator, firstWord);
+            if (firstWord == std.unicode.replacement_character) {
+                try decodedSource.faultReplacementOrigins.pushBack(
+                    allocator,
+                    decodeTypes.FaultReplacementOrigin{
+                        .codePoint = firstWord,
+                    },
+                );
+            }
         }
     }
 
@@ -146,6 +194,12 @@ fn decodeUtf16(
         try decodedSource.codePoints.append(
             allocator,
             std.unicode.replacement_character,
+        );
+        try decodedSource.faultReplacementOrigins.pushBack(
+            allocator,
+            decodeTypes.FaultReplacementOrigin{
+                .trailingBytes = trailingBytes,
+            },
         );
         decodedSource.trailingBytes = trailingBytes;
     }
@@ -167,10 +221,24 @@ fn decodeUtf32(
             std.unicode.utf8ValidCodepoint(packedDword.codePoint))
         {
             try decodedSource.codePoints.append(allocator, packedDword.codePoint);
+            if (packedDword.codePoint == std.unicode.replacement_character) {
+                try decodedSource.faultReplacementOrigins.pushBack(
+                    allocator,
+                    decodeTypes.FaultReplacementOrigin{
+                        .codePoint = packedDword.codePoint,
+                    },
+                );
+            }
         } else {
             try decodedSource.codePoints.append(
                 allocator,
                 std.unicode.replacement_character,
+            );
+            try decodedSource.faultReplacementOrigins.pushBack(
+                allocator,
+                decodeTypes.FaultReplacementOrigin{
+                    .utf32Dword = packedDword,
+                },
             );
             try decodedSource.utf32Faults.pushBack(allocator, packedDword);
         }
@@ -180,6 +248,12 @@ fn decodeUtf32(
         try decodedSource.codePoints.append(
             allocator,
             std.unicode.replacement_character,
+        );
+        try decodedSource.faultReplacementOrigins.pushBack(
+            allocator,
+            decodeTypes.FaultReplacementOrigin{
+                .trailingBytes = trailingBytes,
+            },
         );
         decodedSource.trailingBytes = trailingBytes;
     }

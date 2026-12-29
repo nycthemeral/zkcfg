@@ -55,5 +55,6 @@ fn runParsing(
         .utf16Faults = decodedSource.utf16Faults,
         .utf32Faults = decodedSource.utf32Faults,
         .trailingBytes = decodedSource.trailingBytes,
+        .faultReplacementOrigins = decodedSource.faultReplacementOrigins,
     };
 }

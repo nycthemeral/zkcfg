@@ -348,6 +348,67 @@ test "decode UTF-32: LE and BE BOM followed only by 1, 2, or 3 trailing bytes" {
             try h.expectWordDeque(&[_]u16{}, decoded.utf16Faults);
             try h.expectDwordDeque(&[_]u32{}, decoded.utf32Faults);
             try h.expectByteDeque(trailing, decoded.trailingBytes.?);
+            try h.expectFaultReplacementOrigins(&[_]h.ExpectedFaultOrigin{
+                .{ .trailingBytes = trailing },
+            }, decoded.faultReplacementOrigins);
         }
+    }
+}
+
+test "decode UTF-16: faultReplacementOrigins distinguishes literal U+FFFD, surrogates, and trailing" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+
+    const words = [_]u16{ 0xFFFD, 0xD800, 0x0041, 0xDC00, 0xFFFD, 0xDBFF };
+    const expectedBuffer = [_]u21{ 0xFFFD, 0xFFFD, 'A', 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD };
+    const endians = [_]std.builtin.Endian{ .little, .big };
+
+    for (endians) |endian| {
+        const raw = try encodeUtf16(arena.allocator(), endian, &words, &[_]u8{0x5A});
+        const decoded = try zkcfg.decode.decodeSource(arena.allocator(), raw);
+
+        try std.testing.expectEqualSlices(u21, &expectedBuffer, decoded.documentBuffer);
+        try h.expectWordDeque(&[_]u16{ 0xD800, 0xDC00, 0xDBFF }, decoded.utf16Faults);
+        try h.expectByteDeque(&[_]u8{0x5A}, decoded.trailingBytes.?);
+        try h.expectFaultReplacementOrigins(&[_]h.ExpectedFaultOrigin{
+            .{ .codePoint = 0xFFFD },
+            .{ .utf16Word = 0xD800 },
+            .{ .utf16Word = 0xDC00 },
+            .{ .codePoint = 0xFFFD },
+            .{ .utf16Word = 0xDBFF },
+            .{ .trailingBytes = &[_]u8{0x5A} },
+        }, decoded.faultReplacementOrigins);
+
+        const trailingOnlyRaw = try encodeUtf16(arena.allocator(), endian, &[_]u16{}, &[_]u8{0xAA});
+        const trailingOnly = try zkcfg.decode.decodeSource(arena.allocator(), trailingOnlyRaw);
+        try h.expectFaultReplacementOrigins(&[_]h.ExpectedFaultOrigin{
+            .{ .trailingBytes = &[_]u8{0xAA} },
+        }, trailingOnly.faultReplacementOrigins);
+    }
+}
+
+test "decode UTF-32: faultReplacementOrigins distinguishes literal U+FFFD, faults, and trailing" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+
+    const dwords = [_]u32{ 0x0000FFFD, 0x0000D800, 'A', 0x00110000, 0xDEADBEEF, 0x0000FFFD };
+    const expectedBuffer = [_]u21{ 0xFFFD, 0xFFFD, 'A', 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD };
+    const endians = [_]std.builtin.Endian{ .little, .big };
+
+    for (endians) |endian| {
+        const raw = try encodeUtf32(arena.allocator(), endian, &dwords, &[_]u8{ 0xAA, 0xBB });
+        const decoded = try zkcfg.decode.decodeSource(arena.allocator(), raw);
+
+        try std.testing.expectEqualSlices(u21, &expectedBuffer, decoded.documentBuffer);
+        try h.expectDwordDeque(&[_]u32{ 0x0000D800, 0x00110000, 0xDEADBEEF }, decoded.utf32Faults);
+        try h.expectByteDeque(&[_]u8{ 0xAA, 0xBB }, decoded.trailingBytes.?);
+        try h.expectFaultReplacementOrigins(&[_]h.ExpectedFaultOrigin{
+            .{ .codePoint = 0xFFFD },
+            .{ .utf32Dword = 0x0000D800 },
+            .{ .utf32Dword = 0x00110000 },
+            .{ .utf32Dword = 0xDEADBEEF },
+            .{ .codePoint = 0xFFFD },
+            .{ .trailingBytes = &[_]u8{ 0xAA, 0xBB } },
+        }, decoded.faultReplacementOrigins);
     }
 }
