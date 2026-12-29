@@ -130,9 +130,9 @@ pub fn expectDwordDeque(
 
 pub const ExpectedFaultOrigin = struct {
     codePoint: ?zkcfg.parserTypes.CodePoint = null,
-    utf8Byte: ?u8 = null,
-    utf16Word: ?u16 = null,
-    utf32Dword: ?u32 = null,
+    utf8: ?u8 = null,
+    utf16: ?u16 = null,
+    utf32: ?u32 = null,
     trailingBytes: ?[]const u8 = null,
 };
 
@@ -145,14 +145,14 @@ pub fn expectFaultReplacementOrigins(
     for (expected) |exp| {
         const origin = copy.popFront() orelse return error.TestUnexpectedResult;
         try std.testing.expectEqual(exp.codePoint, origin.codePoint);
-        try std.testing.expectEqual(exp.utf8Byte, origin.utf8Byte);
-        try std.testing.expectEqual(exp.utf16Word, origin.utf16Word);
-        if (exp.utf32Dword) |expectedDword| {
-            const packedDword = origin.utf32Dword orelse return error.TestUnexpectedResult;
+        try std.testing.expectEqual(exp.utf8, origin.utf8);
+        try std.testing.expectEqual(exp.utf16, origin.utf16);
+        if (exp.utf32) |expectedDword| {
+            const packedDword = origin.utf32 orelse return error.TestUnexpectedResult;
             const actualDword: u32 = @bitCast(packedDword);
             try std.testing.expectEqual(expectedDword, actualDword);
         } else {
-            try std.testing.expect(origin.utf32Dword == null);
+            try std.testing.expect(origin.utf32 == null);
         }
         if (exp.trailingBytes) |expectedTrailing| {
             const actualTrailing = origin.trailingBytes orelse return error.TestUnexpectedResult;

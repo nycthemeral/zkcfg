@@ -332,7 +332,7 @@ test "decode: UTF-8 faultReplacementOrigins distinguishes literal U+FFFD from in
     try h.expectByteDeque(&[_]u8{0xFF}, literalThenFault.utf8Faults);
     try h.expectFaultReplacementOrigins(&[_]h.ExpectedFaultOrigin{
         .{ .codePoint = 0xFFFD },
-        .{ .utf8Byte = 0xFF },
+        .{ .utf8 = 0xFF },
     }, literalThenFault.faultReplacementOrigins);
 
     const faultThenLiteral = try runDecode(arena.allocator(), "\xEF\xBB\xBFA\xFF\xEF\xBF\xBD\x80B");
@@ -343,8 +343,8 @@ test "decode: UTF-8 faultReplacementOrigins distinguishes literal U+FFFD from in
     );
     try h.expectByteDeque(&[_]u8{ 0xFF, 0x80 }, faultThenLiteral.utf8Faults);
     try h.expectFaultReplacementOrigins(&[_]h.ExpectedFaultOrigin{
-        .{ .utf8Byte = 0xFF },
+        .{ .utf8 = 0xFF },
         .{ .codePoint = 0xFFFD },
-        .{ .utf8Byte = 0x80 },
+        .{ .utf8 = 0x80 },
     }, faultThenLiteral.faultReplacementOrigins);
 }

@@ -146,7 +146,7 @@ test "serialize: UTF-8, UTF-16, and UTF-32 inputs preserve BOM, Unicode, and rep
     try std.testing.expect(utf8Bad.byteOrderMark == null);
     try h.expectFaultReplacementOrigins(&[_]h.ExpectedFaultOrigin{
         .{ .codePoint = 0xFFFD },
-        .{ .utf8Byte = 0xFF },
+        .{ .utf8 = 0xFF },
     }, utf8Bad.faultReplacementOrigins);
 
     const utf16LeBad = try expectRoundTrip(
@@ -162,7 +162,7 @@ test "serialize: UTF-8, UTF-16, and UTF-32 inputs preserve BOM, Unicode, and rep
         utf16LeBad.byteOrderMark.?,
     );
     try h.expectFaultReplacementOrigins(&[_]h.ExpectedFaultOrigin{
-        .{ .utf16Word = 0xD800 },
+        .{ .utf16 = 0xD800 },
         .{ .trailingBytes = &[_]u8{0x99} },
     }, utf16LeBad.faultReplacementOrigins);
 
@@ -205,7 +205,7 @@ test "serialize: UTF-8, UTF-16, and UTF-32 inputs preserve BOM, Unicode, and rep
         utf32BeBad.byteOrderMark.?,
     );
     try h.expectFaultReplacementOrigins(&[_]h.ExpectedFaultOrigin{
-        .{ .utf32Dword = 0x00110000 },
+        .{ .utf32 = 0x00110000 },
         .{ .trailingBytes = &[_]u8{ 0xAA, 0xBB } },
     }, utf32BeBad.faultReplacementOrigins);
 }

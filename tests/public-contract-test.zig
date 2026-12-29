@@ -96,7 +96,7 @@ test "public contract: parseSource propagates encoding faults, trailing bytes, a
     try h.expectWordDeque(&[_]u16{0xD800}, result.utf16Faults);
     try h.expectByteDeque(&[_]u8{0x99}, result.trailingBytes.?);
     try h.expectFaultReplacementOrigins(&[_]h.ExpectedFaultOrigin{
-        .{ .utf16Word = 0xD800 },
+        .{ .utf16 = 0xD800 },
         .{ .trailingBytes = &[_]u8{0x99} },
     }, result.faultReplacementOrigins);
     try std.testing.expectEqual(@as(usize, 1), h.countAlarm(result.frontmatter.alarms, 1));
@@ -180,6 +180,12 @@ test "public contract: full disk pipeline parseSource -> reconcileZkcfgRecord ->
         serialized.documentBuffer,
     );
     try std.testing.expect(serialized.byteOrderMark == null);
+
+    var writeBuffer: [4096]u8 = undefined;
+    const rebuilt = try zkcfg.encode.encodeSource(allocator, serialized, &writeBuffer);
+    try std.testing.expectEqualSlices(u8, source, rebuilt.sourceBytes);
+    try std.testing.expectEqualSlices(u8, rebuilt.bytes.items, rebuilt.sourceBytes);
+    try std.testing.expect(rebuilt.byteOrderMark == null);
 }
 
 test "public contract: all exported namespaces and standalone entry functions are callable" {
@@ -192,6 +198,7 @@ test "public contract: all exported namespaces and standalone entry functions ar
     _ = zkcfg.frontmatterTypes.Frontmatter;
     _ = zkcfg.decodeTypes.DecodedSource;
     _ = zkcfg.serializeTypes.SerializedZkcfgRecord;
+    _ = zkcfg.encodeTypes.RebuiltSource;
     _ = zkcfg.frontmatter.Result;
     _ = zkcfg.reconciled.ZkcfgRecord;
     _ = zkcfg.leadingWhitespaceRecord.Record;
@@ -222,6 +229,10 @@ test "public contract: all exported namespaces and standalone entry functions ar
         decoded.documentBuffer,
         serialized.documentBuffer,
     );
+
+    var writeBuffer: [4096]u8 = undefined;
+    const rebuilt = try zkcfg.encode.encodeSource(allocator, serialized, &writeBuffer);
+    try std.testing.expectEqualSlices(u8, "===\nk: v\n===\n", rebuilt.sourceBytes);
 
     // Standalone cursor and recognizer entry points.
     const sample = try h.toCodePoints(allocator, " ===\nk: v\n===\n");

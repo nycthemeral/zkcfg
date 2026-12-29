@@ -372,10 +372,10 @@ test "decode UTF-16: faultReplacementOrigins distinguishes literal U+FFFD, surro
         try h.expectByteDeque(&[_]u8{0x5A}, decoded.trailingBytes.?);
         try h.expectFaultReplacementOrigins(&[_]h.ExpectedFaultOrigin{
             .{ .codePoint = 0xFFFD },
-            .{ .utf16Word = 0xD800 },
-            .{ .utf16Word = 0xDC00 },
+            .{ .utf16 = 0xD800 },
+            .{ .utf16 = 0xDC00 },
             .{ .codePoint = 0xFFFD },
-            .{ .utf16Word = 0xDBFF },
+            .{ .utf16 = 0xDBFF },
             .{ .trailingBytes = &[_]u8{0x5A} },
         }, decoded.faultReplacementOrigins);
 
@@ -404,9 +404,9 @@ test "decode UTF-32: faultReplacementOrigins distinguishes literal U+FFFD, fault
         try h.expectByteDeque(&[_]u8{ 0xAA, 0xBB }, decoded.trailingBytes.?);
         try h.expectFaultReplacementOrigins(&[_]h.ExpectedFaultOrigin{
             .{ .codePoint = 0xFFFD },
-            .{ .utf32Dword = 0x0000D800 },
-            .{ .utf32Dword = 0x00110000 },
-            .{ .utf32Dword = 0xDEADBEEF },
+            .{ .utf32 = 0x0000D800 },
+            .{ .utf32 = 0x00110000 },
+            .{ .utf32 = 0xDEADBEEF },
             .{ .codePoint = 0xFFFD },
             .{ .trailingBytes = &[_]u8{ 0xAA, 0xBB } },
         }, decoded.faultReplacementOrigins);
