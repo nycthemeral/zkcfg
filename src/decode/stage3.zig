@@ -104,7 +104,7 @@ fn decodeUtf8(
                 try decodedSource.faultReplacementOrigins.pushBack(
                     allocator,
                     decodeTypes.FaultReplacementOrigin{
-                        .utf8Byte = faultByte,
+                        .utf8 = faultByte,
                     },
                 );
             }
@@ -147,7 +147,7 @@ fn decodeUtf16(
                     try decodedSource.faultReplacementOrigins.pushBack(
                         allocator,
                         decodeTypes.FaultReplacementOrigin{
-                            .utf16Word = firstWord,
+                            .utf16 = firstWord,
                         },
                     );
                     try decodedSource.utf16Faults.pushBack(allocator, firstWord);
@@ -160,7 +160,7 @@ fn decodeUtf16(
                 try decodedSource.faultReplacementOrigins.pushBack(
                     allocator,
                     decodeTypes.FaultReplacementOrigin{
-                        .utf16Word = firstWord,
+                        .utf16 = firstWord,
                     },
                 );
                 try decodedSource.utf16Faults.pushBack(allocator, firstWord);
@@ -173,7 +173,7 @@ fn decodeUtf16(
             try decodedSource.faultReplacementOrigins.pushBack(
                 allocator,
                 decodeTypes.FaultReplacementOrigin{
-                    .utf16Word = firstWord,
+                    .utf16 = firstWord,
                 },
             );
             try decodedSource.utf16Faults.pushBack(allocator, firstWord);
@@ -237,7 +237,7 @@ fn decodeUtf32(
             try decodedSource.faultReplacementOrigins.pushBack(
                 allocator,
                 decodeTypes.FaultReplacementOrigin{
-                    .utf32Dword = packedDword,
+                    .utf32 = packedDword,
                 },
             );
             try decodedSource.utf32Faults.pushBack(allocator, packedDword);

@@ -26,6 +26,7 @@ pub const ByteDequeView = struct {
 
 // Word Operations
 pub const Word = u16;
+pub const VarWords = []Word;
 pub const WordDeque = std.Deque(Word);
 
 // Dword Operations
@@ -33,16 +34,16 @@ pub const Dword = u32;
 
 pub const PackedDword = packed struct(Dword) {
     codePoint: parserTypes.CodePoint,
-    overflow: u11,
+    overflow: u11 = 0,
 };
 
 pub const PackedDwordDeque = std.Deque(PackedDword);
 
 pub const FaultReplacementOrigin = struct {
     codePoint: ?parserTypes.CodePoint = null,
-    utf8Byte: ?Byte = null,
-    utf16Word: ?Word = null,
-    utf32Dword: ?PackedDword = null,
+    utf8: ?Byte = null,
+    utf16: ?Word = null,
+    utf32: ?PackedDword = null,
     trailingBytes: ?ByteDeque = null,
 };
 
@@ -54,6 +55,12 @@ pub const ByteOrderMark = struct {
     pub const utf16LittleEndian: Bytes = "\xFF\xFE";
     pub const utf16BigEndian: Bytes = "\xFE\xFF";
     pub const utf8: Bytes = "\xEF\xBB\xBF";
+
+    pub const utf32LittleEndianValue: Dword = 0xFFFE0000;
+    pub const utf32BigEndianValue: Dword = 0x0000FEFF;
+    pub const utf16LittleEndianValue: Word = 0xFFFE;
+    pub const utf16BigEndianValue: Word = 0xFEFF;
+    pub const utf8Value: Dword = 0x00EFBBBF;
 };
 
 pub const DetectedSource = struct {
