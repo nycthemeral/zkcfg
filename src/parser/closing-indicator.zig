@@ -180,6 +180,17 @@ pub fn recognizeClosingIndicator(
                 }
             }
 
+            if (recognizedClosingIndicator.closingIndicatorSecond == null or
+                recognizedClosingIndicator.closingIndicatorThird == null)
+            {
+                try recognizedClosingIndicator.alarms0028.append(
+                    allocator,
+                    closingIndicator.Record.Alarm0028{
+                        .alarmPosition = cursor.position,
+                    },
+                );
+            }
+
             return closingIndicator.Result{
                 .closingIndicator = recognizedClosingIndicator,
                 .cursor = scanCursor,

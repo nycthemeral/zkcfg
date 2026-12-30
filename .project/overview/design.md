@@ -194,7 +194,9 @@ Slot 0 — frontmatter.Result (produced by decode + scan)
         │       │   └── alarmPosition: Position
         │       ├── alarms0022: std.ArrayList(Alarm0022)
         │       │   └── alarmPosition: Position
-        │       └── alarms0023: std.ArrayList(Alarm0023)
+        │       ├── alarms0023: std.ArrayList(Alarm0023)
+        │       │   └── alarmPosition: Position
+        │       └── alarms0027: std.ArrayList(Alarm0027)
         │           └── alarmPosition: Position
         │
         ├── Slot 0.2 — ZkcfgRecord
@@ -234,7 +236,9 @@ Slot 0 — frontmatter.Result (produced by decode + scan)
                 │   └── alarmPosition: Position
                 ├── alarms0019: std.ArrayList(Alarm0019)
                 │   └── alarmPosition: Position
-                └── alarms0020: std.ArrayList(Alarm0020)
+                ├── alarms0020: std.ArrayList(Alarm0020)
+                │   └── alarmPosition: Position
+                └── alarms0028: std.ArrayList(Alarm0028)
                     └── alarmPosition: Position
 ```
 

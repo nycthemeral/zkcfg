@@ -56,6 +56,16 @@ pub const Record = struct {
         }
     };
 
+    pub const Alarm0027 = struct {
+        alarmPosition: parserTypes.Position,
+
+        pub fn init(position: parserTypes.Position) Alarm0027 {
+            return Alarm0027{
+                .alarmPosition = position,
+            };
+        }
+    };
+
     openingIndicatorFirstPosition: ?parserTypes.Position = null,
     openingIndicatorFirst: ?parserTypes.CodePoint = null,
     openingIndicatorSecondPosition: ?parserTypes.Position = null,
@@ -67,6 +77,7 @@ pub const Record = struct {
     alarms0021: std.ArrayList(Alarm0021),
     alarms0022: std.ArrayList(Alarm0022),
     alarms0023: std.ArrayList(Alarm0023),
+    alarms0027: std.ArrayList(Alarm0027),
 
     pub fn init(
         firstPosition: parserTypes.Position,
@@ -80,6 +91,7 @@ pub const Record = struct {
             .alarms0021 = std.ArrayList(Alarm0021).empty,
             .alarms0022 = std.ArrayList(Alarm0022).empty,
             .alarms0023 = std.ArrayList(Alarm0023).empty,
+            .alarms0027 = std.ArrayList(Alarm0027).empty,
         };
     }
 };

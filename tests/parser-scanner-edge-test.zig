@@ -1,5 +1,5 @@
 //! Edge-case tests for the document scanner, duplicate key detection,
-//! slot chains, and collected alarm metadata across all 17 alarm IDs.
+//! slot chains, and collected alarm metadata across all 19 alarm IDs.
 const std = @import("std");
 const zkcfg = @import("zkcfg");
 const h = @import("test-helpers.zig");
@@ -111,6 +111,7 @@ test "document: interrupted complete fences open and close block; partial == sta
     try std.testing.expectEqual(@as(usize, 1), h.countAlarm(record.alarms, 22));
     try std.testing.expectEqual(@as(usize, 4), h.countAlarm(record.alarms, 23));
     try std.testing.expectEqual(@as(usize, 0), h.countAlarm(record.alarms, 24));
+    try std.testing.expectEqual(@as(usize, 2), h.countAlarm(record.alarms, 28));
     try h.expectLosslessReconstruction(arena.allocator(), buffer, record);
 }
 
@@ -131,6 +132,7 @@ test "document: empty fence with CRLF and CR emits Alarm0016; unclosed partial =
     const unclosedRec = try zkcfg.parser.zkSourceScan(arena.allocator(), unclosed);
     try std.testing.expectEqual(@as(usize, 3), h.countAlarm(unclosedRec.alarms, 11));
     try std.testing.expectEqual(@as(usize, 1), h.countAlarm(unclosedRec.alarms, 24));
+    try std.testing.expectEqual(@as(usize, 1), h.countAlarm(unclosedRec.alarms, 28));
     try std.testing.expectEqual(@as(usize, 0), h.countAlarm(unclosedRec.alarms, 16));
     try std.testing.expectEqual(@as(usize, 0), h.countAlarm(unclosedRec.alarms, 17));
     try h.expectLosslessReconstruction(arena.allocator(), unclosed, unclosedRec);
@@ -202,7 +204,7 @@ test "document: duplicate key edge cases (shorter after longer, empty value, col
     try h.expectLosslessReconstruction(arena.allocator(), indEmptyBuf, indEmptyRec);
 }
 
-test "alarms: all 17 alarm IDs populate exact condition, cause, and location bounds" {
+test "alarms: all 19 alarm IDs populate exact condition, cause, and location bounds" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
     const A = zkcfg.frontmatterTypes.Frontmatter.Alarms;
@@ -249,6 +251,14 @@ test "alarms: all 17 alarm IDs populate exact condition, cause, and location bou
         try h.toCodePoints(arena.allocator(), "===\nk: v"),
     );
     try expectAlarmMetadata(unclosedRec.alarms, 24, 1, 4, A.Alarm0024.condition, A.Alarm0024.cause);
+
+    // Covers 0027 (incomplete opening indicator) and 0028 (incomplete closing indicator).
+    const incompleteRec = try zkcfg.parser.zkSourceScan(
+        arena.allocator(),
+        try h.toCodePoints(arena.allocator(), "==\n===\n==\nk: v\n==="),
+    );
+    try expectAlarmMetadata(incompleteRec.alarms, 27, 0, 0, A.Alarm0027.condition, A.Alarm0027.cause);
+    try expectAlarmMetadata(incompleteRec.alarms, 28, 2, 0, A.Alarm0028.condition, A.Alarm0028.cause);
 }
 
 test "document: large frontmatter detects duplicate keys and ignores malformed pairs" {

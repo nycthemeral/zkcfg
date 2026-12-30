@@ -180,6 +180,17 @@ pub fn recognizeOpeningIndicator(
                 }
             }
 
+            if (recognizedOpeningIndicator.openingIndicatorSecond == null or
+                recognizedOpeningIndicator.openingIndicatorThird == null)
+            {
+                try recognizedOpeningIndicator.alarms0027.append(
+                    allocator,
+                    openingIndicator.Record.Alarm0027{
+                        .alarmPosition = cursor.position,
+                    },
+                );
+            }
+
             return openingIndicator.Result{
                 .openingIndicator = recognizedOpeningIndicator,
                 .cursor = scanCursor,

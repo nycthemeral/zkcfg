@@ -457,7 +457,8 @@ host: 0.0.0.0
 ### Unclosed Frontmatter Block
 
 Reaching end of file without a closing `===` emits `ALARM-0024` while retaining
-all parsed entries:
+all parsed entries. Incomplete indicators (`=` or `==`) emit `ALARM-0027`
+(opening) or `ALARM-0028` (closing):
 
 ```zk
 ===

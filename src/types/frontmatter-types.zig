@@ -121,6 +121,16 @@ pub const Frontmatter = opaque {
             pub const cause = "A colon followed by a space appears with no preceding key " ++
                 "identifier content.";
         };
+        pub const Alarm0027 = struct {
+            pub const id = 27;
+            pub const condition = "Incomplete opening frontmatter block fence indicator";
+            pub const cause = "An opening fence indicator contains fewer than three '=' characters.";
+        };
+        pub const Alarm0028 = struct {
+            pub const id = 28;
+            pub const condition = "Incomplete closing frontmatter block fence indicator";
+            pub const cause = "A closing fence indicator contains fewer than three '=' characters.";
+        };
         pub const Alarm0029 = struct {
             pub const id = 29;
             pub const condition = "Frontmatter with an empty value";

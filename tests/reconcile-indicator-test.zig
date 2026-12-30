@@ -227,6 +227,7 @@ test "reconcile unit: synthetic slotPosition fallbacks when opening or closing f
         .alarms0021 = .empty,
         .alarms0022 = .empty,
         .alarms0023 = .empty,
+        .alarms0027 = .empty,
     };
     try openSecondOnly.unexpectedContentPosition.append(
         allocator,
@@ -248,6 +249,7 @@ test "reconcile unit: synthetic slotPosition fallbacks when opening or closing f
         .alarms0021 = .empty,
         .alarms0022 = .empty,
         .alarms0023 = .empty,
+        .alarms0027 = .empty,
     };
     try openThirdOnly.unexpectedContentPosition.append(
         allocator,
@@ -267,6 +269,7 @@ test "reconcile unit: synthetic slotPosition fallbacks when opening or closing f
         .alarms0021 = .empty,
         .alarms0022 = .empty,
         .alarms0023 = .empty,
+        .alarms0027 = .empty,
     };
     try openUnexpectedOnly.unexpectedContentPosition.append(
         allocator,
@@ -283,6 +286,7 @@ test "reconcile unit: synthetic slotPosition fallbacks when opening or closing f
         .alarms0018 = .empty,
         .alarms0019 = .empty,
         .alarms0020 = .empty,
+        .alarms0028 = .empty,
     };
     try closeSecondOnly.unexpectedContentPosition.append(
         allocator,
@@ -304,6 +308,7 @@ test "reconcile unit: synthetic slotPosition fallbacks when opening or closing f
         .alarms0018 = .empty,
         .alarms0019 = .empty,
         .alarms0020 = .empty,
+        .alarms0028 = .empty,
     };
     try closeThirdOnly.unexpectedContentPosition.append(
         allocator,
@@ -323,6 +328,7 @@ test "reconcile unit: synthetic slotPosition fallbacks when opening or closing f
         .alarms0018 = .empty,
         .alarms0019 = .empty,
         .alarms0020 = .empty,
+        .alarms0028 = .empty,
     };
     try closeUnexpectedOnly.unexpectedContentPosition.append(
         allocator,

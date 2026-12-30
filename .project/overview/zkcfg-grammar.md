@@ -185,6 +185,20 @@ frontmatter line other than a key-value pair is malformed frontmatter.
 - **Alarm Cause:** A colon followed by a space appears with no preceding key
   identifier content.
 
+### ALARM-0027
+
+- **Alarm Type:** Frontmatter Block Fences
+- **Alarm Condition:** Incomplete opening frontmatter block fence indicator
+- **Alarm Cause:** An opening fence indicator contains fewer than three '='
+  characters.
+
+### ALARM-0028
+
+- **Alarm Type:** Frontmatter Block Fences
+- **Alarm Condition:** Incomplete closing frontmatter block fence indicator
+- **Alarm Cause:** A closing fence indicator contains fewer than three '='
+  characters.
+
 ### ALARM-0029
 
 - **Alarm Type:** Frontmatter Block Fences

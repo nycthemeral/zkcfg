@@ -213,6 +213,21 @@ pub fn collectAlarms(
                     },
                 );
             }
+
+            for (openingIndicator.alarms0027.items) |alarm0027| {
+                try collectedAlarms.append(
+                    allocator,
+                    alarmRecord.Record{
+                        .id = frontmatterTypes.Frontmatter.Alarms.Alarm0027.id,
+                        .location = parserTypes.ContentLocation{
+                            .beginning = alarm0027.alarmPosition,
+                            .end = alarm0027.alarmPosition,
+                        },
+                        .condition = frontmatterTypes.Frontmatter.Alarms.Alarm0027.condition,
+                        .cause = frontmatterTypes.Frontmatter.Alarms.Alarm0027.cause,
+                    },
+                );
+            }
         }
 
         if (frontmatterSlot.keyValuePair) |keyValuePair| {
@@ -304,6 +319,21 @@ pub fn collectAlarms(
                         },
                         .condition = frontmatterTypes.Frontmatter.Alarms.Alarm0020.condition,
                         .cause = frontmatterTypes.Frontmatter.Alarms.Alarm0020.cause,
+                    },
+                );
+            }
+
+            for (closingIndicator.alarms0028.items) |alarm0028| {
+                try collectedAlarms.append(
+                    allocator,
+                    alarmRecord.Record{
+                        .id = frontmatterTypes.Frontmatter.Alarms.Alarm0028.id,
+                        .location = parserTypes.ContentLocation{
+                            .beginning = alarm0028.alarmPosition,
+                            .end = alarm0028.alarmPosition,
+                        },
+                        .condition = frontmatterTypes.Frontmatter.Alarms.Alarm0028.condition,
+                        .cause = frontmatterTypes.Frontmatter.Alarms.Alarm0028.cause,
                     },
                 );
             }

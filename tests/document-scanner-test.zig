@@ -176,7 +176,29 @@ test "document: partial = lines are preserved losslessly without acting as compl
     try std.testing.expectEqual(@as(usize, 1), h.countKeyValuePairs(record));
     try std.testing.expect(h.countAlarm(record.alarms, 23) > 0);
     try std.testing.expect(h.countAlarm(record.alarms, 20) > 0);
+    try std.testing.expectEqual(@as(usize, 2), h.countAlarm(record.alarms, 27));
+    try std.testing.expectEqual(@as(usize, 1), h.countAlarm(record.alarms, 28));
     try h.expectLosslessReconstruction(arena.allocator(), buffer, record);
+}
+
+test "document: bare = and == emit Alarm0027 and Alarm0028 across all regions" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+
+    const buffer = try h.toCodePoints(arena.allocator(), "=\n==\n===\n=\n==\nk: v\n===\n==\n");
+    const record = try zkcfg.parser.zkSourceScan(arena.allocator(), buffer);
+
+    try std.testing.expectEqual(@as(usize, 3), h.countAlarm(record.alarms, 27));
+    try std.testing.expectEqual(@as(usize, 2), h.countAlarm(record.alarms, 28));
+    try std.testing.expectEqual(@as(usize, 1), h.countAlarm(record.alarms, 20));
+    try std.testing.expectEqual(@as(usize, 1), h.countKeyValuePairs(record));
+    try h.expectLosslessReconstruction(arena.allocator(), buffer, record);
+
+    const onlyPair = try h.toCodePoints(arena.allocator(), "==");
+    const onlyPairRec = try zkcfg.parser.zkSourceScan(arena.allocator(), onlyPair);
+    try h.expectAlarmIds(onlyPairRec.alarms, &[_]usize{27});
+    try h.expectPosition(0, 0, onlyPairRec.alarms.items[0].location.beginning);
+    try h.expectLosslessReconstruction(arena.allocator(), onlyPair, onlyPairRec);
 }
 
 test "document: =key: value inside fence is recorded as incomplete closing indicator, not entry" {
@@ -196,6 +218,7 @@ test "document: =key: value inside fence is recorded as incomplete closing indic
     try std.testing.expectEqual(@as(usize, 10), partial.unexpectedContent.items.len);
     try std.testing.expectEqual(@as(usize, 1), h.countAlarm(record.alarms, 17));
     try std.testing.expectEqual(@as(usize, 1), h.countAlarm(record.alarms, 18));
+    try std.testing.expectEqual(@as(usize, 1), h.countAlarm(record.alarms, 28));
     try std.testing.expect(h.countAlarm(record.alarms, 20) > 0);
     try h.expectLosslessReconstruction(arena.allocator(), buffer, record);
 }

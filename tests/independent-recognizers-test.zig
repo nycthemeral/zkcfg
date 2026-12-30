@@ -52,6 +52,7 @@ test "opening indicator: recognizes exact === and stops before line ending" {
     try std.testing.expectEqual(@as(usize, 0), res.openingIndicator.alarms0021.items.len);
     try std.testing.expectEqual(@as(usize, 0), res.openingIndicator.alarms0022.items.len);
     try std.testing.expectEqual(@as(usize, 0), res.openingIndicator.alarms0023.items.len);
+    try std.testing.expectEqual(@as(usize, 0), res.openingIndicator.alarms0027.items.len);
     try h.expectCursor(res.cursor, 3, 0, 3, '\n');
 }
 
@@ -81,6 +82,8 @@ test "opening indicator: preserves partial and interrupted sequences losslessly"
     try std.testing.expectEqual(@as(usize, 1), res.openingIndicator.alarms0021.items.len);
     try std.testing.expectEqual(@as(usize, 1), res.openingIndicator.alarms0022.items.len);
     try std.testing.expectEqual(@as(usize, 1), res.openingIndicator.alarms0023.items.len);
+    try std.testing.expectEqual(@as(usize, 1), res.openingIndicator.alarms0027.items.len);
+    try h.expectPosition(0, 0, res.openingIndicator.alarms0027.items[0].alarmPosition);
     try h.expectCursor(res.cursor, 5, 0, 5, null);
 
     const single = try h.toCodePoints(arena.allocator(), "=foo\n");
@@ -95,6 +98,8 @@ test "opening indicator: preserves partial and interrupted sequences losslessly"
     try std.testing.expect(singleRes.openingIndicator.openingIndicatorSecond == null);
     try std.testing.expect(singleRes.openingIndicator.openingIndicatorThird == null);
     try std.testing.expectEqual(@as(usize, 3), singleRes.openingIndicator.unexpectedContent.items.len);
+    try std.testing.expectEqual(@as(usize, 1), singleRes.openingIndicator.alarms0027.items.len);
+    try h.expectPosition(0, 0, singleRes.openingIndicator.alarms0027.items[0].alarmPosition);
     try h.expectCursor(singleRes.cursor, 4, 0, 4, '\n');
 
     const pair = try h.toCodePoints(arena.allocator(), "==");
@@ -109,6 +114,8 @@ test "opening indicator: preserves partial and interrupted sequences losslessly"
     );
     try std.testing.expect(pairRes.openingIndicator.openingIndicatorThird == null);
     try std.testing.expectEqual(@as(usize, 0), pairRes.openingIndicator.unexpectedContent.items.len);
+    try std.testing.expectEqual(@as(usize, 1), pairRes.openingIndicator.alarms0027.items.len);
+    try h.expectPosition(0, 0, pairRes.openingIndicator.alarms0027.items[0].alarmPosition);
     try h.expectCursor(pairRes.cursor, 2, 0, 2, null);
 }
 
@@ -158,6 +165,7 @@ test "closing indicator: recognizes exact === and stops before line ending" {
     try h.expectOptionalPosition(0, 1, res.closingIndicator.closingIndicatorSecondPosition);
     try h.expectOptionalPosition(0, 2, res.closingIndicator.closingIndicatorThirdPosition);
     try std.testing.expectEqual(@as(usize, 0), res.closingIndicator.unexpectedContent.items.len);
+    try std.testing.expectEqual(@as(usize, 0), res.closingIndicator.alarms0028.items.len);
     try h.expectCursor(res.cursor, 3, 0, 3, '\r');
 }
 
@@ -187,6 +195,8 @@ test "closing indicator: preserves partial and interrupted sequences losslessly"
     try std.testing.expectEqual(@as(usize, 1), res.closingIndicator.alarms0018.items.len);
     try std.testing.expectEqual(@as(usize, 1), res.closingIndicator.alarms0019.items.len);
     try std.testing.expectEqual(@as(usize, 1), res.closingIndicator.alarms0020.items.len);
+    try std.testing.expectEqual(@as(usize, 1), res.closingIndicator.alarms0028.items.len);
+    try h.expectPosition(0, 0, res.closingIndicator.alarms0028.items[0].alarmPosition);
     try h.expectCursor(res.cursor, 5, 0, 5, null);
 
     const single = try h.toCodePoints(arena.allocator(), "=foo\n");
@@ -201,6 +211,8 @@ test "closing indicator: preserves partial and interrupted sequences losslessly"
     try std.testing.expect(singleRes.closingIndicator.closingIndicatorSecond == null);
     try std.testing.expect(singleRes.closingIndicator.closingIndicatorThird == null);
     try std.testing.expectEqual(@as(usize, 3), singleRes.closingIndicator.unexpectedContent.items.len);
+    try std.testing.expectEqual(@as(usize, 1), singleRes.closingIndicator.alarms0028.items.len);
+    try h.expectPosition(0, 0, singleRes.closingIndicator.alarms0028.items[0].alarmPosition);
     try h.expectCursor(singleRes.cursor, 4, 0, 4, '\n');
 
     const pair = try h.toCodePoints(arena.allocator(), "==");
@@ -215,6 +227,8 @@ test "closing indicator: preserves partial and interrupted sequences losslessly"
     );
     try std.testing.expect(pairRes.closingIndicator.closingIndicatorThird == null);
     try std.testing.expectEqual(@as(usize, 0), pairRes.closingIndicator.unexpectedContent.items.len);
+    try std.testing.expectEqual(@as(usize, 1), pairRes.closingIndicator.alarms0028.items.len);
+    try h.expectPosition(0, 0, pairRes.closingIndicator.alarms0028.items[0].alarmPosition);
     try h.expectCursor(pairRes.cursor, 2, 0, 2, null);
 }
 
@@ -235,6 +249,7 @@ test "closing indicator: records space, tab, and content alarms after ===" {
     try std.testing.expectEqual(@as(usize, 1), res.closingIndicator.alarms0018.items.len);
     try std.testing.expectEqual(@as(usize, 1), res.closingIndicator.alarms0019.items.len);
     try std.testing.expectEqual(@as(usize, 1), res.closingIndicator.alarms0020.items.len);
+    try std.testing.expectEqual(@as(usize, 0), res.closingIndicator.alarms0028.items.len);
     try h.expectCursor(res.cursor, 6, 0, 6, '\n');
 }
 
