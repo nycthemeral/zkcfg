@@ -399,3 +399,65 @@ test "public contract: appendKeyValuePair round-trips keys containing colons wit
         (try zkcfg.getKeyValuePair(allocator, reloaded, "trailing:")).?,
     );
 }
+
+test "public contract: replaceKeyValuePair refreshes alarms and utf8Faults on returned record" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+
+    const emptyVal = try zkcfg.parseSourceMem(allocator, "===\ntitle: \n===");
+    try std.testing.expectEqual(@as(usize, 1), emptyVal.alarms.items.len);
+    try std.testing.expectEqual(@as(usize, 29), emptyVal.alarms.items[0].id);
+
+    const fixedVal = try zkcfg.replaceKeyValuePair(allocator, emptyVal, "title", "app");
+    try std.testing.expectEqual(@as(usize, 0), fixedVal.alarms.items.len);
+
+    const faulty = try zkcfg.parseSourceMem(allocator, "===\nk: \xFF\n===");
+    try std.testing.expectEqual(@as(usize, 1), faulty.utf8Faults.len);
+
+    const cleaned = try zkcfg.replaceKeyValuePair(allocator, faulty, "k", "clean");
+    try std.testing.expectEqual(@as(usize, 0), cleaned.utf8Faults.len);
+
+    const reFaulted = try zkcfg.replaceKeyValuePair(allocator, cleaned, "k", "\xFE");
+    try std.testing.expectEqual(@as(usize, 1), reFaulted.utf8Faults.len);
+    try std.testing.expectEqual(@as(?u8, 0xFE), reFaulted.utf8Faults.front());
+}
+
+test "public contract: appendKeyValuePair refreshes alarms, positions, and bufferEnd on returned record" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+
+    const emptyFence = try zkcfg.parseSourceMem(allocator, "===\n===");
+    try std.testing.expectEqual(@as(usize, 1), emptyFence.alarms.items.len);
+    try std.testing.expectEqual(@as(usize, 16), emptyFence.alarms.items[0].id);
+
+    const filledFence = try zkcfg.appendKeyValuePair(allocator, emptyFence, "title", "app");
+    try std.testing.expectEqual(@as(usize, 0), filledFence.alarms.items.len);
+    try std.testing.expectEqual(@as(usize, 2), filledFence.bufferEnd.lineNumber);
+    try std.testing.expectEqual(@as(usize, 3), filledFence.bufferEnd.columnNumber);
+    const closingSlot = filledFence.slots.items[filledFence.slots.items.len - 1];
+    try std.testing.expect(closingSlot.closingIndicator != null);
+    try std.testing.expectEqual(@as(usize, 2), closingSlot.position.lineNumber);
+    try std.testing.expectEqual(@as(usize, 0), closingSlot.position.columnNumber);
+
+    const blankLineFence = try zkcfg.parseSourceMem(allocator, "===\n\n===");
+    try std.testing.expectEqual(@as(usize, 1), blankLineFence.alarms.items.len);
+    try std.testing.expectEqual(@as(usize, 17), blankLineFence.alarms.items[0].id);
+
+    const filledBlank = try zkcfg.appendKeyValuePair(allocator, blankLineFence, "title", "app");
+    try std.testing.expectEqual(@as(usize, 0), filledBlank.alarms.items.len);
+
+    const unclosed = try zkcfg.parseSourceMem(allocator, "===\ntitle: app");
+    try std.testing.expectEqual(@as(usize, 1), unclosed.alarms.items.len);
+    try std.testing.expectEqual(@as(usize, 24), unclosed.alarms.items[0].id);
+    try std.testing.expectEqual(@as(usize, 1), unclosed.alarms.items[0].location.beginning.lineNumber);
+
+    const appendedUnclosed = try zkcfg.appendKeyValuePair(allocator, unclosed, "port", "8080");
+    try std.testing.expectEqual(@as(usize, 1), appendedUnclosed.alarms.items.len);
+    try std.testing.expectEqual(@as(usize, 24), appendedUnclosed.alarms.items[0].id);
+    try std.testing.expectEqual(@as(usize, 2), appendedUnclosed.alarms.items[0].location.beginning.lineNumber);
+    try std.testing.expectEqual(@as(usize, 10), appendedUnclosed.alarms.items[0].location.beginning.columnNumber);
+    try std.testing.expectEqual(@as(usize, 2), appendedUnclosed.bufferEnd.lineNumber);
+    try std.testing.expectEqual(@as(usize, 10), appendedUnclosed.bufferEnd.columnNumber);
+}

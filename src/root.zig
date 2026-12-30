@@ -90,11 +90,17 @@ pub fn replaceKeyValuePair(
     key: decodeTypes.Bytes,
     value: decodeTypes.Bytes,
 ) !reconciled.ZkcfgRecord {
-    return try recordLookup.replaceKeyValuePair(
+    return try reparseRebuiltSource(
         allocator,
-        reconciledZkcfgRecord,
-        key,
-        value,
+        try writeSourceMem(
+            allocator,
+            try recordLookup.replaceKeyValuePair(
+                allocator,
+                reconciledZkcfgRecord,
+                key,
+                value,
+            ),
+        ),
     );
 }
 
@@ -104,11 +110,17 @@ pub fn appendKeyValuePair(
     key: decodeTypes.Bytes,
     value: decodeTypes.Bytes,
 ) !reconciled.ZkcfgRecord {
-    return try recordLookup.appendKeyValuePair(
+    return try reparseRebuiltSource(
         allocator,
-        reconciledZkcfgRecord,
-        key,
-        value,
+        try writeSourceMem(
+            allocator,
+            try recordLookup.appendKeyValuePair(
+                allocator,
+                reconciledZkcfgRecord,
+                key,
+                value,
+            ),
+        ),
     );
 }
 
@@ -128,6 +140,13 @@ fn runParsing(
         .trailingBytes = decodedSource.trailingBytes,
         .faultReplacementOrigins = decodedSource.faultReplacementOrigins,
     };
+}
+
+fn reparseRebuiltSource(
+    allocator: std.mem.Allocator,
+    rebuiltSource: encodeTypes.RebuiltSource,
+) !reconciled.ZkcfgRecord {
+    return try parseSourceMem(allocator, rebuiltSource.sourceBytes);
 }
 
 fn writeRebuiltSource(
