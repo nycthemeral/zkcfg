@@ -450,3 +450,7 @@ test "public contract: edited record encoded via writeSourceMem reloads cleanly 
     try expectCodePoints("title", reloadedPair.key.items);
     try expectCodePoints("new", reloadedPair.value.items);
 }
+
+test {
+    _ = @import("public-record-lookup-test.zig");
+}

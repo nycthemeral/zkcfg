@@ -111,4 +111,18 @@ pub const ZkcfgRecord = struct {
             .slots = std.ArrayList(Slot).empty,
         };
     }
+
+    pub fn initFromRecord(record: ZkcfgRecord) ZkcfgRecord {
+        return ZkcfgRecord{
+            .bufferStart = record.bufferStart,
+            .bufferEnd = record.bufferEnd,
+            .byteOrderMark = record.byteOrderMark,
+            .utf8Faults = record.utf8Faults,
+            .utf16Faults = record.utf16Faults,
+            .utf32Faults = record.utf32Faults,
+            .trailingBytes = record.trailingBytes,
+            .alarms = record.alarms,
+            .slots = std.ArrayList(Slot).empty,
+        };
+    }
 };

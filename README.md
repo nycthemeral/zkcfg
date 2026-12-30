@@ -205,6 +205,16 @@ The public root module exposes file and memory entry points:
 - `writeSourceMem(allocator, record)` returning
   `!zkcfg.encodeTypes.RebuiltSource` — serializes and encodes a `ZkcfgRecord`
   into in-memory bytes without touching the filesystem.
+- `getKeyValuePair(allocator, record, key)` returning
+  `!?zkcfg.decodeTypes.Bytes` — looks up `key` in `record` and returns its
+  raw value bytes, or `null` when missing.
+- `replaceKeyValuePair(allocator, record, key, value)` returning
+  `!zkcfg.reconciled.ZkcfgRecord` — returns a `ZkcfgRecord` with the matching
+  key's value replaced while preserving encoding metadata and other slots.
+- `appendKeyValuePair(allocator, record, key, value)` returning
+  `!zkcfg.reconciled.ZkcfgRecord` — replaces `key` if present, inserts before
+  the closing indicator (or its leading whitespace), appends at EOF on an
+  unclosed block, or creates a fenced block when none exists.
 
 ## Installation
 
@@ -262,6 +272,80 @@ pub fn roundTripConfigBytes(
     return try zkcfg.writeSourceMem(
         allocator,
         try zkcfg.parseSourceMem(allocator, sourceBytes),
+    );
+}
+```
+
+Reading a value by key:
+
+```zig
+const std = @import("std");
+const zkcfg = @import("zkcfg");
+
+pub fn readConfigValue(
+    allocator: std.mem.Allocator,
+    io: std.Io,
+    filePath: zkcfg.decodeTypes.FilePath,
+    key: zkcfg.decodeTypes.Bytes,
+) !?zkcfg.decodeTypes.Bytes {
+    return try zkcfg.getKeyValuePair(
+        allocator,
+        try zkcfg.parseSourceFile(allocator, io, filePath),
+        key,
+    );
+}
+```
+
+Replacing an existing key's value:
+
+```zig
+const std = @import("std");
+const zkcfg = @import("zkcfg");
+
+pub fn updateConfigValue(
+    allocator: std.mem.Allocator,
+    io: std.Io,
+    filePath: zkcfg.decodeTypes.FilePath,
+    key: zkcfg.decodeTypes.Bytes,
+    value: zkcfg.decodeTypes.Bytes,
+) !zkcfg.encodeTypes.RebuiltSource {
+    return try zkcfg.writeSourceFile(
+        allocator,
+        io,
+        filePath,
+        try zkcfg.replaceKeyValuePair(
+            allocator,
+            try zkcfg.parseSourceFile(allocator, io, filePath),
+            key,
+            value,
+        ),
+    );
+}
+```
+
+Appending a key-value pair (or replacing it if the key already exists):
+
+```zig
+const std = @import("std");
+const zkcfg = @import("zkcfg");
+
+pub fn setConfigValue(
+    allocator: std.mem.Allocator,
+    io: std.Io,
+    filePath: zkcfg.decodeTypes.FilePath,
+    key: zkcfg.decodeTypes.Bytes,
+    value: zkcfg.decodeTypes.Bytes,
+) !zkcfg.encodeTypes.RebuiltSource {
+    return try zkcfg.writeSourceFile(
+        allocator,
+        io,
+        filePath,
+        try zkcfg.appendKeyValuePair(
+            allocator,
+            try zkcfg.parseSourceFile(allocator, io, filePath),
+            key,
+            value,
+        ),
     );
 }
 ```

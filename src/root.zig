@@ -7,6 +7,7 @@ const frontmatter = @import("records/frontmatter.zig");
 const decode = @import("decode/zkcfg-decode.zig");
 const parser = @import("parser/zkcfg-parser.zig");
 const reconcile = @import("utils/reconcile.zig");
+const recordLookup = @import("utils/record-lookup.zig");
 const serialize = @import("serialize/zkcfg-serialize.zig");
 const encode = @import("encode/zkcfg-encode.zig");
 
@@ -68,6 +69,46 @@ pub fn writeSourceMem(
             allocator,
             reconciledZkcfgRecord,
         ),
+    );
+}
+
+pub fn getKeyValuePair(
+    allocator: std.mem.Allocator,
+    reconciledZkcfgRecord: reconciled.ZkcfgRecord,
+    key: decodeTypes.Bytes,
+) !?decodeTypes.Bytes {
+    return try recordLookup.getKeyValuePair(
+        allocator,
+        reconciledZkcfgRecord,
+        key,
+    );
+}
+
+pub fn replaceKeyValuePair(
+    allocator: std.mem.Allocator,
+    reconciledZkcfgRecord: reconciled.ZkcfgRecord,
+    key: decodeTypes.Bytes,
+    value: decodeTypes.Bytes,
+) !reconciled.ZkcfgRecord {
+    return try recordLookup.replaceKeyValuePair(
+        allocator,
+        reconciledZkcfgRecord,
+        key,
+        value,
+    );
+}
+
+pub fn appendKeyValuePair(
+    allocator: std.mem.Allocator,
+    reconciledZkcfgRecord: reconciled.ZkcfgRecord,
+    key: decodeTypes.Bytes,
+    value: decodeTypes.Bytes,
+) !reconciled.ZkcfgRecord {
+    return try recordLookup.appendKeyValuePair(
+        allocator,
+        reconciledZkcfgRecord,
+        key,
+        value,
     );
 }
 
