@@ -151,7 +151,13 @@ pub fn reconcileZkcfgRecord(
                             allocator,
                             reconciled.Slot{
                                 .position = nextPosition,
-                                .keyValuePair = keyValuePairRecord,
+                                .keyValuePair = reconciled.KeyValuePair{
+                                    .slotChain = frontmatterSlot.slotChain,
+                                    .key = keyValuePairRecord.key,
+                                    .colon = keyValuePairRecord.colon,
+                                    .space = keyValuePairRecord.space,
+                                    .value = keyValuePairRecord.value,
+                                },
                             },
                         );
                     } else if (frontmatterSlot.closingIndicator) |closingIndicatorRecord| {

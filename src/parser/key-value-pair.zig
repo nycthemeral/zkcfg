@@ -61,11 +61,16 @@ pub fn recognizeKeyValuePair(
                     allocator,
                     frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.colon,
                 );
+                keyValuePair.keyHash = (keyValuePair.keyHash ^
+                    frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.colon) *%
+                    parserTypes.KeyHashParameters.prime;
                 keyValuePair.keyLocation.end = keyValuePair.colonPosition;
                 keyValuePair.keyValuePairLocation.end = keyValuePair.colonPosition;
             }
         } else if (cursorOps.currentCodePoint(scanCursor)) |key| {
             try keyValuePair.key.append(allocator, key);
+            keyValuePair.keyHash =
+                (keyValuePair.keyHash ^ key) *% parserTypes.KeyHashParameters.prime;
             keyValuePair.keyLocation.end = scanCursor.position;
             keyValuePair.keyValuePairLocation.end = scanCursor.position;
             scanCursor = cursorOps.advanceCodePoint(scanCursor);

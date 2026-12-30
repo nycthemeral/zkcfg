@@ -3,6 +3,7 @@ const parserTypes = @import("../types/parser-types.zig");
 const frontmatterTypes = @import("../types/frontmatter-types.zig");
 const frontmatter = @import("../records/frontmatter.zig");
 const keyValuePair = @import("../records/key-value-pair.zig");
+const lineEnding = @import("../records/line-ending.zig");
 const openingIndicatorParser = @import("../parser/opening-indicator.zig");
 const closingIndicatorParser = @import("../parser/closing-indicator.zig");
 const keyValuePairParser = @import("../parser/key-value-pair.zig");
@@ -140,26 +141,30 @@ pub fn zkSourceScan(
                         if (recognizedClosingIndicator.closingIndicator
                             .closingIndicatorFirstPosition) |recordedClosingIndicatorPosition|
                         {
-                            if (frontmatterTypes.Frontmatter.Content.requiresContent and
-                                recordedClosingIndicatorPosition.lineNumber ==
-                                    recordedOpeningIndicatorPosition.lineNumber + 1)
-                            {
-                                try recognizedFrontmatter.alarms0016.append(
-                                    allocator,
-                                    frontmatter.Record.Alarm0016{
-                                        .alarmPosition = recordedClosingIndicatorPosition,
-                                    },
-                                );
-                            } else if (!frontmatterTypes.Frontmatter.Content.allowsEmptyContent) {
-                                try recognizedFrontmatter.alarms0017.append(
-                                    allocator,
-                                    frontmatter.Record.Alarm0017{
-                                        .alarmLocation = parserTypes.ContentLocation{
-                                            .beginning = recordedClosingIndicatorPosition,
-                                            .end = recordedClosingIndicatorPosition,
+                            if (lineEndingPosition(
+                                recognizedFrontmatter.lineEndings.last(),
+                            )) |recordedLineEndingPosition| {
+                                if (frontmatterTypes.Frontmatter.Content.requiresContent and
+                                    recordedLineEndingPosition.lineNumber ==
+                                        recordedOpeningIndicatorPosition.lineNumber)
+                                {
+                                    try recognizedFrontmatter.alarms0016.append(
+                                        allocator,
+                                        frontmatter.Record.Alarm0016{
+                                            .alarmPosition = recordedClosingIndicatorPosition,
                                         },
-                                    },
-                                );
+                                    );
+                                } else if (!frontmatterTypes.Frontmatter.Content.allowsEmptyContent) {
+                                    try recognizedFrontmatter.alarms0017.append(
+                                        allocator,
+                                        frontmatter.Record.Alarm0017{
+                                            .alarmLocation = parserTypes.ContentLocation{
+                                                .beginning = recordedClosingIndicatorPosition,
+                                                .end = recordedClosingIndicatorPosition,
+                                            },
+                                        },
+                                    );
+                                }
                             }
                         }
                     }
@@ -185,16 +190,41 @@ pub fn zkSourceScan(
                     recognizedKeyValuePair.keyValuePair.keyValuePairLocation.beginning;
             }
 
-            if (frontmatterTypes.Frontmatter.Rules.prohibitsDuplicateKeys) {
-                if (findDuplicateKeyPosition(
-                    recognizedFrontmatter,
-                    recognizedKeyValuePair.keyValuePair,
-                )) |duplicateKeyPosition| {
-                    try recognizedFrontmatter.alarms0030.append(
+            if (frontmatterTypes.Frontmatter.Rules.prohibitsDuplicateKeys and
+                recognizedKeyValuePair.keyValuePair.colon ==
+                    frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.colon and
+                recognizedKeyValuePair.keyValuePair.space ==
+                    frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.space)
+            {
+                if (recognizedFrontmatter.seenKeys.get(
+                    recognizedKeyValuePair.keyValuePair.keyHash,
+                )) |recordedKey| {
+                    if (matchKeyPosition(
+                        recordedKey,
+                        recognizedKeyValuePair.keyValuePair,
+                    )) |duplicateKeyPosition| {
+                        try recognizedFrontmatter.alarms0030.append(
+                            allocator,
+                            frontmatter.Record.Alarm0030{
+                                .alarmPosition = duplicateKeyPosition,
+                            },
+                        );
+                    } else if (findDuplicateKeyPosition(
+                        recognizedFrontmatter,
+                        recognizedKeyValuePair.keyValuePair,
+                    )) |duplicateKeyPosition| {
+                        try recognizedFrontmatter.alarms0030.append(
+                            allocator,
+                            frontmatter.Record.Alarm0030{
+                                .alarmPosition = duplicateKeyPosition,
+                            },
+                        );
+                    }
+                } else {
+                    try recognizedFrontmatter.seenKeys.put(
                         allocator,
-                        frontmatter.Record.Alarm0030{
-                            .alarmPosition = duplicateKeyPosition,
-                        },
+                        recognizedKeyValuePair.keyValuePair.keyHash,
+                        recognizedKeyValuePair.keyValuePair.key.items,
                     );
                 }
             }
@@ -328,48 +358,67 @@ pub fn zkSourceScan(
     return recognizedFrontmatter;
 }
 
+fn matchKeyPosition(
+    recordedKey: parserTypes.VarCodePoints,
+    recognizedKeyValuePair: keyValuePair.Record,
+) ?parserTypes.Position {
+    var recordedKeyDeque: parserTypes.CodePointDeque =
+        parserTypes.KeyDeque.fromVarCodePoints(recordedKey);
+    var recognizedKeyDeque: parserTypes.CodePointDeque =
+        parserTypes.KeyDeque.fromVarCodePoints(recognizedKeyValuePair.key.items);
+
+    if (recordedKeyDeque.front() == null and
+        recognizedKeyDeque.front() == null)
+    {
+        return recognizedKeyValuePair.keyLocation.beginning;
+    }
+
+    while (recordedKeyDeque.front() != null and
+        recordedKeyDeque.front() == recognizedKeyDeque.front())
+    {
+        if (recordedKeyDeque.popFront() != null and
+            recognizedKeyDeque.popFront() != null)
+        {
+            if (recordedKeyDeque.front() == null and
+                recognizedKeyDeque.front() == null)
+            {
+                return recognizedKeyValuePair.keyLocation.beginning;
+            }
+        }
+    }
+
+    return null;
+}
+
+fn lineEndingPosition(
+    lineEndingRecord: ?lineEnding.Record,
+) ?parserTypes.Position {
+    if (lineEndingRecord) |recognizedLineEnding| {
+        if (recognizedLineEnding.carriageReturnPosition) |carriageReturnPosition| {
+            return carriageReturnPosition;
+        }
+        return recognizedLineEnding.lineFeedPosition;
+    }
+    return null;
+}
+
 fn findDuplicateKeyPosition(
     recognizedFrontmatter: frontmatter.Record,
     recognizedKeyValuePair: keyValuePair.Record,
 ) ?parserTypes.Position {
-    if (!(recognizedKeyValuePair.colon ==
-        frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.colon and
-        recognizedKeyValuePair.space ==
-            frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.space))
-    {
-        return null;
-    }
-
     for (recognizedFrontmatter.slots.items) |frontmatterSlot| {
         if (frontmatterSlot.keyValuePair) |recordedKeyValuePair| {
             if (recordedKeyValuePair.colon ==
                 frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.colon and
                 recordedKeyValuePair.space ==
-                    frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.space)
+                    frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.space and
+                recordedKeyValuePair.keyHash == recognizedKeyValuePair.keyHash)
             {
-                var recordedKeyDeque: parserTypes.CodePointDeque =
-                    parserTypes.KeyDeque.fromVarCodePoints(recordedKeyValuePair.key.items);
-                var recognizedKeyDeque: parserTypes.CodePointDeque =
-                    parserTypes.KeyDeque.fromVarCodePoints(recognizedKeyValuePair.key.items);
-
-                if (recordedKeyDeque.front() == null and
-                    recognizedKeyDeque.front() == null)
-                {
-                    return recognizedKeyValuePair.keyLocation.beginning;
-                }
-
-                while (recordedKeyDeque.front() != null and
-                    recordedKeyDeque.front() == recognizedKeyDeque.front())
-                {
-                    if (recordedKeyDeque.popFront() != null and
-                        recognizedKeyDeque.popFront() != null)
-                    {
-                        if (recordedKeyDeque.front() == null and
-                            recognizedKeyDeque.front() == null)
-                        {
-                            return recognizedKeyValuePair.keyLocation.beginning;
-                        }
-                    }
+                if (matchKeyPosition(
+                    recordedKeyValuePair.key.items,
+                    recognizedKeyValuePair,
+                )) |duplicateKeyPosition| {
+                    return duplicateKeyPosition;
                 }
             }
         }

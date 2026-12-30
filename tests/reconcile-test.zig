@@ -47,9 +47,11 @@ test "reconcile: valid frontmatter verifies every slot, position, slotChain, and
     try std.testing.expectEqual(@as(usize, 0), opening.unexpectedContentAfterThird.items.len);
 
     const firstPair = run.reconciled.slots.items[2].keyValuePair.?;
+    try std.testing.expectEqualSlices(usize, &[_]usize{ 0, 2 }, &firstPair.slotChain.slots);
     try h.expectCodePoints("title", firstPair.key.items);
     try h.expectCodePoints("zkcfg", firstPair.value.items);
     const secondPair = run.reconciled.slots.items[4].keyValuePair.?;
+    try std.testing.expectEqualSlices(usize, &[_]usize{ 0, 3 }, &secondPair.slotChain.slots);
     try h.expectCodePoints("count", secondPair.key.items);
     try h.expectCodePoints("42", secondPair.value.items);
 

@@ -16,6 +16,13 @@ pub const CodePoints = []const CodePoint;
 pub const VarCodePoints = []CodePoint;
 pub const DocumentBuffer = CodePoints;
 pub const CodePointDeque = std.Deque(CodePoint);
+pub const KeyHash = u64;
+pub const SeenKeyMap = std.AutoHashMapUnmanaged(KeyHash, VarCodePoints);
+
+pub const KeyHashParameters = struct {
+    pub const offsetBasis: KeyHash = 0xcbf29ce484222325;
+    pub const prime: KeyHash = 0x100000001b3;
+};
 
 pub const Whitespace = struct {
     pub const space: CodePoint = ' ';

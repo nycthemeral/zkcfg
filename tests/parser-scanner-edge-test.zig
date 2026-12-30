@@ -248,3 +248,27 @@ test "alarms: all 17 alarm IDs populate exact condition, cause, and location bou
     );
     try expectAlarmMetadata(unclosedRec.alarms, 24, 1, 4, A.Alarm0024.condition, A.Alarm0024.cause);
 }
+
+test "document: large frontmatter detects duplicate keys and ignores malformed pairs" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+
+    var raw: std.ArrayList(u8) = .empty;
+    try raw.appendSlice(allocator, "===\n");
+    try raw.appendSlice(allocator, "key0\n");
+    var index: usize = 0;
+    while (index < 1000) : (index += 1) {
+        var lineBuf: [32]u8 = undefined;
+        const line = try std.fmt.bufPrint(&lineBuf, "key{d}: value-{d}\n", .{ index, index });
+        try raw.appendSlice(allocator, line);
+    }
+    try raw.appendSlice(allocator, "key0: dup-first\n");
+    try raw.appendSlice(allocator, "key999: dup-last\n");
+    try raw.appendSlice(allocator, "===\n");
+
+    const buffer = try h.toCodePoints(allocator, raw.items);
+    const record = try zkcfg.parser.zkSourceScan(allocator, buffer);
+    try h.expectAlarmIds(record.alarms, &[_]usize{ 25, 30, 30 });
+    try std.testing.expectEqual(@as(usize, 1000), record.seenKeys.count());
+}

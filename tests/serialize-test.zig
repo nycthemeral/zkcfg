@@ -343,17 +343,18 @@ test "serialize unit: synthetic empty slot, null fields, and combined fields" {
     });
 
     // Key-value pairs with colon-only, space-only, and completely empty fields.
-    var colonOnly = zkcfg.keyValuePairRecord.Record.init(pos);
+    const chain = zkcfg.parserTypes.SlotChain.column0Slots.column0Chain(0);
+    var colonOnly = zkcfg.reconciled.KeyValuePair.init(chain);
     colonOnly.colon = ':';
     try rec.slots.append(allocator, .{ .position = pos, .keyValuePair = colonOnly });
 
-    var spaceOnly = zkcfg.keyValuePairRecord.Record.init(pos);
+    var spaceOnly = zkcfg.reconciled.KeyValuePair.init(chain);
     spaceOnly.space = ' ';
     try rec.slots.append(allocator, .{ .position = pos, .keyValuePair = spaceOnly });
 
     try rec.slots.append(allocator, .{
         .position = pos,
-        .keyValuePair = zkcfg.keyValuePairRecord.Record.init(pos),
+        .keyValuePair = zkcfg.reconciled.KeyValuePair.init(chain),
     });
 
     const serialized = try zkcfg.serialize.serializeZkcfgRecord(allocator, rec);

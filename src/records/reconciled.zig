@@ -11,7 +11,6 @@ const postLineEnding = @import("post-line-ending.zig");
 const postContent = @import("post-content.zig");
 const openingIndicator = @import("opening-indicator.zig");
 const closingIndicator = @import("closing-indicator.zig");
-const keyValuePair = @import("key-value-pair.zig");
 
 pub const OpeningIndicator = struct {
     slotChain: parserTypes.SlotChain.column0Slots,
@@ -51,6 +50,22 @@ pub const ClosingIndicator = struct {
     }
 };
 
+pub const KeyValuePair = struct {
+    slotChain: parserTypes.SlotChain.column0Slots,
+    key: std.ArrayList(parserTypes.CodePoint),
+    colon: ?parserTypes.CodePoint = null,
+    space: ?parserTypes.CodePoint = null,
+    value: std.ArrayList(parserTypes.CodePoint),
+
+    pub fn init(slotChain: parserTypes.SlotChain.column0Slots) KeyValuePair {
+        return KeyValuePair{
+            .slotChain = slotChain,
+            .key = std.ArrayList(parserTypes.CodePoint).empty,
+            .value = std.ArrayList(parserTypes.CodePoint).empty,
+        };
+    }
+};
+
 pub const Slot = struct {
     position: parserTypes.Position,
     leadingWhitespace: ?leadingWhitespace.Record = null,
@@ -58,7 +73,7 @@ pub const Slot = struct {
     precedingLineEnding: ?precedingLineEnding.Record = null,
     openingIndicator: ?OpeningIndicator = null,
     lineEnding: ?lineEnding.Record = null,
-    keyValuePair: ?keyValuePair.Record = null,
+    keyValuePair: ?KeyValuePair = null,
     closingIndicator: ?ClosingIndicator = null,
     postContent: ?postContent.Record = null,
     postLineEnding: ?postLineEnding.Record = null,
