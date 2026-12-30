@@ -389,3 +389,64 @@ test "encode unit: EncodedSource.init, OrderedSource defaults, and RebuiltSource
     try std.testing.expectEqual(@as(usize, 0), rebuiltUtf8.sourceBytes.len);
     try std.testing.expectEqual(@as(usize, 0), rebuiltUtf8.bytes.items.len);
 }
+
+test "encode: editing, removing, inserting U+FFFD, or reordering slots preserves faults in untouched slots" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+
+    // 1) Replacing a faulty value with clean text preserves faults in later slots.
+    {
+        var run = try rh.decodeParseAndReconcile(allocator, "===\na: \xF1\nb: \xF2\n===\n");
+        var firstPair = run.reconciled.slots.items[2].keyValuePair.?;
+        firstPair.value = .empty;
+        for (try h.toCodePoints(allocator, "ok")) |cp| {
+            try firstPair.value.append(allocator, cp);
+        }
+        run.reconciled.slots.items[2].keyValuePair = firstPair;
+
+        const serialized = try zkcfg.serialize.serializeZkcfgRecord(allocator, run.reconciled);
+        const rebuilt = try zkcfg.encode.encodeSource(allocator, serialized);
+        try std.testing.expectEqualSlices(u8, "===\na: ok\nb: \xF2\n===\n", rebuilt.sourceBytes);
+    }
+
+    // 2) Inserting a literal U+FFFD into an earlier clean slot preserves faults in later slots.
+    {
+        var run = try rh.decodeParseAndReconcile(allocator, "===\na: ok\nb: \xF2\n===\n");
+        var firstPair = run.reconciled.slots.items[2].keyValuePair.?;
+        firstPair.value = .empty;
+        try firstPair.value.append(allocator, std.unicode.replacement_character);
+        run.reconciled.slots.items[2].keyValuePair = firstPair;
+
+        const serialized = try zkcfg.serialize.serializeZkcfgRecord(allocator, run.reconciled);
+        const rebuilt = try zkcfg.encode.encodeSource(allocator, serialized);
+        try std.testing.expectEqualSlices(
+            u8,
+            "===\na: \xEF\xBF\xBD\nb: \xF2\n===\n",
+            rebuilt.sourceBytes,
+        );
+    }
+
+    // 3) Deleting an earlier faulty slot preserves faults in later slots.
+    {
+        var run = try rh.decodeParseAndReconcile(allocator, "===\na: \xF1\nb: \xF2\n===\n");
+        _ = run.reconciled.slots.orderedRemove(2);
+        _ = run.reconciled.slots.orderedRemove(2);
+
+        const serialized = try zkcfg.serialize.serializeZkcfgRecord(allocator, run.reconciled);
+        const rebuilt = try zkcfg.encode.encodeSource(allocator, serialized);
+        try std.testing.expectEqualSlices(u8, "===\nb: \xF2\n===\n", rebuilt.sourceBytes);
+    }
+
+    // 4) Swapping two faulty slots moves each slot's fault origins with it.
+    {
+        var run = try rh.decodeParseAndReconcile(allocator, "===\na: \xF1\nb: \xF2\n===\n");
+        const firstSlot = run.reconciled.slots.items[2];
+        run.reconciled.slots.items[2] = run.reconciled.slots.items[4];
+        run.reconciled.slots.items[4] = firstSlot;
+
+        const serialized = try zkcfg.serialize.serializeZkcfgRecord(allocator, run.reconciled);
+        const rebuilt = try zkcfg.encode.encodeSource(allocator, serialized);
+        try std.testing.expectEqualSlices(u8, "===\nb: \xF2\na: \xF1\n===\n", rebuilt.sourceBytes);
+    }
+}

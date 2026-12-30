@@ -284,27 +284,6 @@ pub fn zkSourceScan(
                 },
             );
             scanCursor = recognizedOpeningIndicator.cursor;
-
-            if (lineEndingParser.recognizeLineEnding(
-                scanCursor,
-            )) |recognizedLineEnding| {
-                try recognizedFrontmatter.lineEndings.append(
-                    allocator,
-                    recognizedLineEnding.lineEnding,
-                );
-                scanCursor = recognizedLineEnding.cursor;
-                scanCursor = cursorOps.advanceCursorLine(scanCursor);
-            }
-        } else if (try postLineEndingParser.recognizePostLineEnding(
-            allocator,
-            scanCursor,
-        )) |recognizedPostLineEnding| {
-            try recognizedFrontmatter.postLineEndings.append(
-                allocator,
-                recognizedPostLineEnding.postLineEnding,
-            );
-            scanCursor = recognizedPostLineEnding.cursor;
-            scanCursor = cursorOps.advanceCursorLine(scanCursor);
         } else {
             while (try postContentParser.recognizePostContent(
                 allocator,
@@ -316,17 +295,18 @@ pub fn zkSourceScan(
                 );
                 scanCursor = recognizedPostContent.cursor;
             }
+        }
 
-            if (lineEndingParser.recognizeLineEnding(
-                scanCursor,
-            )) |recognizedLineEnding| {
-                try recognizedFrontmatter.lineEndings.append(
-                    allocator,
-                    recognizedLineEnding.lineEnding,
-                );
-                scanCursor = recognizedLineEnding.cursor;
-                scanCursor = cursorOps.advanceCursorLine(scanCursor);
-            }
+        if (try postLineEndingParser.recognizePostLineEnding(
+            allocator,
+            scanCursor,
+        )) |recognizedPostLineEnding| {
+            try recognizedFrontmatter.postLineEndings.append(
+                allocator,
+                recognizedPostLineEnding.postLineEnding,
+            );
+            scanCursor = recognizedPostLineEnding.cursor;
+            scanCursor = cursorOps.advanceCursorLine(scanCursor);
         }
     }
 

@@ -1,4 +1,5 @@
 const std = @import("std");
+const decodeTypes = @import("../types/decode-types.zig");
 const parserTypes = @import("../types/parser-types.zig");
 const frontmatter = @import("../records/frontmatter.zig");
 const leadingWhitespace = @import("../records/leading-whitespace.zig");
@@ -29,6 +30,8 @@ pub fn reconcileZkcfgRecord(
         parserTypes.PostContentDeque.fromFrontmatter(parseResult.frontmatter);
     var slotsDeque: parserTypes.ZkcfgRecordDeque =
         parserTypes.SlotDeque.fromFrontmatter(parseResult.frontmatter);
+    var faultReplacementOriginsDeque: decodeTypes.FaultReplacementOriginDeque =
+        parseResult.faultReplacementOrigins;
 
     while (earliestFrontPosition(
         leadingWhitespaceDeque.front(),
@@ -44,13 +47,9 @@ pub fn reconcileZkcfgRecord(
                 frontPosition.columnNumber == nextPosition.columnNumber)
             {
                 if (leadingWhitespaceDeque.popFront()) |leadingWhitespaceRecord| {
-                    try reconciledZkcfgRecord.slots.append(
-                        allocator,
-                        reconciled.Slot{
-                            .position = nextPosition,
-                            .leadingWhitespace = leadingWhitespaceRecord,
-                        },
-                    );
+                    var reconciledSlot: reconciled.Slot = reconciled.Slot.init(nextPosition);
+                    reconciledSlot.leadingWhitespace = leadingWhitespaceRecord;
+                    try reconciledZkcfgRecord.slots.append(allocator, reconciledSlot);
                 }
             }
         }
@@ -59,13 +58,9 @@ pub fn reconcileZkcfgRecord(
                 frontPosition.columnNumber == nextPosition.columnNumber)
             {
                 if (lineEndingsDeque.popFront()) |lineEndingRecord| {
-                    try reconciledZkcfgRecord.slots.append(
-                        allocator,
-                        reconciled.Slot{
-                            .position = nextPosition,
-                            .lineEnding = lineEndingRecord,
-                        },
-                    );
+                    var reconciledSlot: reconciled.Slot = reconciled.Slot.init(nextPosition);
+                    reconciledSlot.lineEnding = lineEndingRecord;
+                    try reconciledZkcfgRecord.slots.append(allocator, reconciledSlot);
                 }
             }
         }
@@ -74,13 +69,9 @@ pub fn reconcileZkcfgRecord(
                 frontPosition.columnNumber == nextPosition.columnNumber)
             {
                 if (precedingLineEndingsDeque.popFront()) |precedingLineEndingRecord| {
-                    try reconciledZkcfgRecord.slots.append(
-                        allocator,
-                        reconciled.Slot{
-                            .position = nextPosition,
-                            .precedingLineEnding = precedingLineEndingRecord,
-                        },
-                    );
+                    var reconciledSlot: reconciled.Slot = reconciled.Slot.init(nextPosition);
+                    reconciledSlot.precedingLineEnding = precedingLineEndingRecord;
+                    try reconciledZkcfgRecord.slots.append(allocator, reconciledSlot);
                 }
             }
         }
@@ -89,13 +80,19 @@ pub fn reconcileZkcfgRecord(
                 frontPosition.columnNumber == nextPosition.columnNumber)
             {
                 if (precedingContentDeque.popFront()) |precedingContentRecord| {
-                    try reconciledZkcfgRecord.slots.append(
-                        allocator,
-                        reconciled.Slot{
-                            .position = nextPosition,
-                            .precedingContent = precedingContentRecord,
-                        },
-                    );
+                    var reconciledSlot: reconciled.Slot = reconciled.Slot.init(nextPosition);
+                    reconciledSlot.precedingContent = precedingContentRecord;
+                    if (precedingContentRecord.precedingContent ==
+                        std.unicode.replacement_character)
+                    {
+                        if (faultReplacementOriginsDeque.popFront()) |faultOrigin| {
+                            try reconciledSlot.faultReplacementOrigins.pushBack(
+                                allocator,
+                                faultOrigin,
+                            );
+                        }
+                    }
+                    try reconciledZkcfgRecord.slots.append(allocator, reconciledSlot);
                 }
             }
         }
@@ -104,13 +101,9 @@ pub fn reconcileZkcfgRecord(
                 frontPosition.columnNumber == nextPosition.columnNumber)
             {
                 if (postLineEndingsDeque.popFront()) |postLineEndingRecord| {
-                    try reconciledZkcfgRecord.slots.append(
-                        allocator,
-                        reconciled.Slot{
-                            .position = nextPosition,
-                            .postLineEnding = postLineEndingRecord,
-                        },
-                    );
+                    var reconciledSlot: reconciled.Slot = reconciled.Slot.init(nextPosition);
+                    reconciledSlot.postLineEnding = postLineEndingRecord;
+                    try reconciledZkcfgRecord.slots.append(allocator, reconciledSlot);
                 }
             }
         }
@@ -119,13 +112,17 @@ pub fn reconcileZkcfgRecord(
                 frontPosition.columnNumber == nextPosition.columnNumber)
             {
                 if (postContentDeque.popFront()) |postContentRecord| {
-                    try reconciledZkcfgRecord.slots.append(
-                        allocator,
-                        reconciled.Slot{
-                            .position = nextPosition,
-                            .postContent = postContentRecord,
-                        },
-                    );
+                    var reconciledSlot: reconciled.Slot = reconciled.Slot.init(nextPosition);
+                    reconciledSlot.postContent = postContentRecord;
+                    if (postContentRecord.postContent == std.unicode.replacement_character) {
+                        if (faultReplacementOriginsDeque.popFront()) |faultOrigin| {
+                            try reconciledSlot.faultReplacementOrigins.pushBack(
+                                allocator,
+                                faultOrigin,
+                            );
+                        }
+                    }
+                    try reconciledZkcfgRecord.slots.append(allocator, reconciledSlot);
                 }
             }
         }
@@ -135,43 +132,77 @@ pub fn reconcileZkcfgRecord(
             {
                 if (slotsDeque.popFront()) |frontmatterSlot| {
                     if (frontmatterSlot.openingIndicator) |openingIndicatorRecord| {
-                        try reconciledZkcfgRecord.slots.append(
-                            allocator,
-                            reconciled.Slot{
-                                .position = nextPosition,
-                                .openingIndicator = try reconcileIndicator.reconcileOpeningIndicator(
-                                    allocator,
-                                    frontmatterSlot.slotChain,
-                                    openingIndicatorRecord,
-                                ),
-                            },
-                        );
+                        var reconciledSlot: reconciled.Slot = reconciled.Slot.init(nextPosition);
+                        reconciledSlot.openingIndicator =
+                            try reconcileIndicator.reconcileOpeningIndicator(
+                                allocator,
+                                frontmatterSlot.slotChain,
+                                openingIndicatorRecord,
+                            );
+                        for (openingIndicatorRecord.unexpectedContent.items) |unexpectedContent| {
+                            if (unexpectedContent.unexpectedContent ==
+                                std.unicode.replacement_character)
+                            {
+                                if (faultReplacementOriginsDeque.popFront()) |faultOrigin| {
+                                    try reconciledSlot.faultReplacementOrigins.pushBack(
+                                        allocator,
+                                        faultOrigin,
+                                    );
+                                }
+                            }
+                        }
+                        try reconciledZkcfgRecord.slots.append(allocator, reconciledSlot);
                     } else if (frontmatterSlot.keyValuePair) |keyValuePairRecord| {
-                        try reconciledZkcfgRecord.slots.append(
-                            allocator,
-                            reconciled.Slot{
-                                .position = nextPosition,
-                                .keyValuePair = reconciled.KeyValuePair{
-                                    .slotChain = frontmatterSlot.slotChain,
-                                    .key = keyValuePairRecord.key,
-                                    .colon = keyValuePairRecord.colon,
-                                    .space = keyValuePairRecord.space,
-                                    .value = keyValuePairRecord.value,
-                                },
-                            },
-                        );
+                        var reconciledSlot: reconciled.Slot = reconciled.Slot.init(nextPosition);
+                        reconciledSlot.keyValuePair = reconciled.KeyValuePair{
+                            .slotChain = frontmatterSlot.slotChain,
+                            .key = keyValuePairRecord.key,
+                            .colon = keyValuePairRecord.colon,
+                            .space = keyValuePairRecord.space,
+                            .value = keyValuePairRecord.value,
+                        };
+                        for (keyValuePairRecord.key.items) |key| {
+                            if (key == std.unicode.replacement_character) {
+                                if (faultReplacementOriginsDeque.popFront()) |faultOrigin| {
+                                    try reconciledSlot.faultReplacementOrigins.pushBack(
+                                        allocator,
+                                        faultOrigin,
+                                    );
+                                }
+                            }
+                        }
+                        for (keyValuePairRecord.value.items) |value| {
+                            if (value == std.unicode.replacement_character) {
+                                if (faultReplacementOriginsDeque.popFront()) |faultOrigin| {
+                                    try reconciledSlot.faultReplacementOrigins.pushBack(
+                                        allocator,
+                                        faultOrigin,
+                                    );
+                                }
+                            }
+                        }
+                        try reconciledZkcfgRecord.slots.append(allocator, reconciledSlot);
                     } else if (frontmatterSlot.closingIndicator) |closingIndicatorRecord| {
-                        try reconciledZkcfgRecord.slots.append(
-                            allocator,
-                            reconciled.Slot{
-                                .position = nextPosition,
-                                .closingIndicator = try reconcileIndicator.reconcileClosingIndicator(
-                                    allocator,
-                                    frontmatterSlot.slotChain,
-                                    closingIndicatorRecord,
-                                ),
-                            },
-                        );
+                        var reconciledSlot: reconciled.Slot = reconciled.Slot.init(nextPosition);
+                        reconciledSlot.closingIndicator =
+                            try reconcileIndicator.reconcileClosingIndicator(
+                                allocator,
+                                frontmatterSlot.slotChain,
+                                closingIndicatorRecord,
+                            );
+                        for (closingIndicatorRecord.unexpectedContent.items) |unexpectedContent| {
+                            if (unexpectedContent.unexpectedContent ==
+                                std.unicode.replacement_character)
+                            {
+                                if (faultReplacementOriginsDeque.popFront()) |faultOrigin| {
+                                    try reconciledSlot.faultReplacementOrigins.pushBack(
+                                        allocator,
+                                        faultOrigin,
+                                    );
+                                }
+                            }
+                        }
+                        try reconciledZkcfgRecord.slots.append(allocator, reconciledSlot);
                     }
                 }
             }

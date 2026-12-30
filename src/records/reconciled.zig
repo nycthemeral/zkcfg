@@ -77,6 +77,14 @@ pub const Slot = struct {
     closingIndicator: ?ClosingIndicator = null,
     postContent: ?postContent.Record = null,
     postLineEnding: ?postLineEnding.Record = null,
+    faultReplacementOrigins: decodeTypes.FaultReplacementOriginDeque,
+
+    pub fn init(position: parserTypes.Position) Slot {
+        return Slot{
+            .position = position,
+            .faultReplacementOrigins = decodeTypes.FaultReplacementOriginDeque.empty,
+        };
+    }
 };
 
 pub const ZkcfgRecord = struct {
@@ -87,7 +95,6 @@ pub const ZkcfgRecord = struct {
     utf16Faults: decodeTypes.WordDeque,
     utf32Faults: decodeTypes.PackedDwordDeque,
     trailingBytes: ?decodeTypes.ByteDeque,
-    faultReplacementOrigins: decodeTypes.FaultReplacementOriginDeque,
     alarms: alarmRecord.List,
     slots: std.ArrayList(Slot),
 
@@ -100,7 +107,6 @@ pub const ZkcfgRecord = struct {
             .utf16Faults = parseResult.utf16Faults,
             .utf32Faults = parseResult.utf32Faults,
             .trailingBytes = parseResult.trailingBytes,
-            .faultReplacementOrigins = parseResult.faultReplacementOrigins,
             .alarms = parseResult.frontmatter.alarms,
             .slots = std.ArrayList(Slot).empty,
         };

@@ -112,7 +112,7 @@ test "reconcile: all nine slot kinds interleave in exact document order with pos
         .{ .kind = .postContent, .lineNumber = 6, .columnNumber = 2 },
         .{ .kind = .postContent, .lineNumber = 6, .columnNumber = 3 },
         .{ .kind = .postContent, .lineNumber = 6, .columnNumber = 4 },
-        .{ .kind = .lineEnding, .lineNumber = 6, .columnNumber = 5 },
+        .{ .kind = .postLineEnding, .lineNumber = 6, .columnNumber = 5 },
     }, run.reconciled.slots.items);
 
     try std.testing.expectEqual(
@@ -126,7 +126,7 @@ test "reconcile: all nine slot kinds interleave in exact document order with pos
     try std.testing.expectEqual(@as(usize, 4), h.countAlarm(run.reconciled.alarms, 1));
     try std.testing.expectEqual(@as(usize, 2), h.countAlarm(run.reconciled.alarms, 11));
     try std.testing.expectEqual(@as(usize, 1), h.countAlarm(run.reconciled.alarms, 12));
-    try std.testing.expectEqual(@as(usize, 6), h.countAlarm(run.reconciled.alarms, 20));
+    try std.testing.expectEqual(@as(usize, 7), h.countAlarm(run.reconciled.alarms, 20));
 }
 
 test "reconcile: standalone CR, LF, and CRLF line endings across preceding, body, and post" {
@@ -274,7 +274,7 @@ test "reconcile: preceding-only, unclosed, empty-fence, and multi-fence document
     );
     try rh.expectReconciledInvariants(arena.allocator(), multiFence);
     try std.testing.expectEqual(@as(usize, 2), h.countAlarm(multiFence.reconciled.alarms, 13));
-    try std.testing.expectEqual(@as(usize, 5), h.countAlarm(multiFence.reconciled.alarms, 20));
+    try std.testing.expectEqual(@as(usize, 8), h.countAlarm(multiFence.reconciled.alarms, 20));
     try std.testing.expect(multiFence.reconciled.slots.items[6].openingIndicator != null);
     try h.expectPosition(3, 0, multiFence.reconciled.slots.items[6].position);
     try std.testing.expect(multiFence.reconciled.slots.items[13].openingIndicator != null);
@@ -418,4 +418,43 @@ test "reconcile: complex mixed interrupted inputs satisfy all invariants" {
         const run = try rh.decodeParseAndReconcile(arena.allocator(), raw);
         try rh.expectReconciledInvariants(arena.allocator(), run);
     }
+}
+
+test "reconcile: attaches faultReplacementOrigins per slot across all content slot kinds" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+
+    // Faults in precedingContent (0xF1), openingIndicator (0xF2),
+    // keyValuePair key (0xF3) + value (literal U+FFFD, 0xF4),
+    // closingIndicator (0xF5), and postContent (0xF6).
+    const raw =
+        "\xF1\n" ++
+        "===\xF2\n" ++
+        "k\xF3: \xEF\xBF\xBD\xF4\n" ++
+        "===\xF5\n" ++
+        "\xF6";
+    const run = try rh.decodeParseAndReconcile(arena.allocator(), raw);
+    try rh.expectReconciledInvariants(arena.allocator(), run);
+
+    try h.expectFaultReplacementOrigins(&[_]h.ExpectedFaultOrigin{
+        .{ .utf8 = 0xF1 },
+    }, run.reconciled.slots.items[0].faultReplacementOrigins);
+    try h.expectFaultReplacementOrigins(
+        &[_]h.ExpectedFaultOrigin{},
+        run.reconciled.slots.items[1].faultReplacementOrigins,
+    );
+    try h.expectFaultReplacementOrigins(&[_]h.ExpectedFaultOrigin{
+        .{ .utf8 = 0xF2 },
+    }, run.reconciled.slots.items[2].faultReplacementOrigins);
+    try h.expectFaultReplacementOrigins(&[_]h.ExpectedFaultOrigin{
+        .{ .utf8 = 0xF3 },
+        .{ .codePoint = 0xFFFD },
+        .{ .utf8 = 0xF4 },
+    }, run.reconciled.slots.items[4].faultReplacementOrigins);
+    try h.expectFaultReplacementOrigins(&[_]h.ExpectedFaultOrigin{
+        .{ .utf8 = 0xF5 },
+    }, run.reconciled.slots.items[6].faultReplacementOrigins);
+    try h.expectFaultReplacementOrigins(&[_]h.ExpectedFaultOrigin{
+        .{ .utf8 = 0xF6 },
+    }, run.reconciled.slots.items[8].faultReplacementOrigins);
 }

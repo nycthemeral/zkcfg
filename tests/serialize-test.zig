@@ -307,27 +307,36 @@ test "serialize unit: synthetic empty slot, null fields, and combined fields" {
     var rec = zkcfg.reconciled.ZkcfgRecord.init(rh.emptyParseResult(fm));
 
     // Empty slot and populated slots whose optional inner fields are all null.
-    try rec.slots.append(allocator, .{ .position = pos });
+    try rec.slots.append(allocator, zkcfg.reconciled.Slot.init(pos));
     try rec.slots.append(allocator, .{
         .position = pos,
         .leadingWhitespace = .{ .alarms0001 = .empty },
+        .faultReplacementOrigins = .empty,
     });
     try rec.slots.append(allocator, .{
         .position = pos,
         .precedingContent = .{ .alarms0011 = .empty },
+        .faultReplacementOrigins = .empty,
     });
     try rec.slots.append(allocator, .{
         .position = pos,
         .precedingLineEnding = .{ .alarms0012 = .empty },
+        .faultReplacementOrigins = .empty,
     });
-    try rec.slots.append(allocator, .{ .position = pos, .lineEnding = .{} });
+    try rec.slots.append(allocator, .{
+        .position = pos,
+        .lineEnding = .{},
+        .faultReplacementOrigins = .empty,
+    });
     try rec.slots.append(allocator, .{
         .position = pos,
         .postContent = .{ .alarms0020 = .empty },
+        .faultReplacementOrigins = .empty,
     });
     try rec.slots.append(allocator, .{
         .position = pos,
         .postLineEnding = .{ .alarms0020 = .empty },
+        .faultReplacementOrigins = .empty,
     });
 
     // Leading whitespace with both space and tab set emits space then tab.
@@ -340,21 +349,23 @@ test "serialize unit: synthetic empty slot, null fields, and combined fields" {
             .tab = '\t',
             .alarms0001 = .empty,
         },
+        .faultReplacementOrigins = .empty,
     });
 
     // Key-value pairs with colon-only, space-only, and completely empty fields.
     const chain = zkcfg.parserTypes.SlotChain.column0Slots.column0Chain(0);
     var colonOnly = zkcfg.reconciled.KeyValuePair.init(chain);
     colonOnly.colon = ':';
-    try rec.slots.append(allocator, .{ .position = pos, .keyValuePair = colonOnly });
+    try rec.slots.append(allocator, .{ .position = pos, .keyValuePair = colonOnly, .faultReplacementOrigins = .empty });
 
     var spaceOnly = zkcfg.reconciled.KeyValuePair.init(chain);
     spaceOnly.space = ' ';
-    try rec.slots.append(allocator, .{ .position = pos, .keyValuePair = spaceOnly });
+    try rec.slots.append(allocator, .{ .position = pos, .keyValuePair = spaceOnly, .faultReplacementOrigins = .empty });
 
     try rec.slots.append(allocator, .{
         .position = pos,
         .keyValuePair = zkcfg.reconciled.KeyValuePair.init(chain),
+        .faultReplacementOrigins = .empty,
     });
 
     const serialized = try zkcfg.serialize.serializeZkcfgRecord(allocator, rec);
@@ -403,12 +414,16 @@ test "serialize unit: synthetic partial indicators with null first position" {
         .{ .unexpectedContent = 'w' },
     );
 
-    try rec.slots.append(allocator, .{ .position = pos, .openingIndicator = openSecond });
-    try rec.slots.append(allocator, .{ .position = pos, .openingIndicator = openThird });
-    try rec.slots.append(allocator, .{ .position = pos, .openingIndicator = openOnlyUnexpected });
-    try rec.slots.append(allocator, .{ .position = pos, .closingIndicator = closeSecond });
-    try rec.slots.append(allocator, .{ .position = pos, .closingIndicator = closeThird });
-    try rec.slots.append(allocator, .{ .position = pos, .closingIndicator = closeOnlyUnexpected });
+    for ([_]zkcfg.reconciled.OpeningIndicator{ openSecond, openThird, openOnlyUnexpected }) |ind| {
+        var slot = zkcfg.reconciled.Slot.init(pos);
+        slot.openingIndicator = ind;
+        try rec.slots.append(allocator, slot);
+    }
+    for ([_]zkcfg.reconciled.ClosingIndicator{ closeSecond, closeThird, closeOnlyUnexpected }) |ind| {
+        var slot = zkcfg.reconciled.Slot.init(pos);
+        slot.closingIndicator = ind;
+        try rec.slots.append(allocator, slot);
+    }
 
     const serialized = try zkcfg.serialize.serializeZkcfgRecord(allocator, rec);
     try h.expectCodePoints("a=bc=due=fg=hw", serialized.documentBuffer);
@@ -449,6 +464,7 @@ test "serialize unit: multi-field slot follows branch priority and emits first m
         .position = pos,
         .leadingWhitespace = zkcfg.leadingWhitespaceRecord.Record.initSpace(pos, ' '),
         .lineEnding = .{ .lineFeedPosition = pos, .lineFeed = '\n' },
+        .faultReplacementOrigins = .empty,
     });
 
     const serialized = try zkcfg.serialize.serializeZkcfgRecord(allocator, rec);

@@ -34,6 +34,14 @@ fn getKeyValuePairIndex(record: zkcfg.reconciled.ZkcfgRecord, targetIndex: usize
     return null;
 }
 
+fn countFaultReplacementOrigins(record: zkcfg.reconciled.ZkcfgRecord) usize {
+    var count: usize = 0;
+    for (record.slots.items) |slot| {
+        count += slot.faultReplacementOrigins.len;
+    }
+    return count;
+}
+
 fn countAlarm(record: zkcfg.reconciled.ZkcfgRecord, id: usize) usize {
     var count: usize = 0;
     for (record.alarms.items) |alarm| {
@@ -138,12 +146,22 @@ test "public contract: parseSourceFile propagates encoding faults, trailing byte
     try std.testing.expectEqual(@as(?u16, 0xD800), record.utf16Faults.front());
     try std.testing.expectEqual(@as(usize, 1), record.trailingBytes.?.len);
     try std.testing.expectEqual(@as(?u8, 0x99), record.trailingBytes.?.front());
-    try std.testing.expectEqual(@as(usize, 2), record.faultReplacementOrigins.len);
+    try std.testing.expectEqual(@as(usize, 2), countFaultReplacementOrigins(record));
     try std.testing.expectEqual(@as(usize, 1), countAlarm(record, 1));
     try std.testing.expectEqual(@as(usize, 2), countAlarm(record, 20));
 
-    const pair = record.slots.items[getKeyValuePairIndex(record, 0).?].keyValuePair.?;
+    const pairSlot = record.slots.items[getKeyValuePairIndex(record, 0).?];
+    try std.testing.expectEqual(@as(usize, 1), pairSlot.faultReplacementOrigins.len);
+    try std.testing.expectEqual(@as(?u16, 0xD800), pairSlot.faultReplacementOrigins.front().?.utf16);
+    const pair = pairSlot.keyValuePair.?;
     try std.testing.expectEqualSlices(u21, &[_]u21{0xFFFD}, pair.value.items);
+
+    const trailingSlot = record.slots.items[record.slots.items.len - 1];
+    try std.testing.expectEqual(@as(usize, 1), trailingSlot.faultReplacementOrigins.len);
+    try std.testing.expectEqual(
+        @as(?u8, 0x99),
+        trailingSlot.faultReplacementOrigins.front().?.utf16TrailingBytes.?.front(),
+    );
 }
 
 test "public contract: parseSourceFile returns FileNotFound for missing file" {
@@ -351,9 +369,20 @@ test "public contract: parseSourceMem propagates encoding faults, trailing bytes
     try std.testing.expectEqual(@as(?u16, 0xD800), record.utf16Faults.front());
     try std.testing.expectEqual(@as(usize, 1), record.trailingBytes.?.len);
     try std.testing.expectEqual(@as(?u8, 0x99), record.trailingBytes.?.front());
-    try std.testing.expectEqual(@as(usize, 2), record.faultReplacementOrigins.len);
+    try std.testing.expectEqual(@as(usize, 2), countFaultReplacementOrigins(record));
     try std.testing.expectEqual(@as(usize, 1), countAlarm(record, 1));
     try std.testing.expectEqual(@as(usize, 2), countAlarm(record, 20));
+
+    const pairSlot = record.slots.items[getKeyValuePairIndex(record, 0).?];
+    try std.testing.expectEqual(@as(usize, 1), pairSlot.faultReplacementOrigins.len);
+    try std.testing.expectEqual(@as(?u16, 0xD800), pairSlot.faultReplacementOrigins.front().?.utf16);
+
+    const trailingSlot = record.slots.items[record.slots.items.len - 1];
+    try std.testing.expectEqual(@as(usize, 1), trailingSlot.faultReplacementOrigins.len);
+    try std.testing.expectEqual(
+        @as(?u8, 0x99),
+        trailingSlot.faultReplacementOrigins.front().?.utf16TrailingBytes.?.front(),
+    );
 }
 
 test "public contract: parseSourceMem and writeSourceMem round-trip all 6 encodings byte-for-byte" {

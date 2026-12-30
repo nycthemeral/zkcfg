@@ -77,6 +77,35 @@ test "document: postLineEndings handle LF, lone CR, CRLF, and post-fence leading
     try h.expectLosslessReconstruction(arena.allocator(), buffer, record);
 }
 
+test "document: line endings after postContent and second openingIndicator record postLineEndings and Alarm0020" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const A = zkcfg.frontmatterTypes.Frontmatter.Alarms;
+
+    const postBuf = try h.toCodePoints(arena.allocator(), "===\nk: v\n===\npost\n");
+    const postRec = try zkcfg.parser.zkSourceScan(arena.allocator(), postBuf);
+    try std.testing.expectEqual(@as(usize, 2), postRec.lineEndings.items.len);
+    try std.testing.expectEqual(@as(usize, 2), postRec.postLineEndings.items.len);
+    try h.expectOptionalPosition(2, 3, postRec.postLineEndings.items[0].lineFeedPosition);
+    try h.expectOptionalPosition(3, 4, postRec.postLineEndings.items[1].lineFeedPosition);
+    try std.testing.expectEqual(@as(usize, 6), h.countAlarm(postRec.alarms, 20));
+    try expectAlarmMetadata(postRec.alarms, 20, 2, 3, A.Alarm0020.condition, A.Alarm0020.cause);
+    try expectAlarmMetadata(postRec.alarms, 20, 3, 4, A.Alarm0020.condition, A.Alarm0020.cause);
+    try h.expectLosslessReconstruction(arena.allocator(), postBuf, postRec);
+
+    const secondFenceBuf = try h.toCodePoints(arena.allocator(), "===\nk: v\n===\n===\n");
+    const secondFenceRec = try zkcfg.parser.zkSourceScan(arena.allocator(), secondFenceBuf);
+    try std.testing.expectEqual(@as(usize, 2), secondFenceRec.lineEndings.items.len);
+    try std.testing.expectEqual(@as(usize, 2), secondFenceRec.postLineEndings.items.len);
+    try h.expectOptionalPosition(2, 3, secondFenceRec.postLineEndings.items[0].lineFeedPosition);
+    try h.expectOptionalPosition(3, 3, secondFenceRec.postLineEndings.items[1].lineFeedPosition);
+    try std.testing.expectEqual(@as(usize, 1), h.countAlarm(secondFenceRec.alarms, 13));
+    try std.testing.expectEqual(@as(usize, 2), h.countAlarm(secondFenceRec.alarms, 20));
+    try expectAlarmMetadata(secondFenceRec.alarms, 20, 2, 3, A.Alarm0020.condition, A.Alarm0020.cause);
+    try expectAlarmMetadata(secondFenceRec.alarms, 20, 3, 3, A.Alarm0020.condition, A.Alarm0020.cause);
+    try h.expectLosslessReconstruction(arena.allocator(), secondFenceBuf, secondFenceRec);
+}
+
 test "document: interrupted and incomplete fences open and close block with exact slot chains" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
@@ -102,7 +131,7 @@ test "document: interrupted and incomplete fences open and close block with exac
     try h.expectCodePoints("v", record.slots.items[1].keyValuePair.?.value.items);
     try std.testing.expectEqual(@as(usize, 1), h.countAlarm(record.alarms, 13));
     try std.testing.expectEqual(@as(usize, 0), h.countAlarm(record.alarms, 18));
-    try std.testing.expectEqual(@as(usize, 4), h.countAlarm(record.alarms, 20));
+    try std.testing.expectEqual(@as(usize, 5), h.countAlarm(record.alarms, 20));
     try std.testing.expectEqual(@as(usize, 1), h.countAlarm(record.alarms, 21));
     try std.testing.expectEqual(@as(usize, 1), h.countAlarm(record.alarms, 22));
     try std.testing.expectEqual(@as(usize, 4), h.countAlarm(record.alarms, 23));
