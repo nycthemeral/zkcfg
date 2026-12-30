@@ -3,11 +3,13 @@ const std = @import("std");
 pub const decodeTypes = @import("types/decode-types.zig");
 pub const encodeTypes = @import("types/encode-types.zig");
 pub const reconciled = @import("records/reconciled.zig");
+const stdlibTypes = @import("types/stdlib-types.zig");
 const frontmatter = @import("records/frontmatter.zig");
 const decode = @import("decode/zkcfg-decode.zig");
 const parser = @import("parser/zkcfg-parser.zig");
 const reconcile = @import("utils/reconcile.zig");
 const recordLookup = @import("utils/record-lookup.zig");
+const recordCreate = @import("utils/record-create.zig");
 const serialize = @import("serialize/zkcfg-serialize.zig");
 const encode = @import("encode/zkcfg-encode.zig");
 
@@ -40,6 +42,24 @@ pub fn writeSourceFile(
             allocator,
             reconciledZkcfgRecord,
         ),
+        stdlibTypes.WriteFileFlags.overwrite,
+    );
+}
+
+pub fn createSourceFile(
+    allocator: std.mem.Allocator,
+    io: std.Io,
+    filePath: decodeTypes.FilePath,
+    reconciledZkcfgRecord: reconciled.ZkcfgRecord,
+) !encodeTypes.RebuiltSource {
+    return try writeRebuiltSource(
+        io,
+        filePath,
+        try writeSourceMem(
+            allocator,
+            reconciledZkcfgRecord,
+        ),
+        stdlibTypes.WriteFileFlags.exclusive,
     );
 }
 
@@ -68,6 +88,24 @@ pub fn writeSourceMem(
         try serialize.serializeZkcfgRecord(
             allocator,
             reconciledZkcfgRecord,
+        ),
+    );
+}
+
+pub fn createKeyValuePair(
+    allocator: std.mem.Allocator,
+    key: decodeTypes.Bytes,
+    value: decodeTypes.Bytes,
+) !reconciled.ZkcfgRecord {
+    return try reconcile.reconcileZkcfgRecord(
+        allocator,
+        try runParsing(
+            allocator,
+            try recordCreate.buildKeyValuePairSource(
+                allocator,
+                key,
+                value,
+            ),
         ),
     );
 }
@@ -153,12 +191,14 @@ fn writeRebuiltSource(
     io: std.Io,
     filePath: decodeTypes.FilePath,
     rebuiltSource: encodeTypes.RebuiltSource,
+    flags: stdlibTypes.CreateFileOptions,
 ) !encodeTypes.RebuiltSource {
     try decodeTypes.SourceDirectory.cwd().writeFile(
         io,
-        encodeTypes.WriteFileOptions{
+        stdlibTypes.WriteFileOptions{
             .sub_path = filePath,
             .data = rebuiltSource.sourceBytes,
+            .flags = flags,
         },
     );
     return rebuiltSource;

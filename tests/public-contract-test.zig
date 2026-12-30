@@ -454,4 +454,5 @@ test "public contract: edited record encoded via writeSourceMem reloads cleanly 
 test {
     _ = @import("public-record-lookup-test.zig");
     _ = @import("public-record-lookup-fault-test.zig");
+    _ = @import("public-create-test.zig");
 }

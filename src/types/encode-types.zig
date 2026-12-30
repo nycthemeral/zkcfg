@@ -2,7 +2,6 @@ const std = @import("std");
 const decodeTypes = @import("decode-types.zig");
 
 pub const ByteWriter = std.Io.Writer.Allocating;
-pub const WriteFileOptions = std.Io.Dir.WriteFileOptions;
 
 pub const EncodedSource = struct {
     utf32: decodeTypes.PackedDwordDeque = decodeTypes.PackedDwordDeque.empty,
