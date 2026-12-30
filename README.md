@@ -103,7 +103,8 @@ cr                = ? carriage return (U+000D) ? ;
 lf                = ? line feed (U+000A) ? ;
 
 entry             = key, ":", space, value, newline ;
-key               = ? non-empty text without ": " or newline ? ;
+key               = ? non-empty text not starting with "=",
+                      without ": " or newline ? ;
 space             = " " ;
 value             = ? non-empty text without newline ? ;
 
@@ -265,9 +266,10 @@ pub fn roundTripConfigBytes(
 }
 ```
 
-Not a requirement, but when using Zig 0.17.1+ `main(init: std.process.Init)`,
-pass `init.arena.allocator()` and `init.io` directly into `parseSourceFile`
-and `writeSourceFile`.
+An arena allocator is the preferred way to use `zkcfg`, since returned records
+do not expose `deinit` methods and all allocations are freed with the arena.
+With Zig 0.17.1+ `main(init: std.process.Init)`, pass `init.arena.allocator()`
+and `init.io` directly into the entry points.
 
 The returned `ZkcfgRecord` provides document-ordered slots (including all
 key-value pairs), encoding metadata, and collected alarms. Applications can

@@ -182,7 +182,7 @@ frontmatter line other than a key-value pair is malformed frontmatter.
 
 - **Alarm Type:** Frontmatter Block Fences
 - **Alarm Condition:** Frontmatter empty key identifier
-- **Alarm Cause:** A colon delimiter appears at column 0 with no preceding key
+- **Alarm Cause:** A colon followed by a space appears with no preceding key
   identifier content.
 
 ### ALARM-0029

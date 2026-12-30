@@ -118,7 +118,7 @@ pub const Frontmatter = opaque {
         pub const Alarm0026 = struct {
             pub const id = 26;
             pub const condition = "Frontmatter empty key identifier";
-            pub const cause = "A colon delimiter appears at column 0 with no preceding key " ++
+            pub const cause = "A colon followed by a space appears with no preceding key " ++
                 "identifier content.";
         };
         pub const Alarm0029 = struct {

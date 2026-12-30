@@ -15,19 +15,13 @@ pub fn parseSourceFile(
     io: std.Io,
     filePath: decodeTypes.FilePath,
 ) !reconciled.ZkcfgRecord {
-    return try reconcile.reconcileZkcfgRecord(
+    return try parseSourceMem(
         allocator,
-        try runParsing(
+        try decodeTypes.SourceDirectory.cwd().readFileAlloc(
+            io,
+            filePath,
             allocator,
-            try decode.decodeSource(
-                allocator,
-                try decodeTypes.SourceDirectory.cwd().readFileAlloc(
-                    io,
-                    filePath,
-                    allocator,
-                    decodeTypes.ReadLimit.unlimited,
-                ),
-            ),
+            decodeTypes.ReadLimit.unlimited,
         ),
     );
 }
@@ -41,12 +35,9 @@ pub fn writeSourceFile(
     return try writeRebuiltSource(
         io,
         filePath,
-        try encode.encodeSource(
+        try writeSourceMem(
             allocator,
-            try serialize.serializeZkcfgRecord(
-                allocator,
-                reconciledZkcfgRecord,
-            ),
+            reconciledZkcfgRecord,
         ),
     );
 }
