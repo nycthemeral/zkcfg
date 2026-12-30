@@ -8,7 +8,7 @@ test "document: valid frontmatter with multiple entries produces zero alarms and
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
 
-    const buffer = try h.toCodePoints(arena.allocator(), "===\ntitle: zkcfg\ncount: 42\nflag: true\n===\n");
+    const buffer = try h.toCodePoints(arena.allocator(), "===\ntitle: zkcfg\ncount: 42\nflag: true\n===");
     const record = try zkcfg.parser.zkSourceScan(arena.allocator(), buffer);
 
     try std.testing.expect(h.findOpeningIndicator(record) != null);
@@ -54,7 +54,7 @@ test "document: leading whitespace triggers Alarm0001 and preserves input" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
 
-    const buffer = try h.toCodePoints(arena.allocator(), " ===\n\tk: v\n ===\n");
+    const buffer = try h.toCodePoints(arena.allocator(), " ===\n\tk: v\n ===");
     const record = try zkcfg.parser.zkSourceScan(arena.allocator(), buffer);
 
     try std.testing.expectEqual(@as(usize, 3), h.countAlarm(record.alarms, 1));
@@ -67,8 +67,8 @@ test "document: blank line at start of document emits Alarm0012 only" {
     defer arena.deinit();
 
     const cases = [_][]const u8{
-        "\n===\nk: v\n===\n",
-        "\r\n===\nk: v\n===\n",
+        "\n===\nk: v\n===",
+        "\r\n===\nk: v\n===",
     };
 
     for (cases) |raw| {
@@ -130,7 +130,7 @@ test "document: empty fence with zero interior lines emits Alarm0016" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
 
-    const buffer = try h.toCodePoints(arena.allocator(), "===\n===\n");
+    const buffer = try h.toCodePoints(arena.allocator(), "===\n===");
     const record = try zkcfg.parser.zkSourceScan(arena.allocator(), buffer);
 
     try h.expectAlarmIds(record.alarms, &[_]usize{16});
@@ -204,7 +204,7 @@ test "document: trailing content on opening and closing lines emits respective a
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
 
-    const buffer = try h.toCodePoints(arena.allocator(), "=== \tx\nk: v\n=== \ty\n");
+    const buffer = try h.toCodePoints(arena.allocator(), "=== \tx\nk: v\n=== \ty");
     const record = try zkcfg.parser.zkSourceScan(arena.allocator(), buffer);
 
     try std.testing.expectEqual(@as(usize, 1), h.countAlarm(record.alarms, 21));
@@ -224,9 +224,10 @@ test "document: post-fence blank line and content emit Alarm0020 with accurate p
     const record = try zkcfg.parser.zkSourceScan(arena.allocator(), buffer);
 
     try std.testing.expect(h.countAlarm(record.alarms, 20) > 0);
-    try std.testing.expectEqual(@as(usize, 1), record.postLineEndings.items.len);
-    try h.expectOptionalPosition(3, 0, record.postLineEndings.items[0].carriageReturnPosition);
-    try h.expectOptionalPosition(3, 1, record.postLineEndings.items[0].lineFeedPosition);
+    try std.testing.expectEqual(@as(usize, 2), record.postLineEndings.items.len);
+    try h.expectOptionalPosition(2, 3, record.postLineEndings.items[0].lineFeedPosition);
+    try h.expectOptionalPosition(3, 0, record.postLineEndings.items[1].carriageReturnPosition);
+    try h.expectOptionalPosition(3, 1, record.postLineEndings.items[1].lineFeedPosition);
     try h.expectPosition(4, 2, record.bufferEnd);
     try h.expectLosslessReconstruction(arena.allocator(), buffer, record);
 }
@@ -257,7 +258,7 @@ test "document: collects malformed entry alarms (0025, 0026, 0029) without halti
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
 
-    const buffer = try h.toCodePoints(arena.allocator(), "===\nplain\n: value\nempty: \nok: yes\n===\n");
+    const buffer = try h.toCodePoints(arena.allocator(), "===\nplain\n: value\nempty: \nok: yes\n===");
     const record = try zkcfg.parser.zkSourceScan(arena.allocator(), buffer);
 
     try h.expectAlarmIds(record.alarms, &[_]usize{ 25, 26, 29 });
@@ -271,7 +272,7 @@ test "document: duplicate key emits Alarm0030 and preserves every entry in order
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
 
-    const buffer = try h.toCodePoints(arena.allocator(), "===\na: 1\nab: 2\na: 3\n===\n");
+    const buffer = try h.toCodePoints(arena.allocator(), "===\na: 1\nab: 2\na: 3\n===");
     const record = try zkcfg.parser.zkSourceScan(arena.allocator(), buffer);
 
     try h.expectAlarmIds(record.alarms, &[_]usize{30});
@@ -290,7 +291,7 @@ test "document: duplicate empty keys emit Alarm0026 on each and Alarm0030 on eve
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
 
-    const buffer = try h.toCodePoints(arena.allocator(), "===\n: 1\n: 2\n: 3\n===\n");
+    const buffer = try h.toCodePoints(arena.allocator(), "===\n: 1\n: 2\n: 3\n===");
     const record = try zkcfg.parser.zkSourceScan(arena.allocator(), buffer);
 
     try h.expectAlarmIds(record.alarms, &[_]usize{ 26, 26, 26, 30, 30 });
@@ -312,26 +313,26 @@ test "document: Alarm0030 fires on every repeat and handles Unicode, case, white
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
 
-    const triple = try h.toCodePoints(arena.allocator(), "===\na: 1\na: 2\na: 3\n===\n");
+    const triple = try h.toCodePoints(arena.allocator(), "===\na: 1\na: 2\na: 3\n===");
     const tripleRec = try zkcfg.parser.zkSourceScan(arena.allocator(), triple);
     try h.expectAlarmIds(tripleRec.alarms, &[_]usize{ 30, 30 });
     try h.expectPosition(2, 0, tripleRec.alarms.items[0].location.beginning);
     try h.expectPosition(3, 0, tripleRec.alarms.items[1].location.beginning);
 
-    const unicode = try h.toCodePoints(arena.allocator(), "===\ncaf\xC3\xA9: 1\ncaf\xC3\xA9: 2\n===\n");
+    const unicode = try h.toCodePoints(arena.allocator(), "===\ncaf\xC3\xA9: 1\ncaf\xC3\xA9: 2\n===");
     const unicodeRec = try zkcfg.parser.zkSourceScan(arena.allocator(), unicode);
     try h.expectAlarmIds(unicodeRec.alarms, &[_]usize{30});
     try h.expectPosition(2, 0, unicodeRec.alarms.items[0].location.beginning);
 
-    const diffCase = try h.toCodePoints(arena.allocator(), "===\na: 1\nA: 2\n===\n");
+    const diffCase = try h.toCodePoints(arena.allocator(), "===\na: 1\nA: 2\n===");
     const diffCaseRec = try zkcfg.parser.zkSourceScan(arena.allocator(), diffCase);
     try std.testing.expectEqual(@as(usize, 0), diffCaseRec.alarms.items.len);
 
-    const indented = try h.toCodePoints(arena.allocator(), "===\na: 1\n a: 2\n===\n");
+    const indented = try h.toCodePoints(arena.allocator(), "===\na: 1\n a: 2\n===");
     const indentedRec = try zkcfg.parser.zkSourceScan(arena.allocator(), indented);
     try h.expectAlarmIds(indentedRec.alarms, &[_]usize{ 1, 30 });
 
-    const malformed = try h.toCodePoints(arena.allocator(), "===\nplain\nplain: 1\n===\n");
+    const malformed = try h.toCodePoints(arena.allocator(), "===\nplain\nplain: 1\n===");
     const malformedRec = try zkcfg.parser.zkSourceScan(arena.allocator(), malformed);
     try h.expectAlarmIds(malformedRec.alarms, &[_]usize{25});
 }

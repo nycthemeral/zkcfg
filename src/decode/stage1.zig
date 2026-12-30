@@ -1,9 +1,9 @@
 const decodeTypes = @import("../types/decode-types.zig");
 
 pub fn detectEncodingIdentity(
-    sourceBytes: decodeTypes.VarBytes,
-) decodeTypes.DetectedSource {
-    if (recognizeByteOrderMark(
+    sourceBytes: decodeTypes.Bytes,
+) !decodeTypes.DetectedSource {
+    if (try recognizeByteOrderMark(
         sourceBytes,
         decodeTypes.ByteOrderMark.utf32LittleEndian,
     )) |utf32LittleEndian| {
@@ -13,7 +13,7 @@ pub fn detectEncodingIdentity(
         };
     }
 
-    if (recognizeByteOrderMark(
+    if (try recognizeByteOrderMark(
         sourceBytes,
         decodeTypes.ByteOrderMark.utf32BigEndian,
     )) |utf32BigEndian| {
@@ -23,7 +23,7 @@ pub fn detectEncodingIdentity(
         };
     }
 
-    if (recognizeByteOrderMark(
+    if (try recognizeByteOrderMark(
         sourceBytes,
         decodeTypes.ByteOrderMark.utf8,
     )) |utf8| {
@@ -33,7 +33,7 @@ pub fn detectEncodingIdentity(
         };
     }
 
-    if (recognizeByteOrderMark(
+    if (try recognizeByteOrderMark(
         sourceBytes,
         decodeTypes.ByteOrderMark.utf16LittleEndian,
     )) |utf16LittleEndian| {
@@ -43,7 +43,7 @@ pub fn detectEncodingIdentity(
         };
     }
 
-    if (recognizeByteOrderMark(
+    if (try recognizeByteOrderMark(
         sourceBytes,
         decodeTypes.ByteOrderMark.utf16BigEndian,
     )) |utf16BigEndian| {
@@ -54,26 +54,26 @@ pub fn detectEncodingIdentity(
     }
 
     return decodeTypes.DetectedSource{
-        .utf8 = decodeTypes.ByteDequeView.fromVarBytes(sourceBytes),
+        .utf8 = sourceBytes,
     };
 }
 
 fn recognizeByteOrderMark(
-    sourceBytes: decodeTypes.VarBytes,
+    sourceBytes: decodeTypes.Bytes,
     byteOrderMark: decodeTypes.Bytes,
-) ?decodeTypes.ByteDeque {
+) !?decodeTypes.Bytes {
     if (sourceBytes.len < byteOrderMark.len) {
         return null;
     }
 
-    var sourceDeque: decodeTypes.ByteDeque =
-        decodeTypes.ByteDequeView.fromVarBytes(sourceBytes);
+    var sourceReader: decodeTypes.ByteReader =
+        decodeTypes.ByteReader.fixed(sourceBytes);
 
     for (byteOrderMark) |byteOrderMarkByte| {
-        if (sourceDeque.popFront() != byteOrderMarkByte) {
+        if (try sourceReader.takeByte() != byteOrderMarkByte) {
             return null;
         }
     }
 
-    return sourceDeque;
+    return sourceBytes;
 }

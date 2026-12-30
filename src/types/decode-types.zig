@@ -64,28 +64,28 @@ pub const ByteOrderMark = struct {
 };
 
 pub const DetectedSource = struct {
-    utf32LittleEndian: ?ByteDeque = null,
-    utf32BigEndian: ?ByteDeque = null,
-    utf16LittleEndian: ?ByteDeque = null,
-    utf16BigEndian: ?ByteDeque = null,
-    utf8: ?ByteDeque = null,
+    utf32LittleEndian: ?Bytes = null,
+    utf32BigEndian: ?Bytes = null,
+    utf16LittleEndian: ?Bytes = null,
+    utf16BigEndian: ?Bytes = null,
+    utf8: ?Bytes = null,
     byteOrderMark: ?Bytes = null,
 };
 
 pub const FramedSource = struct {
     utf32: PackedDwordDeque,
     utf16: WordDeque,
-    utf8: ByteDeque,
+    utf8: ?Bytes,
     byteOrderMark: ?Bytes,
-    trailingBytes: ?ByteDeque,
+    trailingBytes: ByteDeque,
 
     pub fn init(byteOrderMark: ?Bytes) FramedSource {
         return FramedSource{
             .utf32 = PackedDwordDeque.empty,
             .utf16 = WordDeque.empty,
-            .utf8 = ByteDeque.empty,
+            .utf8 = null,
             .byteOrderMark = byteOrderMark,
-            .trailingBytes = null,
+            .trailingBytes = ByteDeque.empty,
         };
     }
 };

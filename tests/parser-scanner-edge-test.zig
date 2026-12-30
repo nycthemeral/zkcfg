@@ -59,19 +59,21 @@ test "document: postLineEndings handle LF, lone CR, CRLF, and post-fence leading
     const buffer = try h.toCodePoints(arena.allocator(), "===\nk: v\n===\n\n\r\r\n \n\tpost");
     const record = try zkcfg.parser.zkSourceScan(arena.allocator(), buffer);
 
-    try std.testing.expectEqual(@as(usize, 4), record.postLineEndings.items.len);
-    try h.expectOptionalPosition(3, 0, record.postLineEndings.items[0].lineFeedPosition);
+    try std.testing.expectEqual(@as(usize, 5), record.postLineEndings.items.len);
+    try h.expectOptionalPosition(2, 3, record.postLineEndings.items[0].lineFeedPosition);
     try std.testing.expect(record.postLineEndings.items[0].carriageReturn == null);
-    try h.expectOptionalPosition(4, 0, record.postLineEndings.items[1].carriageReturnPosition);
-    try std.testing.expect(record.postLineEndings.items[1].lineFeed == null);
-    try h.expectOptionalPosition(5, 0, record.postLineEndings.items[2].carriageReturnPosition);
-    try h.expectOptionalPosition(5, 1, record.postLineEndings.items[2].lineFeedPosition);
-    try h.expectOptionalPosition(6, 1, record.postLineEndings.items[3].lineFeedPosition);
+    try h.expectOptionalPosition(3, 0, record.postLineEndings.items[1].lineFeedPosition);
+    try std.testing.expect(record.postLineEndings.items[1].carriageReturn == null);
+    try h.expectOptionalPosition(4, 0, record.postLineEndings.items[2].carriageReturnPosition);
+    try std.testing.expect(record.postLineEndings.items[2].lineFeed == null);
+    try h.expectOptionalPosition(5, 0, record.postLineEndings.items[3].carriageReturnPosition);
+    try h.expectOptionalPosition(5, 1, record.postLineEndings.items[3].lineFeedPosition);
+    try h.expectOptionalPosition(6, 1, record.postLineEndings.items[4].lineFeedPosition);
     try std.testing.expectEqual(@as(usize, 2), record.leadingWhitespace.items.len);
     try h.expectOptionalPosition(6, 0, record.leadingWhitespace.items[0].spacePosition);
     try h.expectOptionalPosition(7, 0, record.leadingWhitespace.items[1].tabPosition);
     try std.testing.expectEqual(@as(usize, 2), h.countAlarm(record.alarms, 1));
-    try std.testing.expectEqual(@as(usize, 8), h.countAlarm(record.alarms, 20));
+    try std.testing.expectEqual(@as(usize, 9), h.countAlarm(record.alarms, 20));
     try h.expectLosslessReconstruction(arena.allocator(), buffer, record);
 }
 
@@ -104,7 +106,7 @@ test "document: interrupted complete fences open and close block; partial == sta
     try h.expectCodePoints("v", record.slots.items[3].keyValuePair.?.value.items);
     try std.testing.expectEqual(@as(usize, 1), h.countAlarm(record.alarms, 13));
     try std.testing.expectEqual(@as(usize, 1), h.countAlarm(record.alarms, 18));
-    try std.testing.expectEqual(@as(usize, 3), h.countAlarm(record.alarms, 20));
+    try std.testing.expectEqual(@as(usize, 4), h.countAlarm(record.alarms, 20));
     try std.testing.expectEqual(@as(usize, 1), h.countAlarm(record.alarms, 21));
     try std.testing.expectEqual(@as(usize, 1), h.countAlarm(record.alarms, 22));
     try std.testing.expectEqual(@as(usize, 4), h.countAlarm(record.alarms, 23));
@@ -116,7 +118,7 @@ test "document: empty fence with CRLF and CR emits Alarm0016; unclosed partial =
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
 
-    const emptyCases = [_][]const u8{ "===\r\n===\r\n", "===\r===\r" };
+    const emptyCases = [_][]const u8{ "===\r\n===", "===\r===" };
     for (emptyCases) |raw| {
         const buffer = try h.toCodePoints(arena.allocator(), raw);
         const record = try zkcfg.parser.zkSourceScan(arena.allocator(), buffer);
@@ -139,25 +141,25 @@ test "document: duplicate key edge cases (shorter after longer, empty value, col
     defer arena.deinit();
 
     // Shorter key after longer prefix is distinct.
-    const prefixBuf = try h.toCodePoints(arena.allocator(), "===\nab: 1\na: 2\n===\n");
+    const prefixBuf = try h.toCodePoints(arena.allocator(), "===\nab: 1\na: 2\n===");
     const prefixRec = try zkcfg.parser.zkSourceScan(arena.allocator(), prefixBuf);
     try std.testing.expectEqual(@as(usize, 0), prefixRec.alarms.items.len);
 
     // Duplicate key when first entry has empty value.
-    const emptyValBuf = try h.toCodePoints(arena.allocator(), "===\na: \na: 1\n===\n");
+    const emptyValBuf = try h.toCodePoints(arena.allocator(), "===\na: \na: 1\n===");
     const emptyValRec = try zkcfg.parser.zkSourceScan(arena.allocator(), emptyValBuf);
     try h.expectAlarmIds(emptyValRec.alarms, &[_]usize{ 29, 30 });
     try h.expectPosition(2, 0, emptyValRec.alarms.items[0].location.beginning);
     try h.expectPosition(1, 3, emptyValRec.alarms.items[1].location.beginning);
 
     // Duplicate keys containing embedded colons.
-    const colonKeyBuf = try h.toCodePoints(arena.allocator(), "===\na:b: 1\na:b: 2\n===\n");
+    const colonKeyBuf = try h.toCodePoints(arena.allocator(), "===\na:b: 1\na:b: 2\n===");
     const colonKeyRec = try zkcfg.parser.zkSourceScan(arena.allocator(), colonKeyBuf);
     try h.expectAlarmIds(colonKeyRec.alarms, &[_]usize{30});
     try h.expectPosition(2, 0, colonKeyRec.alarms.items[0].location.beginning);
 
     // Indented duplicate key reports Alarm0001 at col 0 and Alarm0030 at col 1.
-    const indentedBuf = try h.toCodePoints(arena.allocator(), "===\na: 1\n a: 2\n===\n");
+    const indentedBuf = try h.toCodePoints(arena.allocator(), "===\na: 1\n a: 2\n===");
     const indentedRec = try zkcfg.parser.zkSourceScan(arena.allocator(), indentedBuf);
     try h.expectAlarmIds(indentedRec.alarms, &[_]usize{ 1, 30 });
     try expectAlarmMetadata(
@@ -178,7 +180,7 @@ test "document: duplicate key edge cases (shorter after longer, empty value, col
     );
 
     // Indented empty key followed by col-0 empty key: Alarm0001 + two Alarm0026 + Alarm0030.
-    const indEmptyBuf = try h.toCodePoints(arena.allocator(), "===\n : 1\n: 2\n===\n");
+    const indEmptyBuf = try h.toCodePoints(arena.allocator(), "===\n : 1\n: 2\n===");
     const indEmptyRec = try zkcfg.parser.zkSourceScan(arena.allocator(), indEmptyBuf);
     try h.expectAlarmIds(indEmptyRec.alarms, &[_]usize{ 1, 26, 26, 30 });
     try expectAlarmMetadata(
@@ -265,7 +267,7 @@ test "document: large frontmatter detects duplicate keys and ignores malformed p
     }
     try raw.appendSlice(allocator, "key0: dup-first\n");
     try raw.appendSlice(allocator, "key999: dup-last\n");
-    try raw.appendSlice(allocator, "===\n");
+    try raw.appendSlice(allocator, "===");
 
     const buffer = try h.toCodePoints(allocator, raw.items);
     const record = try zkcfg.parser.zkSourceScan(allocator, buffer);

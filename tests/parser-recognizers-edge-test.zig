@@ -284,7 +284,7 @@ test "line endings: LF followed by CR stays two endings, consecutive CRs, and lo
     const buffer = try h.toCodePoints(arena.allocator(), "===\n\rk: v\r\r===\r");
     const record = try zkcfg.parser.zkSourceScan(arena.allocator(), buffer);
 
-    try std.testing.expectEqual(@as(usize, 5), record.lineEndings.items.len);
+    try std.testing.expectEqual(@as(usize, 4), record.lineEndings.items.len);
     // Line 0: LF at (0, 3)
     try std.testing.expect(record.lineEndings.items[0].carriageReturn == null);
     try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '\n'), record.lineEndings.items[0].lineFeed);
@@ -301,10 +301,15 @@ test "line endings: LF followed by CR stays two endings, consecutive CRs, and lo
     try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '\r'), record.lineEndings.items[3].carriageReturn);
     try std.testing.expect(record.lineEndings.items[3].lineFeed == null);
     try h.expectOptionalPosition(3, 0, record.lineEndings.items[3].carriageReturnPosition);
-    // Line 4: lone CR at EOF (4, 3)
-    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '\r'), record.lineEndings.items[4].carriageReturn);
-    try std.testing.expect(record.lineEndings.items[4].lineFeed == null);
-    try h.expectOptionalPosition(4, 3, record.lineEndings.items[4].carriageReturnPosition);
+    // Line 4: lone CR after closing === at EOF (4, 3) emits postLineEnding Alarm0020
+    try std.testing.expectEqual(@as(usize, 1), record.postLineEndings.items.len);
+    try std.testing.expectEqual(
+        @as(?zkcfg.parserTypes.CodePoint, '\r'),
+        record.postLineEndings.items[0].carriageReturn,
+    );
+    try std.testing.expect(record.postLineEndings.items[0].lineFeed == null);
+    try h.expectOptionalPosition(4, 3, record.postLineEndings.items[0].carriageReturnPosition);
+    try h.expectAlarmIds(record.alarms, &[_]usize{20});
 
     try h.expectPosition(5, 0, record.bufferEnd);
     try h.expectLosslessReconstruction(arena.allocator(), buffer, record);

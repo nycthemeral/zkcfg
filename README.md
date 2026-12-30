@@ -16,15 +16,17 @@ Licensed under the [MIT License](LICENSE).
 
 - **Minimal syntax:** A configuration consists of an opening fence, key-value
   pairs, and a closing fence.
-- **Unrestricted keys:** Key content is accepted verbatim up to the key-value
+- **Flexible keys:** Key content can be any string up to the key-value
   separator.
 - **Raw values:** Everything following the required separator is preserved
   exactly as written.
 - **No implicit typing:** Keys and values are returned as raw Unicode text.
-- **Duplicate preservation:** Duplicate keys are retained in their original
-  source order.
+- **Duplicate reporting:** Duplicate keys are prohibited and reported as
+  alarms, while every occurrence is still retained in source order.
 - **Fault-tolerant parsing:** Parsing continues after structural violations,
   collecting alarms throughout the document.
+- **Comprehensive alarm reporting:** Every structural violation is reported in
+  a unified alarm list with its ID, source location, condition, and cause.
 - **Detailed source positions:** Recognized elements and alarms retain their
   source locations.
 - **Unicode-aware round-trips:** Decodes and re-encodes UTF-8, UTF-16, and
@@ -55,8 +57,8 @@ A key-value pair consists of:
 3. Exactly one required space following the separator.
 4. The value, consisting of everything remaining on that line.
 
-The parser recognizes key content verbatim until it encounters the separator.
-It does not impose character restrictions or interpret key contents.
+The parser recognizes key content verbatim until it encounters the separator,
+except that a line beginning with `=` is recognized as a closing indicator.
 
 ### Values
 
@@ -80,12 +82,13 @@ whether and how to interpret them.
 
 ### Duplicate Keys
 
-Duplicate keys are permitted at the parsing level.
+Duplicate keys are prohibited (`ALARM-0030`).
 
-Every occurrence is retained in its original source order. The parser reports
-duplicate-key alarms but does not discard, overwrite, or merge any entries.
+Because the parser is fault-tolerant, every occurrence is still retained in its
+original source order without discarding, overwriting, or merging entries.
 
-This allows applications to implement their own duplicate-handling policies.
+This allows applications to inspect every duplicate and decide how to handle
+them.
 
 ## Grammar
 
@@ -137,7 +140,8 @@ Blank-line handling depends on their position:
   first line.
 - **Inside the frontmatter:** Truly blank lines are ignored. A block containing
   only blank lines is reported as empty.
-- **After the closing fence:** Truly blank lines are ignored.
+- **After the closing fence:** Any line ending or blank line emits
+  `ALARM-0020` (content or line ending following the closing fence).
 
 Whitespace-only lines containing spaces or tabs are subject to the
 leading-whitespace validation rules.
@@ -164,7 +168,7 @@ normalization occurs.
 
 ## Encoding and Decoding
 
-The file-based parsing entry point handles reading and decoding the source file.
+The parsing entry points handle decoding the source bytes.
 
 Supported encodings include:
 
@@ -183,17 +187,23 @@ diagnostics.
 
 ## API Overview
 
-The public root module exposes two symmetric file entry points:
+The public root module exposes file and memory entry points:
 
-- `parseSource(allocator, io, filePath)` returning
+- `parseSourceFile(allocator, io, filePath)` returning
   `!zkcfg.reconciled.ZkcfgRecord` — reads, decodes, parses, and reconciles a
   `.zk` file into a document-ordered `ZkcfgRecord` containing `slots`, unified
   `alarms`, BOM identity, encoding faults, trailing bytes, and fault
   replacement origins.
-- `writeSource(allocator, io, filePath, record)` returning
+- `writeSourceFile(allocator, io, filePath, record)` returning
   `!zkcfg.encodeTypes.RebuiltSource` — serializes and encodes a `ZkcfgRecord`
   back into its original (or updated) encoding and writes the resulting bytes
   to `filePath`.
+- `parseSourceMem(allocator, sourceBytes)` returning
+  `!zkcfg.reconciled.ZkcfgRecord` — decodes, parses, and reconciles in-memory
+  source bytes (`zkcfg.decodeTypes.Bytes`) into a `ZkcfgRecord`.
+- `writeSourceMem(allocator, record)` returning
+  `!zkcfg.encodeTypes.RebuiltSource` — serializes and encodes a `ZkcfgRecord`
+  into in-memory bytes without touching the filesystem.
 
 ## Installation
 
@@ -229,18 +239,40 @@ pub fn roundTripConfigFile(
     io: std.Io,
     filePath: zkcfg.decodeTypes.FilePath,
 ) !zkcfg.encodeTypes.RebuiltSource {
-    const record = try zkcfg.parseSource(allocator, io, filePath);
-    return try zkcfg.writeSource(allocator, io, filePath, record);
+    return try zkcfg.writeSourceFile(
+        allocator,
+        io,
+        filePath,
+        try zkcfg.parseSourceFile(allocator, io, filePath),
+    );
+}
+```
+
+Or working directly with in-memory bytes:
+
+```zig
+const std = @import("std");
+const zkcfg = @import("zkcfg");
+
+pub fn roundTripConfigBytes(
+    allocator: std.mem.Allocator,
+    sourceBytes: zkcfg.decodeTypes.Bytes,
+) !zkcfg.encodeTypes.RebuiltSource {
+    return try zkcfg.writeSourceMem(
+        allocator,
+        try zkcfg.parseSourceMem(allocator, sourceBytes),
+    );
 }
 ```
 
 Not a requirement, but when using Zig 0.17.1+ `main(init: std.process.Init)`,
-pass `init.arena.allocator()` and `init.io` directly into `parseSource` and
-`writeSource`.
+pass `init.arena.allocator()` and `init.io` directly into `parseSourceFile`
+and `writeSourceFile`.
 
 The returned `ZkcfgRecord` provides document-ordered slots (including all
 key-value pairs), encoding metadata, and collected alarms. Applications can
-inspect or update the record and pass it straight to `writeSource`.
+inspect or update the record and pass it straight to `writeSourceFile` or
+`writeSourceMem`.
 
 ## Valid Examples
 
@@ -352,8 +384,8 @@ still parsing both entries (`port` is indented with a tab):
 
 ### Frontmatter Not on First Line
 
-Content before the opening indicator emits `ALARM-0011` (and `ALARM-0023` for
-each preceding character):
+Content before the opening indicator emits `ALARM-0011` for each preceding
+character:
 
 ```zk
 server
@@ -374,7 +406,7 @@ host: 0.0.0.0
 ### Multiple Frontmatter Blocks
 
 A second fence after the closing indicator emits `ALARM-0013` (and `ALARM-0020`
-for content after closing):
+for the line ending following the closing indicator):
 
 ```zk
 ===
@@ -444,11 +476,12 @@ host:
 ===
 ```
 
-- `tls` — `ALARM-0025` (missing colon delimiter).
+- `tls` — `ALARM-0025` (missing separator: no colon followed by a space).
 - `: 0.0.0.0` — `ALARM-0026` (empty key identifier).
-- `log-level:` followed by a tab — `ALARM-0025` (missing colon delimiter).
-- `host:` — `ALARM-0029` (empty value; a trailing space after `host:` emits the
-  same alarm).
+- `log-level:` followed by a tab — `ALARM-0025` (missing separator).
+- `host:` without a trailing space — `ALARM-0025` (missing separator).
+- `host:` followed by a single space with no value — `ALARM-0029` (empty
+  value).
 
 ### Duplicate Keys
 

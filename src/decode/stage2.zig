@@ -53,14 +53,14 @@ pub fn frameSource(
 
 fn frameUtf16(
     allocator: std.mem.Allocator,
-    sourceDeque: decodeTypes.ByteDeque,
+    sourceBytes: decodeTypes.Bytes,
     byteOrderMark: decodeTypes.Bytes,
     byteOrder: decodeTypes.ByteOrder,
 ) !decodeTypes.FramedSource {
     var framedSource: decodeTypes.FramedSource =
         decodeTypes.FramedSource.init(byteOrderMark);
     var reader: decodeTypes.ByteReader =
-        decodeTypes.ByteReader.fixed(sourceDeque.buffer);
+        decodeTypes.ByteReader.fixed(sourceBytes);
     reader.toss(byteOrderMark.len);
 
     while (reader.bufferedLen() >= byteOrderMark.len) {
@@ -70,9 +70,11 @@ fn frameUtf16(
         );
     }
 
-    if (decodeTypes.ByteDequeView.fromVarBytes(reader.buffered()).front() != null) {
-        framedSource.trailingBytes =
-            decodeTypes.ByteDequeView.fromVarBytes(reader.buffered());
+    while (decodeTypes.ByteDequeView.fromVarBytes(reader.buffered()).front() != null) {
+        try framedSource.trailingBytes.pushBack(
+            allocator,
+            try reader.takeByte(),
+        );
     }
 
     return framedSource;
@@ -80,14 +82,14 @@ fn frameUtf16(
 
 fn frameUtf32(
     allocator: std.mem.Allocator,
-    sourceDeque: decodeTypes.ByteDeque,
+    sourceBytes: decodeTypes.Bytes,
     byteOrderMark: decodeTypes.Bytes,
     byteOrder: decodeTypes.ByteOrder,
 ) !decodeTypes.FramedSource {
     var framedSource: decodeTypes.FramedSource =
         decodeTypes.FramedSource.init(byteOrderMark);
     var reader: decodeTypes.ByteReader =
-        decodeTypes.ByteReader.fixed(sourceDeque.buffer);
+        decodeTypes.ByteReader.fixed(sourceBytes);
     reader.toss(byteOrderMark.len);
 
     while (reader.bufferedLen() >= byteOrderMark.len) {
@@ -97,9 +99,11 @@ fn frameUtf32(
         );
     }
 
-    if (decodeTypes.ByteDequeView.fromVarBytes(reader.buffered()).front() != null) {
-        framedSource.trailingBytes =
-            decodeTypes.ByteDequeView.fromVarBytes(reader.buffered());
+    while (decodeTypes.ByteDequeView.fromVarBytes(reader.buffered()).front() != null) {
+        try framedSource.trailingBytes.pushBack(
+            allocator,
+            try reader.takeByte(),
+        );
     }
 
     return framedSource;

@@ -5,8 +5,8 @@ pub fn decodeSource(
     allocator: std.mem.Allocator,
     framedSource: decodeTypes.FramedSource,
 ) !decodeTypes.DecodedSource {
-    if (framedSource.utf8.front() != null) {
-        return try decodeUtf8(allocator, framedSource);
+    if (framedSource.utf8) |utf8Source| {
+        return try decodeUtf8(allocator, framedSource, utf8Source);
     }
 
     if (framedSource.utf16.front() != null) {
@@ -20,7 +20,7 @@ pub fn decodeSource(
     var decodedSource: decodeTypes.DecodedSource =
         decodeTypes.DecodedSource.init(framedSource.byteOrderMark);
 
-    if (framedSource.trailingBytes) |trailingBytes| {
+    if (framedSource.trailingBytes.front() != null) {
         try decodedSource.codePoints.append(
             allocator,
             std.unicode.replacement_character,
@@ -28,10 +28,10 @@ pub fn decodeSource(
         try decodedSource.faultReplacementOrigins.pushBack(
             allocator,
             decodeTypes.FaultReplacementOrigin{
-                .trailingBytes = trailingBytes,
+                .trailingBytes = framedSource.trailingBytes,
             },
         );
-        decodedSource.trailingBytes = trailingBytes;
+        decodedSource.trailingBytes = framedSource.trailingBytes;
         decodedSource.documentBuffer = decodedSource.codePoints.items;
     }
 
@@ -41,11 +41,12 @@ pub fn decodeSource(
 fn decodeUtf8(
     allocator: std.mem.Allocator,
     framedSource: decodeTypes.FramedSource,
+    utf8Source: decodeTypes.Bytes,
 ) !decodeTypes.DecodedSource {
     var decodedSource: decodeTypes.DecodedSource =
         decodeTypes.DecodedSource.init(framedSource.byteOrderMark);
     var reader: decodeTypes.ByteReader =
-        decodeTypes.ByteReader.fixed(framedSource.utf8.buffer);
+        decodeTypes.ByteReader.fixed(utf8Source);
     if (framedSource.byteOrderMark) |byteOrderMark| {
         reader.toss(byteOrderMark.len);
     }
@@ -190,7 +191,7 @@ fn decodeUtf16(
         }
     }
 
-    if (framedSource.trailingBytes) |trailingBytes| {
+    if (framedSource.trailingBytes.front() != null) {
         try decodedSource.codePoints.append(
             allocator,
             std.unicode.replacement_character,
@@ -198,10 +199,10 @@ fn decodeUtf16(
         try decodedSource.faultReplacementOrigins.pushBack(
             allocator,
             decodeTypes.FaultReplacementOrigin{
-                .trailingBytes = trailingBytes,
+                .trailingBytes = framedSource.trailingBytes,
             },
         );
-        decodedSource.trailingBytes = trailingBytes;
+        decodedSource.trailingBytes = framedSource.trailingBytes;
     }
 
     decodedSource.documentBuffer = decodedSource.codePoints.items;
@@ -244,7 +245,7 @@ fn decodeUtf32(
         }
     }
 
-    if (framedSource.trailingBytes) |trailingBytes| {
+    if (framedSource.trailingBytes.front() != null) {
         try decodedSource.codePoints.append(
             allocator,
             std.unicode.replacement_character,
@@ -252,10 +253,10 @@ fn decodeUtf32(
         try decodedSource.faultReplacementOrigins.pushBack(
             allocator,
             decodeTypes.FaultReplacementOrigin{
-                .trailingBytes = trailingBytes,
+                .trailingBytes = framedSource.trailingBytes,
             },
         );
-        decodedSource.trailingBytes = trailingBytes;
+        decodedSource.trailingBytes = framedSource.trailingBytes;
     }
 
     decodedSource.documentBuffer = decodedSource.codePoints.items;

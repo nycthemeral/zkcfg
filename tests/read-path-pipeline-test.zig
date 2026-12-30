@@ -23,7 +23,7 @@ test "read path: UTF-8 without BOM decodes and parses losslessly" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
 
-    const result = try decodeAndScan(arena.allocator(), "===\nname: \xC3\xA9\n===\n");
+    const result = try decodeAndScan(arena.allocator(), "===\nname: \xC3\xA9\n===");
     try std.testing.expect(result.decoded.byteOrderMark == null);
     try h.expectByteDeque(&[_]u8{}, result.decoded.utf8Faults);
     try std.testing.expect(result.decoded.trailingBytes == null);
@@ -37,7 +37,7 @@ test "read path: UTF-8 with BOM preserves BOM and parses cleanly" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
 
-    const result = try decodeAndScan(arena.allocator(), "\xEF\xBB\xBF===\nkey: \xF0\x9F\x98\x80\n===\n");
+    const result = try decodeAndScan(arena.allocator(), "\xEF\xBB\xBF===\nkey: \xF0\x9F\x98\x80\n===");
     try std.testing.expectEqualSlices(
         u8,
         zkcfg.decodeTypes.ByteOrderMark.utf8,
@@ -57,7 +57,7 @@ test "read path: UTF-16LE and UTF-16BE preserve BOM and parse surrogate pairs cl
         "\xFF\xFE" ++
         "=\x00=\x00=\x00\n\x00" ++
         "k\x00:\x00 \x00\x3D\xD8\x00\xDE\n\x00" ++
-        "=\x00=\x00=\x00\n\x00";
+        "=\x00=\x00=\x00";
     const leRes = try decodeAndScan(arena.allocator(), le);
     try std.testing.expectEqualSlices(
         u8,
@@ -74,7 +74,7 @@ test "read path: UTF-16LE and UTF-16BE preserve BOM and parse surrogate pairs cl
         "\xFE\xFF" ++
         "\x00=\x00=\x00=\x00\n" ++
         "\x00k\x00:\x00 \xD8\x3D\xDE\x00\x00\n" ++
-        "\x00=\x00=\x00=\x00\n";
+        "\x00=\x00=\x00=";
     const beRes = try decodeAndScan(arena.allocator(), be);
     try std.testing.expectEqualSlices(
         u8,
@@ -96,7 +96,7 @@ test "read path: UTF-32LE and UTF-32BE preserve BOM and parse cleanly" {
         "\xFF\xFE\x00\x00" ++
         "=\x00\x00\x00=\x00\x00\x00=\x00\x00\x00\n\x00\x00\x00" ++
         "k\x00\x00\x00:\x00\x00\x00 \x00\x00\x00\x00\xF6\x01\x00\n\x00\x00\x00" ++
-        "=\x00\x00\x00=\x00\x00\x00=\x00\x00\x00\n\x00\x00\x00";
+        "=\x00\x00\x00=\x00\x00\x00=\x00\x00\x00";
     const leRes = try decodeAndScan(arena.allocator(), le);
     try std.testing.expectEqualSlices(
         u8,
@@ -113,7 +113,7 @@ test "read path: UTF-32LE and UTF-32BE preserve BOM and parse cleanly" {
         "\x00\x00\xFE\xFF" ++
         "\x00\x00\x00=\x00\x00\x00=\x00\x00\x00=\x00\x00\x00\n" ++
         "\x00\x00\x00k\x00\x00\x00:\x00\x00\x00 \x00\x01\xF6\x00\x00\x00\x00\n" ++
-        "\x00\x00\x00=\x00\x00\x00=\x00\x00\x00=\x00\x00\x00\n";
+        "\x00\x00\x00=\x00\x00\x00=\x00\x00\x00=";
     const beRes = try decodeAndScan(arena.allocator(), be);
     try std.testing.expectEqualSlices(
         u8,
@@ -131,7 +131,7 @@ test "read path: encoding faults and trailing bytes propagate without halting pa
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
 
-    const utf8Bad = try decodeAndScan(arena.allocator(), "===\nk: \xFF\n===\n");
+    const utf8Bad = try decodeAndScan(arena.allocator(), "===\nk: \xFF\n===");
     try h.expectByteDeque(&[_]u8{0xFF}, utf8Bad.decoded.utf8Faults);
     try std.testing.expectEqual(@as(usize, 0), utf8Bad.frontmatter.alarms.items.len);
     try std.testing.expectEqualSlices(
@@ -164,7 +164,7 @@ test "read path: encoding faults and trailing bytes propagate without halting pa
         "\x00\x00\xFE\xFF" ++
         "\x00\x00\x00=\x00\x00\x00=\x00\x00\x00=\x00\x00\x00\n" ++
         "\x00\x00\x00k\x00\x00\x00:\x00\x00\x00 \x00\x11\x00\x00\x00\x00\x00\n" ++
-        "\x00\x00\x00=\x00\x00\x00=\x00\x00\x00=\x00\x00\x00\n";
+        "\x00\x00\x00=\x00\x00\x00=\x00\x00\x00=";
     const utf32Res = try decodeAndScan(arena.allocator(), utf32Bad);
     try h.expectDwordDeque(&[_]u32{0x00110000}, utf32Res.decoded.utf32Faults);
     try std.testing.expectEqual(@as(usize, 0), utf32Res.frontmatter.alarms.items.len);

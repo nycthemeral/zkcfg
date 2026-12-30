@@ -10,11 +10,11 @@ test "reconcile: valid frontmatter verifies every slot, position, slotChain, and
 
     const run = try rh.decodeParseAndReconcile(
         arena.allocator(),
-        "\xEF\xBB\xBF===\ntitle: zkcfg\ncount: 42\n===\n",
+        "\xEF\xBB\xBF===\ntitle: zkcfg\ncount: 42\n===",
     );
     try rh.expectReconciledInvariants(arena.allocator(), run);
     try h.expectPosition(0, 0, run.reconciled.bufferStart);
-    try h.expectPosition(4, 0, run.reconciled.bufferEnd);
+    try h.expectPosition(3, 3, run.reconciled.bufferEnd);
     try std.testing.expectEqualSlices(
         u8,
         zkcfg.decodeTypes.ByteOrderMark.utf8,
@@ -34,7 +34,6 @@ test "reconcile: valid frontmatter verifies every slot, position, slotChain, and
         .{ .kind = .keyValuePair, .lineNumber = 2, .columnNumber = 0 },
         .{ .kind = .lineEnding, .lineNumber = 2, .columnNumber = 9 },
         .{ .kind = .closingIndicator, .lineNumber = 3, .columnNumber = 0 },
-        .{ .kind = .lineEnding, .lineNumber = 3, .columnNumber = 3 },
     }, run.reconciled.slots.items);
 
     const opening = run.reconciled.slots.items[0].openingIndicator.?;
@@ -106,7 +105,7 @@ test "reconcile: all nine slot kinds interleave in exact document order with pos
         .{ .kind = .keyValuePair, .lineNumber = 3, .columnNumber = 1 },
         .{ .kind = .lineEnding, .lineNumber = 3, .columnNumber = 5 },
         .{ .kind = .closingIndicator, .lineNumber = 4, .columnNumber = 0 },
-        .{ .kind = .lineEnding, .lineNumber = 4, .columnNumber = 3 },
+        .{ .kind = .postLineEnding, .lineNumber = 4, .columnNumber = 3 },
         .{ .kind = .postLineEnding, .lineNumber = 5, .columnNumber = 0 },
         .{ .kind = .leadingWhitespace, .lineNumber = 6, .columnNumber = 0 },
         .{ .kind = .postContent, .lineNumber = 6, .columnNumber = 1 },
@@ -127,7 +126,7 @@ test "reconcile: all nine slot kinds interleave in exact document order with pos
     try std.testing.expectEqual(@as(usize, 4), h.countAlarm(run.reconciled.alarms, 1));
     try std.testing.expectEqual(@as(usize, 2), h.countAlarm(run.reconciled.alarms, 11));
     try std.testing.expectEqual(@as(usize, 1), h.countAlarm(run.reconciled.alarms, 12));
-    try std.testing.expectEqual(@as(usize, 5), h.countAlarm(run.reconciled.alarms, 20));
+    try std.testing.expectEqual(@as(usize, 6), h.countAlarm(run.reconciled.alarms, 20));
 }
 
 test "reconcile: standalone CR, LF, and CRLF line endings across preceding, body, and post" {
@@ -150,7 +149,7 @@ test "reconcile: standalone CR, LF, and CRLF line endings across preceding, body
         .{ .kind = .keyValuePair, .lineNumber = 4, .columnNumber = 0 },
         .{ .kind = .lineEnding, .lineNumber = 4, .columnNumber = 4 },
         .{ .kind = .closingIndicator, .lineNumber = 5, .columnNumber = 0 },
-        .{ .kind = .lineEnding, .lineNumber = 5, .columnNumber = 3 },
+        .{ .kind = .postLineEnding, .lineNumber = 5, .columnNumber = 3 },
         .{ .kind = .postLineEnding, .lineNumber = 6, .columnNumber = 0 },
         .{ .kind = .postLineEnding, .lineNumber = 7, .columnNumber = 0 },
         .{ .kind = .postLineEnding, .lineNumber = 8, .columnNumber = 0 },
@@ -172,9 +171,9 @@ test "reconcile: standalone CR, LF, and CRLF line endings across preceding, body
     const bodyLf = run.reconciled.slots.items[6].lineEnding.?;
     try std.testing.expect(bodyLf.carriageReturn == null);
     try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '\n'), bodyLf.lineFeed);
-    const bodyCrLf = run.reconciled.slots.items[8].lineEnding.?;
-    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '\r'), bodyCrLf.carriageReturn);
-    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '\n'), bodyCrLf.lineFeed);
+    const postCloseCrLf = run.reconciled.slots.items[8].postLineEnding.?;
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '\r'), postCloseCrLf.carriageReturn);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '\n'), postCloseCrLf.lineFeed);
 
     const postLf = run.reconciled.slots.items[9].postLineEnding.?;
     try std.testing.expect(postLf.carriageReturn == null);
@@ -250,24 +249,22 @@ test "reconcile: preceding-only, unclosed, empty-fence, and multi-fence document
     try h.expectPosition(1, 4, unclosed.reconciled.bufferEnd);
     try h.expectAlarmIds(unclosed.reconciled.alarms, &[_]usize{24});
 
-    const emptyImmediate = try rh.decodeParseAndReconcile(arena.allocator(), "===\n===\n");
+    const emptyImmediate = try rh.decodeParseAndReconcile(arena.allocator(), "===\n===");
     try rh.expectReconciledInvariants(arena.allocator(), emptyImmediate);
     try rh.expectSlotSequence(&[_]rh.ExpectedSlot{
         .{ .kind = .openingIndicator, .lineNumber = 0, .columnNumber = 0 },
         .{ .kind = .lineEnding, .lineNumber = 0, .columnNumber = 3 },
         .{ .kind = .closingIndicator, .lineNumber = 1, .columnNumber = 0 },
-        .{ .kind = .lineEnding, .lineNumber = 1, .columnNumber = 3 },
     }, emptyImmediate.reconciled.slots.items);
     try h.expectAlarmIds(emptyImmediate.reconciled.alarms, &[_]usize{16});
 
-    const emptyBlank = try rh.decodeParseAndReconcile(arena.allocator(), "===\n\n===\n");
+    const emptyBlank = try rh.decodeParseAndReconcile(arena.allocator(), "===\n\n===");
     try rh.expectReconciledInvariants(arena.allocator(), emptyBlank);
     try rh.expectSlotSequence(&[_]rh.ExpectedSlot{
         .{ .kind = .openingIndicator, .lineNumber = 0, .columnNumber = 0 },
         .{ .kind = .lineEnding, .lineNumber = 0, .columnNumber = 3 },
         .{ .kind = .lineEnding, .lineNumber = 1, .columnNumber = 0 },
         .{ .kind = .closingIndicator, .lineNumber = 2, .columnNumber = 0 },
-        .{ .kind = .lineEnding, .lineNumber = 2, .columnNumber = 3 },
     }, emptyBlank.reconciled.slots.items);
     try h.expectAlarmIds(emptyBlank.reconciled.alarms, &[_]usize{17});
 
@@ -277,7 +274,7 @@ test "reconcile: preceding-only, unclosed, empty-fence, and multi-fence document
     );
     try rh.expectReconciledInvariants(arena.allocator(), multiFence);
     try std.testing.expectEqual(@as(usize, 2), h.countAlarm(multiFence.reconciled.alarms, 13));
-    try std.testing.expectEqual(@as(usize, 4), h.countAlarm(multiFence.reconciled.alarms, 20));
+    try std.testing.expectEqual(@as(usize, 5), h.countAlarm(multiFence.reconciled.alarms, 20));
     try std.testing.expect(multiFence.reconciled.slots.items[6].openingIndicator != null);
     try h.expectPosition(3, 0, multiFence.reconciled.slots.items[6].position);
     try std.testing.expect(multiFence.reconciled.slots.items[13].openingIndicator != null);
@@ -290,7 +287,7 @@ test "reconcile: malformed and duplicate key-value pairs preserve slots, positio
 
     const run = try rh.decodeParseAndReconcile(
         arena.allocator(),
-        "===\nplain\n: val\nempty: \na: 1\na: 2\n===\n",
+        "===\nplain\n: val\nempty: \na: 1\na: 2\n===",
     );
     try rh.expectReconciledInvariants(arena.allocator(), run);
     try h.expectAlarmIds(run.reconciled.alarms, &[_]usize{ 25, 26, 29, 30 });
@@ -309,7 +306,6 @@ test "reconcile: malformed and duplicate key-value pairs preserve slots, positio
         .{ .kind = .keyValuePair, .lineNumber = 5, .columnNumber = 0 },
         .{ .kind = .lineEnding, .lineNumber = 5, .columnNumber = 4 },
         .{ .kind = .closingIndicator, .lineNumber = 6, .columnNumber = 0 },
-        .{ .kind = .lineEnding, .lineNumber = 6, .columnNumber = 3 },
     }, run.reconciled.slots.items);
 
     try h.expectCodePoints("plain", run.reconciled.slots.items[2].keyValuePair.?.key.items);

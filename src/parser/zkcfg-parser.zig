@@ -241,15 +241,17 @@ pub fn zkSourceScan(
             scanCursor = recognizedKeyValuePair.cursor;
         }
 
-        if (lineEndingParser.recognizeLineEnding(
-            scanCursor,
-        )) |recognizedLineEnding| {
-            try recognizedFrontmatter.lineEndings.append(
-                allocator,
-                recognizedLineEnding.lineEnding,
-            );
-            scanCursor = recognizedLineEnding.cursor;
-            scanCursor = cursorOps.advanceCursorLine(scanCursor);
+        if (recognizedFrontmatter.closingIndicatorPosition == null) {
+            if (lineEndingParser.recognizeLineEnding(
+                scanCursor,
+            )) |recognizedLineEnding| {
+                try recognizedFrontmatter.lineEndings.append(
+                    allocator,
+                    recognizedLineEnding.lineEnding,
+                );
+                scanCursor = recognizedLineEnding.cursor;
+                scanCursor = cursorOps.advanceCursorLine(scanCursor);
+            }
         }
     }
 

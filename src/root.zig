@@ -10,7 +10,7 @@ const reconcile = @import("utils/reconcile.zig");
 const serialize = @import("serialize/zkcfg-serialize.zig");
 const encode = @import("encode/zkcfg-encode.zig");
 
-pub fn parseSource(
+pub fn parseSourceFile(
     allocator: std.mem.Allocator,
     io: std.Io,
     filePath: decodeTypes.FilePath,
@@ -32,7 +32,7 @@ pub fn parseSource(
     );
 }
 
-pub fn writeSource(
+pub fn writeSourceFile(
     allocator: std.mem.Allocator,
     io: std.Io,
     filePath: decodeTypes.FilePath,
@@ -47,6 +47,35 @@ pub fn writeSource(
                 allocator,
                 reconciledZkcfgRecord,
             ),
+        ),
+    );
+}
+
+pub fn parseSourceMem(
+    allocator: std.mem.Allocator,
+    sourceBytes: decodeTypes.Bytes,
+) !reconciled.ZkcfgRecord {
+    return try reconcile.reconcileZkcfgRecord(
+        allocator,
+        try runParsing(
+            allocator,
+            try decode.decodeSource(
+                allocator,
+                sourceBytes,
+            ),
+        ),
+    );
+}
+
+pub fn writeSourceMem(
+    allocator: std.mem.Allocator,
+    reconciledZkcfgRecord: reconciled.ZkcfgRecord,
+) !encodeTypes.RebuiltSource {
+    return try encode.encodeSource(
+        allocator,
+        try serialize.serializeZkcfgRecord(
+            allocator,
+            reconciledZkcfgRecord,
         ),
     );
 }

@@ -6,13 +6,13 @@ const stage3 = @import("stage3.zig");
 
 pub fn decodeSource(
     allocator: std.mem.Allocator,
-    sourceBytes: decodeTypes.VarBytes,
+    sourceBytes: decodeTypes.Bytes,
 ) !decodeTypes.DecodedSource {
     return try stage3.decodeSource(
         allocator,
         try stage2.frameSource(
             allocator,
-            stage1.detectEncodingIdentity(sourceBytes),
+            try stage1.detectEncodingIdentity(sourceBytes),
         ),
     );
 }

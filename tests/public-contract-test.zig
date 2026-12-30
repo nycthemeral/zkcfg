@@ -42,7 +42,7 @@ fn countAlarm(record: zkcfg.reconciled.ZkcfgRecord, id: usize) usize {
     return count;
 }
 
-test "public contract: parseSource reads valid UTF-8 file via relative and absolute paths" {
+test "public contract: parseSourceFile reads valid UTF-8 file via relative and absolute paths" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
     const allocator = arena.allocator();
@@ -53,7 +53,7 @@ test "public contract: parseSource reads valid UTF-8 file via relative and absol
     const fileName = "valid.zk";
     try tmp.dir.writeFile(std.testing.io, .{
         .sub_path = fileName,
-        .data = "\xEF\xBB\xBF===\ntitle: zkcfg\ncount: 42\n===\n",
+        .data = "\xEF\xBB\xBF===\ntitle: zkcfg\ncount: 42\n===",
     });
 
     const relPath = try std.fs.path.join(
@@ -64,7 +64,7 @@ test "public contract: parseSource reads valid UTF-8 file via relative and absol
 
     const paths = [_][]const u8{ relPath, absPath };
     for (paths) |filePath| {
-        const record = try zkcfg.parseSource(allocator, std.testing.io, filePath);
+        const record = try zkcfg.parseSourceFile(allocator, std.testing.io, filePath);
 
         try std.testing.expectEqualSlices(
             u8,
@@ -78,8 +78,8 @@ test "public contract: parseSource reads valid UTF-8 file via relative and absol
         try std.testing.expectEqual(@as(usize, 0), record.alarms.items.len);
         try std.testing.expectEqual(@as(usize, 0), record.bufferStart.lineNumber);
         try std.testing.expectEqual(@as(usize, 0), record.bufferStart.columnNumber);
-        try std.testing.expectEqual(@as(usize, 4), record.bufferEnd.lineNumber);
-        try std.testing.expectEqual(@as(usize, 0), record.bufferEnd.columnNumber);
+        try std.testing.expectEqual(@as(usize, 3), record.bufferEnd.lineNumber);
+        try std.testing.expectEqual(@as(usize, 3), record.bufferEnd.columnNumber);
 
         try std.testing.expectEqual(@as(usize, 2), countKeyValuePairs(record));
         const firstPair = record.slots.items[getKeyValuePairIndex(record, 0).?].keyValuePair.?;
@@ -91,7 +91,7 @@ test "public contract: parseSource reads valid UTF-8 file via relative and absol
     }
 }
 
-test "public contract: parseSource reads empty file cleanly" {
+test "public contract: parseSourceFile reads empty file cleanly" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
     const allocator = arena.allocator();
@@ -102,7 +102,7 @@ test "public contract: parseSource reads empty file cleanly" {
     try tmp.dir.writeFile(std.testing.io, .{ .sub_path = "empty.zk", .data = "" });
     const absPath = try tmp.dir.realPathFileAlloc(std.testing.io, "empty.zk", allocator);
 
-    const record = try zkcfg.parseSource(allocator, std.testing.io, absPath);
+    const record = try zkcfg.parseSourceFile(allocator, std.testing.io, absPath);
     try std.testing.expect(record.byteOrderMark == null);
     try std.testing.expectEqual(@as(usize, 0), record.utf8Faults.len);
     try std.testing.expectEqual(@as(usize, 0), record.utf16Faults.len);
@@ -112,7 +112,7 @@ test "public contract: parseSource reads empty file cleanly" {
     try std.testing.expectEqual(@as(usize, 0), record.alarms.items.len);
 }
 
-test "public contract: parseSource propagates encoding faults, trailing bytes, and alarms" {
+test "public contract: parseSourceFile propagates encoding faults, trailing bytes, and alarms" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
     const allocator = arena.allocator();
@@ -128,7 +128,7 @@ test "public contract: parseSource propagates encoding faults, trailing bytes, a
     try tmp.dir.writeFile(std.testing.io, .{ .sub_path = "faulty.zk", .data = utf16Le });
     const absPath = try tmp.dir.realPathFileAlloc(std.testing.io, "faulty.zk", allocator);
 
-    const record = try zkcfg.parseSource(allocator, std.testing.io, absPath);
+    const record = try zkcfg.parseSourceFile(allocator, std.testing.io, absPath);
     try std.testing.expectEqualSlices(
         u8,
         zkcfg.decodeTypes.ByteOrderMark.utf16LittleEndian,
@@ -140,13 +140,13 @@ test "public contract: parseSource propagates encoding faults, trailing bytes, a
     try std.testing.expectEqual(@as(?u8, 0x99), record.trailingBytes.?.front());
     try std.testing.expectEqual(@as(usize, 2), record.faultReplacementOrigins.len);
     try std.testing.expectEqual(@as(usize, 1), countAlarm(record, 1));
-    try std.testing.expectEqual(@as(usize, 1), countAlarm(record, 20));
+    try std.testing.expectEqual(@as(usize, 2), countAlarm(record, 20));
 
     const pair = record.slots.items[getKeyValuePairIndex(record, 0).?].keyValuePair.?;
     try std.testing.expectEqualSlices(u21, &[_]u21{0xFFFD}, pair.value.items);
 }
 
-test "public contract: parseSource returns FileNotFound for missing file" {
+test "public contract: parseSourceFile returns FileNotFound for missing file" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
     const allocator = arena.allocator();
@@ -160,11 +160,11 @@ test "public contract: parseSource returns FileNotFound for missing file" {
     );
     try std.testing.expectError(
         error.FileNotFound,
-        zkcfg.parseSource(allocator, std.testing.io, missingPath),
+        zkcfg.parseSourceFile(allocator, std.testing.io, missingPath),
     );
 }
 
-test "public contract: parseSource and writeSource round-trip disk files byte-for-byte across all 6 encodings" {
+test "public contract: parseSourceFile and writeSourceFile round-trip disk files across all 6 encodings" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
     const allocator = arena.allocator();
@@ -224,8 +224,8 @@ test "public contract: parseSource and writeSource round-trip disk files byte-fo
             &.{ ".zig-cache", "tmp", &tmp.sub_path, outName },
         );
 
-        const record = try zkcfg.parseSource(allocator, std.testing.io, inPath);
-        const rebuilt = try zkcfg.writeSource(allocator, std.testing.io, outPath, record);
+        const record = try zkcfg.parseSourceFile(allocator, std.testing.io, inPath);
+        const rebuilt = try zkcfg.writeSourceFile(allocator, std.testing.io, outPath, record);
         try std.testing.expectEqualSlices(u8, case.data, rebuilt.sourceBytes);
 
         const onDisk = try tmp.dir.readFileAlloc(
@@ -238,7 +238,7 @@ test "public contract: parseSource and writeSource round-trip disk files byte-fo
     }
 }
 
-test "public contract: edited record written via writeSource reloads cleanly via parseSource" {
+test "public contract: edited record written via writeSourceFile reloads cleanly via parseSourceFile" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
     const allocator = arena.allocator();
@@ -252,7 +252,7 @@ test "public contract: edited record written via writeSource reloads cleanly via
     });
     const filePath = try tmp.dir.realPathFileAlloc(std.testing.io, "config.zk", allocator);
 
-    var record = try zkcfg.parseSource(allocator, std.testing.io, filePath);
+    var record = try zkcfg.parseSourceFile(allocator, std.testing.io, filePath);
     const pairSlotIndex = getKeyValuePairIndex(record, 0).?;
     var pair = record.slots.items[pairSlotIndex].keyValuePair.?;
     pair.value = .empty;
@@ -262,14 +262,14 @@ test "public contract: edited record written via writeSource reloads cleanly via
     record.slots.items[pairSlotIndex].keyValuePair = pair;
     record.byteOrderMark = zkcfg.decodeTypes.ByteOrderMark.utf16LittleEndian;
 
-    const written = try zkcfg.writeSource(allocator, std.testing.io, filePath, record);
+    const written = try zkcfg.writeSourceFile(allocator, std.testing.io, filePath, record);
     try std.testing.expectEqualSlices(
         u8,
         zkcfg.decodeTypes.ByteOrderMark.utf16LittleEndian,
         written.byteOrderMark.?,
     );
 
-    const reloaded = try zkcfg.parseSource(allocator, std.testing.io, filePath);
+    const reloaded = try zkcfg.parseSourceFile(allocator, std.testing.io, filePath);
     try std.testing.expectEqualSlices(
         u8,
         zkcfg.decodeTypes.ByteOrderMark.utf16LittleEndian,
@@ -280,7 +280,7 @@ test "public contract: edited record written via writeSource reloads cleanly via
     try expectCodePoints("new", reloadedPair.value.items);
 }
 
-test "public contract: writeSource returns FileNotFound for missing parent directory" {
+test "public contract: writeSourceFile returns FileNotFound for missing parent directory" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
     const allocator = arena.allocator();
@@ -290,7 +290,7 @@ test "public contract: writeSource returns FileNotFound for missing parent direc
 
     try tmp.dir.writeFile(std.testing.io, .{ .sub_path = "ok.zk", .data = "===\nk: v\n===\n" });
     const inPath = try tmp.dir.realPathFileAlloc(std.testing.io, "ok.zk", allocator);
-    const record = try zkcfg.parseSource(allocator, std.testing.io, inPath);
+    const record = try zkcfg.parseSourceFile(allocator, std.testing.io, inPath);
 
     const badOutPath = try std.fs.path.join(
         allocator,
@@ -298,6 +298,126 @@ test "public contract: writeSource returns FileNotFound for missing parent direc
     );
     try std.testing.expectError(
         error.FileNotFound,
-        zkcfg.writeSource(allocator, std.testing.io, badOutPath, record),
+        zkcfg.writeSourceFile(allocator, std.testing.io, badOutPath, record),
     );
+}
+
+test "public contract: parseSourceMem reads valid UTF-8 slice and empty slice cleanly" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+
+    const record = try zkcfg.parseSourceMem(
+        allocator,
+        "\xEF\xBB\xBF===\ntitle: zkcfg\ncount: 42\n===",
+    );
+    try std.testing.expectEqualSlices(
+        u8,
+        zkcfg.decodeTypes.ByteOrderMark.utf8,
+        record.byteOrderMark.?,
+    );
+    try std.testing.expectEqual(@as(usize, 0), record.alarms.items.len);
+    try std.testing.expectEqual(@as(usize, 2), countKeyValuePairs(record));
+    const firstPair = record.slots.items[getKeyValuePairIndex(record, 0).?].keyValuePair.?;
+    const secondPair = record.slots.items[getKeyValuePairIndex(record, 1).?].keyValuePair.?;
+    try expectCodePoints("title", firstPair.key.items);
+    try expectCodePoints("zkcfg", firstPair.value.items);
+    try expectCodePoints("count", secondPair.key.items);
+    try expectCodePoints("42", secondPair.value.items);
+
+    const empty = try zkcfg.parseSourceMem(allocator, "");
+    try std.testing.expect(empty.byteOrderMark == null);
+    try std.testing.expectEqual(@as(usize, 0), empty.slots.items.len);
+    try std.testing.expectEqual(@as(usize, 0), empty.alarms.items.len);
+}
+
+test "public contract: parseSourceMem propagates encoding faults, trailing bytes, and alarms" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+
+    const utf16Le =
+        "\xFF\xFE" ++
+        "=\x00=\x00=\x00\n\x00" ++
+        " \x00k\x00:\x00 \x00\x00\xD8\n\x00" ++
+        "=\x00=\x00=\x00\n\x00\x99";
+    const record = try zkcfg.parseSourceMem(allocator, utf16Le);
+    try std.testing.expectEqualSlices(
+        u8,
+        zkcfg.decodeTypes.ByteOrderMark.utf16LittleEndian,
+        record.byteOrderMark.?,
+    );
+    try std.testing.expectEqual(@as(usize, 1), record.utf16Faults.len);
+    try std.testing.expectEqual(@as(?u16, 0xD800), record.utf16Faults.front());
+    try std.testing.expectEqual(@as(usize, 1), record.trailingBytes.?.len);
+    try std.testing.expectEqual(@as(?u8, 0x99), record.trailingBytes.?.front());
+    try std.testing.expectEqual(@as(usize, 2), record.faultReplacementOrigins.len);
+    try std.testing.expectEqual(@as(usize, 1), countAlarm(record, 1));
+    try std.testing.expectEqual(@as(usize, 2), countAlarm(record, 20));
+}
+
+test "public contract: parseSourceMem and writeSourceMem round-trip all 6 encodings byte-for-byte" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+
+    const inputs = [_][]const u8{
+        " hi\n===\nk: \xC3\xA9\xFF\n===\npost\n",
+        "\xEF\xBB\xBF===\nk: \xF0\x9F\x98\x80\n===\n",
+        "\xFF\xFE" ++
+            "=\x00=\x00=\x00\n\x00" ++
+            "k\x00:\x00 \x00\x00\xD8\n\x00" ++
+            "=\x00=\x00=\x00\n\x00\x99",
+        "\xFE\xFF" ++
+            "\x00=\x00=\x00=\x00\n" ++
+            "\x00k\x00:\x00 \xD8\x00\x00\n" ++
+            "\x00=\x00=\x00=\x00\n\x99",
+        "\xFF\xFE\x00\x00" ++
+            "=\x00\x00\x00=\x00\x00\x00=\x00\x00\x00\n\x00\x00\x00" ++
+            "k\x00\x00\x00:\x00\x00\x00 \x00\x00\x00\x00\x00\x00\x80\n\x00\x00\x00" ++
+            "=\x00\x00\x00=\x00\x00\x00=\x00\x00\x00\n\x00\x00\x00\xAA\xBB",
+        "\x00\x00\xFE\xFF" ++
+            "\x00\x00\x00=\x00\x00\x00=\x00\x00\x00=\x00\x00\x00\n" ++
+            "\x00\x00\x00k\x00\x00\x00:\x00\x00\x00 \x80\x00\x00\x00\x00\x00\x00\n" ++
+            "\x00\x00\x00=\x00\x00\x00=\x00\x00\x00=\x00\x00\x00\n\xAA\xBB",
+    };
+
+    for (inputs) |data| {
+        const record = try zkcfg.parseSourceMem(allocator, data);
+        const rebuilt = try zkcfg.writeSourceMem(allocator, record);
+        try std.testing.expectEqualSlices(u8, data, rebuilt.sourceBytes);
+    }
+}
+
+test "public contract: edited record encoded via writeSourceMem reloads cleanly via parseSourceMem" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+
+    var record = try zkcfg.parseSourceMem(allocator, "===\ntitle: old\n===\n");
+    const pairSlotIndex = getKeyValuePairIndex(record, 0).?;
+    var pair = record.slots.items[pairSlotIndex].keyValuePair.?;
+    pair.value = .empty;
+    for ([_]u21{ 'n', 'e', 'w' }) |cp| {
+        try pair.value.append(allocator, cp);
+    }
+    record.slots.items[pairSlotIndex].keyValuePair = pair;
+    record.byteOrderMark = zkcfg.decodeTypes.ByteOrderMark.utf16LittleEndian;
+
+    const written = try zkcfg.writeSourceMem(allocator, record);
+    try std.testing.expectEqualSlices(
+        u8,
+        zkcfg.decodeTypes.ByteOrderMark.utf16LittleEndian,
+        written.byteOrderMark.?,
+    );
+
+    const reloaded = try zkcfg.parseSourceMem(allocator, written.sourceBytes);
+    try std.testing.expectEqualSlices(
+        u8,
+        zkcfg.decodeTypes.ByteOrderMark.utf16LittleEndian,
+        reloaded.byteOrderMark.?,
+    );
+    const reloadedPair = reloaded.slots.items[getKeyValuePairIndex(reloaded, 0).?].keyValuePair.?;
+    try expectCodePoints("title", reloadedPair.key.items);
+    try expectCodePoints("new", reloadedPair.value.items);
 }

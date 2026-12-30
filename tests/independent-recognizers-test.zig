@@ -347,7 +347,7 @@ test "line endings: LF, lone CR, and CRLF are preserved verbatim with exact posi
     const buffer = try h.toCodePoints(arena.allocator(), "===\r\na: 1\nb: 2\r===\r\n");
     const record = try zkcfg.parser.zkSourceScan(arena.allocator(), buffer);
 
-    try std.testing.expectEqual(@as(usize, 4), record.lineEndings.items.len);
+    try std.testing.expectEqual(@as(usize, 3), record.lineEndings.items.len);
     try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '\r'), record.lineEndings.items[0].carriageReturn);
     try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '\n'), record.lineEndings.items[0].lineFeed);
     try h.expectOptionalPosition(0, 3, record.lineEndings.items[0].carriageReturnPosition);
@@ -361,10 +361,18 @@ test "line endings: LF, lone CR, and CRLF are preserved verbatim with exact posi
     try std.testing.expect(record.lineEndings.items[2].lineFeed == null);
     try h.expectOptionalPosition(2, 4, record.lineEndings.items[2].carriageReturnPosition);
 
-    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '\r'), record.lineEndings.items[3].carriageReturn);
-    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '\n'), record.lineEndings.items[3].lineFeed);
-    try h.expectOptionalPosition(3, 3, record.lineEndings.items[3].carriageReturnPosition);
-    try h.expectOptionalPosition(3, 4, record.lineEndings.items[3].lineFeedPosition);
+    try std.testing.expectEqual(@as(usize, 1), record.postLineEndings.items.len);
+    try std.testing.expectEqual(
+        @as(?zkcfg.parserTypes.CodePoint, '\r'),
+        record.postLineEndings.items[0].carriageReturn,
+    );
+    try std.testing.expectEqual(
+        @as(?zkcfg.parserTypes.CodePoint, '\n'),
+        record.postLineEndings.items[0].lineFeed,
+    );
+    try h.expectOptionalPosition(3, 3, record.postLineEndings.items[0].carriageReturnPosition);
+    try h.expectOptionalPosition(3, 4, record.postLineEndings.items[0].lineFeedPosition);
+    try h.expectAlarmIds(record.alarms, &[_]usize{20});
 
     try h.expectPosition(4, 0, record.bufferEnd);
     try h.expectLosslessReconstruction(arena.allocator(), buffer, record);
