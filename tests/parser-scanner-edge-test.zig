@@ -77,45 +77,54 @@ test "document: postLineEndings handle LF, lone CR, CRLF, and post-fence leading
     try h.expectLosslessReconstruction(arena.allocator(), buffer, record);
 }
 
-test "document: interrupted complete fences open and close block; partial == stays inside" {
+test "document: interrupted and incomplete fences open and close block with exact slot chains" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
 
     const buffer = try h.toCodePoints(
         arena.allocator(),
-        "=a=b=c\n==\n= =\nk: v\n=x=y=z\n=== \tx\n",
+        "=a=b=c\nk: v\n=x=y=z\n=== \tx\n",
     );
     const record = try zkcfg.parser.zkSourceScan(arena.allocator(), buffer);
 
-    try std.testing.expectEqual(@as(usize, 6), record.slots.items.len);
+    try std.testing.expectEqual(@as(usize, 4), record.slots.items.len);
     try std.testing.expectEqualSlices(usize, &[_]usize{ 0, 1 }, &record.slots.items[0].slotChain.slots);
     try std.testing.expectEqualSlices(usize, &[_]usize{ 0, 2 }, &record.slots.items[1].slotChain.slots);
     try std.testing.expectEqualSlices(usize, &[_]usize{ 0, 3 }, &record.slots.items[2].slotChain.slots);
     try std.testing.expectEqualSlices(usize, &[_]usize{ 0, 4 }, &record.slots.items[3].slotChain.slots);
-    try std.testing.expectEqualSlices(usize, &[_]usize{ 0, 5 }, &record.slots.items[4].slotChain.slots);
-    try std.testing.expectEqualSlices(usize, &[_]usize{ 0, 6 }, &record.slots.items[5].slotChain.slots);
 
     try std.testing.expect(record.slots.items[0].openingIndicator != null);
-    try std.testing.expect(record.slots.items[1].closingIndicator != null);
+    try std.testing.expect(record.slots.items[1].keyValuePair != null);
     try std.testing.expect(record.slots.items[2].closingIndicator != null);
-    try std.testing.expect(record.slots.items[3].keyValuePair != null);
-    try std.testing.expect(record.slots.items[4].closingIndicator != null);
-    try std.testing.expect(record.slots.items[5].openingIndicator != null);
+    try std.testing.expect(record.slots.items[3].openingIndicator != null);
 
-    try h.expectCodePoints("k", record.slots.items[3].keyValuePair.?.key.items);
-    try h.expectCodePoints("v", record.slots.items[3].keyValuePair.?.value.items);
+    try h.expectCodePoints("k", record.slots.items[1].keyValuePair.?.key.items);
+    try h.expectCodePoints("v", record.slots.items[1].keyValuePair.?.value.items);
     try std.testing.expectEqual(@as(usize, 1), h.countAlarm(record.alarms, 13));
-    try std.testing.expectEqual(@as(usize, 1), h.countAlarm(record.alarms, 18));
+    try std.testing.expectEqual(@as(usize, 0), h.countAlarm(record.alarms, 18));
     try std.testing.expectEqual(@as(usize, 4), h.countAlarm(record.alarms, 20));
     try std.testing.expectEqual(@as(usize, 1), h.countAlarm(record.alarms, 21));
     try std.testing.expectEqual(@as(usize, 1), h.countAlarm(record.alarms, 22));
     try std.testing.expectEqual(@as(usize, 4), h.countAlarm(record.alarms, 23));
     try std.testing.expectEqual(@as(usize, 0), h.countAlarm(record.alarms, 24));
-    try std.testing.expectEqual(@as(usize, 2), h.countAlarm(record.alarms, 28));
+    try std.testing.expectEqual(@as(usize, 0), h.countAlarm(record.alarms, 27));
+    try std.testing.expectEqual(@as(usize, 0), h.countAlarm(record.alarms, 28));
     try h.expectLosslessReconstruction(arena.allocator(), buffer, record);
+
+    const partial = try h.toCodePoints(arena.allocator(), "=a=b\nk: v\n= =\n");
+    const partialRec = try zkcfg.parser.zkSourceScan(arena.allocator(), partial);
+    try std.testing.expectEqual(@as(usize, 3), partialRec.slots.items.len);
+    try std.testing.expect(partialRec.slots.items[0].openingIndicator != null);
+    try std.testing.expect(partialRec.slots.items[1].keyValuePair != null);
+    try std.testing.expect(partialRec.slots.items[2].closingIndicator != null);
+    try std.testing.expectEqual(@as(usize, 1), h.countAlarm(partialRec.alarms, 27));
+    try std.testing.expectEqual(@as(usize, 1), h.countAlarm(partialRec.alarms, 28));
+    try std.testing.expectEqual(@as(usize, 1), h.countAlarm(partialRec.alarms, 18));
+    try std.testing.expectEqual(@as(usize, 0), h.countAlarm(partialRec.alarms, 24));
+    try h.expectLosslessReconstruction(arena.allocator(), partial, partialRec);
 }
 
-test "document: empty fence with CRLF and CR emits Alarm0016; unclosed partial == emits Alarm0024" {
+test "document: empty fence with CRLF, CR, or incomplete == emits Alarm0016; unclosed == emits Alarm0024" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
 
@@ -128,14 +137,23 @@ test "document: empty fence with CRLF and CR emits Alarm0016; unclosed partial =
         try h.expectLosslessReconstruction(arena.allocator(), buffer, record);
     }
 
-    const unclosed = try h.toCodePoints(arena.allocator(), "pre\n===\n==\n");
-    const unclosedRec = try zkcfg.parser.zkSourceScan(arena.allocator(), unclosed);
-    try std.testing.expectEqual(@as(usize, 3), h.countAlarm(unclosedRec.alarms, 11));
-    try std.testing.expectEqual(@as(usize, 1), h.countAlarm(unclosedRec.alarms, 24));
-    try std.testing.expectEqual(@as(usize, 1), h.countAlarm(unclosedRec.alarms, 28));
-    try std.testing.expectEqual(@as(usize, 0), h.countAlarm(unclosedRec.alarms, 16));
-    try std.testing.expectEqual(@as(usize, 0), h.countAlarm(unclosedRec.alarms, 17));
-    try h.expectLosslessReconstruction(arena.allocator(), unclosed, unclosedRec);
+    const partialClose = try h.toCodePoints(arena.allocator(), "pre\n===\n==\n");
+    const partialCloseRec = try zkcfg.parser.zkSourceScan(arena.allocator(), partialClose);
+    try std.testing.expectEqual(@as(usize, 3), h.countAlarm(partialCloseRec.alarms, 11));
+    try std.testing.expectEqual(@as(usize, 1), h.countAlarm(partialCloseRec.alarms, 16));
+    try std.testing.expectEqual(@as(usize, 0), h.countAlarm(partialCloseRec.alarms, 17));
+    try std.testing.expectEqual(@as(usize, 1), h.countAlarm(partialCloseRec.alarms, 20));
+    try std.testing.expectEqual(@as(usize, 0), h.countAlarm(partialCloseRec.alarms, 24));
+    try std.testing.expectEqual(@as(usize, 1), h.countAlarm(partialCloseRec.alarms, 28));
+    try h.expectLosslessReconstruction(arena.allocator(), partialClose, partialCloseRec);
+
+    const unclosedPartial = try h.toCodePoints(arena.allocator(), "pre\n==\nk: v");
+    const unclosedPartialRec = try zkcfg.parser.zkSourceScan(arena.allocator(), unclosedPartial);
+    try std.testing.expectEqual(@as(usize, 3), h.countAlarm(unclosedPartialRec.alarms, 11));
+    try std.testing.expectEqual(@as(usize, 1), h.countAlarm(unclosedPartialRec.alarms, 24));
+    try std.testing.expectEqual(@as(usize, 1), h.countAlarm(unclosedPartialRec.alarms, 27));
+    try std.testing.expectEqual(@as(usize, 1), h.countKeyValuePairs(unclosedPartialRec));
+    try h.expectLosslessReconstruction(arena.allocator(), unclosedPartial, unclosedPartialRec);
 }
 
 test "document: duplicate key edge cases (shorter after longer, empty value, colons, indented)" {
@@ -255,7 +273,7 @@ test "alarms: all 19 alarm IDs populate exact condition, cause, and location bou
     // Covers 0027 (incomplete opening indicator) and 0028 (incomplete closing indicator).
     const incompleteRec = try zkcfg.parser.zkSourceScan(
         arena.allocator(),
-        try h.toCodePoints(arena.allocator(), "==\n===\n==\nk: v\n==="),
+        try h.toCodePoints(arena.allocator(), "==\nk: v\n=="),
     );
     try expectAlarmMetadata(incompleteRec.alarms, 27, 0, 0, A.Alarm0027.condition, A.Alarm0027.cause);
     try expectAlarmMetadata(incompleteRec.alarms, 28, 2, 0, A.Alarm0028.condition, A.Alarm0028.cause);

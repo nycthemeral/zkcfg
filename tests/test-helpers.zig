@@ -201,9 +201,7 @@ pub fn findOpeningIndicator(
 ) ?zkcfg.openingIndicatorRecord.Record {
     for (record.slots.items) |slot| {
         if (slot.openingIndicator) |opening| {
-            if (opening.openingIndicatorSecond != null and opening.openingIndicatorThird != null) {
-                return opening;
-            }
+            return opening;
         }
     }
     return null;
@@ -214,9 +212,7 @@ pub fn findClosingIndicator(
 ) ?zkcfg.closingIndicatorRecord.Record {
     for (record.slots.items) |slot| {
         if (slot.closingIndicator) |closing| {
-            if (closing.closingIndicatorSecond != null and closing.closingIndicatorThird != null) {
-                return closing;
-            }
+            return closing;
         }
     }
     return null;

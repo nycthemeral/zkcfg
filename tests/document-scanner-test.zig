@@ -161,47 +161,58 @@ test "document: empty fence with only blank lines emits Alarm0017 for LF, CRLF, 
     }
 }
 
-test "document: partial = lines are preserved losslessly without acting as complete fences" {
+test "document: incomplete = lines still open and close fences losslessly" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
+
+    const incompleteFence = try h.toCodePoints(arena.allocator(), "==\na: 1\n==\n");
+    const incompleteRec = try zkcfg.parser.zkSourceScan(arena.allocator(), incompleteFence);
+    try h.expectOptionalPosition(0, 0, h.findOpeningIndicator(incompleteRec).?.openingIndicatorFirstPosition);
+    try h.expectOptionalPosition(2, 0, h.findClosingIndicator(incompleteRec).?.closingIndicatorFirstPosition);
+    try std.testing.expectEqual(@as(usize, 1), h.countKeyValuePairs(incompleteRec));
+    try h.expectCodePoints("a", h.getKeyValuePair(incompleteRec, 0).?.key.items);
+    try h.expectCodePoints("1", h.getKeyValuePair(incompleteRec, 0).?.value.items);
+    try h.expectAlarmIds(incompleteRec.alarms, &[_]usize{ 20, 27, 28 });
+    try h.expectLosslessReconstruction(arena.allocator(), incompleteFence, incompleteRec);
 
     const buffer = try h.toCodePoints(arena.allocator(), "=pre\n===\n=mid\na: 1\n===\n=post\n");
     const record = try zkcfg.parser.zkSourceScan(arena.allocator(), buffer);
 
-    try h.expectOptionalPosition(1, 0, h.findOpeningIndicator(record).?.openingIndicatorFirstPosition);
-    try h.expectOptionalPosition(4, 0, h.findClosingIndicator(record).?.closingIndicatorFirstPosition);
-    try std.testing.expectEqual(@as(usize, 0), h.countAlarm(record.alarms, 13));
-    try std.testing.expectEqual(@as(usize, 0), h.countAlarm(record.alarms, 16));
+    try h.expectOptionalPosition(0, 0, h.findOpeningIndicator(record).?.openingIndicatorFirstPosition);
+    try h.expectOptionalPosition(1, 0, h.findClosingIndicator(record).?.closingIndicatorFirstPosition);
+    try std.testing.expectEqual(@as(usize, 3), h.countAlarm(record.alarms, 13));
+    try std.testing.expectEqual(@as(usize, 1), h.countAlarm(record.alarms, 16));
     try std.testing.expectEqual(@as(usize, 0), h.countAlarm(record.alarms, 17));
-    try std.testing.expectEqual(@as(usize, 1), h.countKeyValuePairs(record));
+    try std.testing.expectEqual(@as(usize, 0), h.countKeyValuePairs(record));
     try std.testing.expect(h.countAlarm(record.alarms, 23) > 0);
     try std.testing.expect(h.countAlarm(record.alarms, 20) > 0);
-    try std.testing.expectEqual(@as(usize, 2), h.countAlarm(record.alarms, 27));
-    try std.testing.expectEqual(@as(usize, 1), h.countAlarm(record.alarms, 28));
+    try std.testing.expectEqual(@as(usize, 3), h.countAlarm(record.alarms, 27));
+    try std.testing.expectEqual(@as(usize, 0), h.countAlarm(record.alarms, 28));
     try h.expectLosslessReconstruction(arena.allocator(), buffer, record);
 }
 
-test "document: bare = and == emit Alarm0027 and Alarm0028 across all regions" {
+test "document: bare = and == emit Alarm0027, Alarm0028, and Alarm0024 across regions" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
 
     const buffer = try h.toCodePoints(arena.allocator(), "=\n==\n===\n=\n==\nk: v\n===\n==\n");
     const record = try zkcfg.parser.zkSourceScan(arena.allocator(), buffer);
 
-    try std.testing.expectEqual(@as(usize, 3), h.countAlarm(record.alarms, 27));
-    try std.testing.expectEqual(@as(usize, 2), h.countAlarm(record.alarms, 28));
-    try std.testing.expectEqual(@as(usize, 1), h.countAlarm(record.alarms, 20));
-    try std.testing.expectEqual(@as(usize, 1), h.countKeyValuePairs(record));
+    try std.testing.expectEqual(@as(usize, 4), h.countAlarm(record.alarms, 27));
+    try std.testing.expectEqual(@as(usize, 1), h.countAlarm(record.alarms, 28));
+    try std.testing.expectEqual(@as(usize, 1), h.countAlarm(record.alarms, 16));
+    try std.testing.expectEqual(@as(usize, 5), h.countAlarm(record.alarms, 13));
+    try std.testing.expect(h.countAlarm(record.alarms, 20) > 0);
+    try std.testing.expectEqual(@as(usize, 0), h.countKeyValuePairs(record));
     try h.expectLosslessReconstruction(arena.allocator(), buffer, record);
 
     const onlyPair = try h.toCodePoints(arena.allocator(), "==");
     const onlyPairRec = try zkcfg.parser.zkSourceScan(arena.allocator(), onlyPair);
-    try h.expectAlarmIds(onlyPairRec.alarms, &[_]usize{27});
-    try h.expectPosition(0, 0, onlyPairRec.alarms.items[0].location.beginning);
+    try h.expectAlarmIds(onlyPairRec.alarms, &[_]usize{ 24, 27 });
     try h.expectLosslessReconstruction(arena.allocator(), onlyPair, onlyPairRec);
 }
 
-test "document: =key: value inside fence is recorded as incomplete closing indicator, not entry" {
+test "document: =key: value inside fence closes block as incomplete closing indicator" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
 
@@ -209,14 +220,16 @@ test "document: =key: value inside fence is recorded as incomplete closing indic
     const record = try zkcfg.parser.zkSourceScan(arena.allocator(), buffer);
 
     try h.expectOptionalPosition(0, 0, h.findOpeningIndicator(record).?.openingIndicatorFirstPosition);
-    try h.expectOptionalPosition(2, 0, h.findClosingIndicator(record).?.closingIndicatorFirstPosition);
+    try h.expectOptionalPosition(1, 0, h.findClosingIndicator(record).?.closingIndicatorFirstPosition);
     try std.testing.expectEqual(@as(usize, 0), h.countKeyValuePairs(record));
     const partial = record.slots.items[1].closingIndicator.?;
     try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), partial.closingIndicatorFirst);
     try std.testing.expect(partial.closingIndicatorSecond == null);
     try std.testing.expect(partial.closingIndicatorThird == null);
     try std.testing.expectEqual(@as(usize, 10), partial.unexpectedContent.items.len);
-    try std.testing.expectEqual(@as(usize, 1), h.countAlarm(record.alarms, 17));
+    try std.testing.expectEqual(@as(usize, 1), h.countAlarm(record.alarms, 13));
+    try std.testing.expectEqual(@as(usize, 1), h.countAlarm(record.alarms, 16));
+    try std.testing.expectEqual(@as(usize, 0), h.countAlarm(record.alarms, 17));
     try std.testing.expectEqual(@as(usize, 1), h.countAlarm(record.alarms, 18));
     try std.testing.expectEqual(@as(usize, 1), h.countAlarm(record.alarms, 28));
     try std.testing.expect(h.countAlarm(record.alarms, 20) > 0);

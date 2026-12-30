@@ -8,15 +8,10 @@ test "reconcile indicator: opening indicator buckets unexpected content across a
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
 
-    // Single '=' with unexpected content, pair '==', pair '=ab=cd', then complete '= \ta=b\tc=d e'.
-    const run = try rh.decodeParseAndReconcile(
-        arena.allocator(),
-        "=abc\n==\n=ab=cd\n= \ta=b\tc=d e\nk: v\n===\n",
-    );
-    try rh.expectReconciledInvariants(arena.allocator(), run);
-
-    const single = run.reconciled.slots.items[0].openingIndicator.?;
-    try h.expectPosition(0, 0, run.reconciled.slots.items[0].position);
+    const singleRun = try rh.decodeParseAndReconcile(arena.allocator(), "=abc\nk: v\n===\n");
+    try rh.expectReconciledInvariants(arena.allocator(), singleRun);
+    const single = singleRun.reconciled.slots.items[0].openingIndicator.?;
+    try h.expectPosition(0, 0, singleRun.reconciled.slots.items[0].position);
     try std.testing.expectEqualSlices(usize, &[_]usize{ 0, 1 }, &single.slotChain.slots);
     try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), single.openingIndicatorFirst);
     try std.testing.expect(single.openingIndicatorSecond == null);
@@ -25,9 +20,11 @@ test "reconcile indicator: opening indicator buckets unexpected content across a
     try std.testing.expectEqual(@as(usize, 0), single.unexpectedContentAfterSecond.items.len);
     try std.testing.expectEqual(@as(usize, 0), single.unexpectedContentAfterThird.items.len);
 
-    const cleanPair = run.reconciled.slots.items[2].openingIndicator.?;
-    try h.expectPosition(1, 0, run.reconciled.slots.items[2].position);
-    try std.testing.expectEqualSlices(usize, &[_]usize{ 0, 2 }, &cleanPair.slotChain.slots);
+    const pairRun = try rh.decodeParseAndReconcile(arena.allocator(), "==\nk: v\n===\n");
+    try rh.expectReconciledInvariants(arena.allocator(), pairRun);
+    const cleanPair = pairRun.reconciled.slots.items[0].openingIndicator.?;
+    try h.expectPosition(0, 0, pairRun.reconciled.slots.items[0].position);
+    try std.testing.expectEqualSlices(usize, &[_]usize{ 0, 1 }, &cleanPair.slotChain.slots);
     try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), cleanPair.openingIndicatorFirst);
     try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), cleanPair.openingIndicatorSecond);
     try std.testing.expect(cleanPair.openingIndicatorThird == null);
@@ -35,86 +32,47 @@ test "reconcile indicator: opening indicator buckets unexpected content across a
     try std.testing.expectEqual(@as(usize, 0), cleanPair.unexpectedContentAfterSecond.items.len);
     try std.testing.expectEqual(@as(usize, 0), cleanPair.unexpectedContentAfterThird.items.len);
 
-    const interruptedPair = run.reconciled.slots.items[4].openingIndicator.?;
-    try h.expectPosition(2, 0, run.reconciled.slots.items[4].position);
-    try std.testing.expectEqualSlices(usize, &[_]usize{ 0, 3 }, &interruptedPair.slotChain.slots);
-    try std.testing.expectEqual(
-        @as(?zkcfg.parserTypes.CodePoint, '='),
-        interruptedPair.openingIndicatorFirst,
-    );
-    try std.testing.expectEqual(
-        @as(?zkcfg.parserTypes.CodePoint, '='),
-        interruptedPair.openingIndicatorSecond,
-    );
+    const interruptedPairRun = try rh.decodeParseAndReconcile(arena.allocator(), "=ab=cd\nk: v\n===\n");
+    try rh.expectReconciledInvariants(arena.allocator(), interruptedPairRun);
+    const interruptedPair = interruptedPairRun.reconciled.slots.items[0].openingIndicator.?;
+    try h.expectPosition(0, 0, interruptedPairRun.reconciled.slots.items[0].position);
+    try std.testing.expectEqualSlices(usize, &[_]usize{ 0, 1 }, &interruptedPair.slotChain.slots);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), interruptedPair.openingIndicatorFirst);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), interruptedPair.openingIndicatorSecond);
     try std.testing.expect(interruptedPair.openingIndicatorThird == null);
-    try rh.expectOpeningUnexpected(
-        arena.allocator(),
-        "ab",
-        interruptedPair.unexpectedContentAfterFirst.items,
-    );
-    try rh.expectOpeningUnexpected(
-        arena.allocator(),
-        "cd",
-        interruptedPair.unexpectedContentAfterSecond.items,
-    );
+    try rh.expectOpeningUnexpected(arena.allocator(), "ab", interruptedPair.unexpectedContentAfterFirst.items);
+    try rh.expectOpeningUnexpected(arena.allocator(), "cd", interruptedPair.unexpectedContentAfterSecond.items);
     try std.testing.expectEqual(@as(usize, 0), interruptedPair.unexpectedContentAfterThird.items.len);
 
-    const interruptedTriple = run.reconciled.slots.items[6].openingIndicator.?;
-    try h.expectPosition(3, 0, run.reconciled.slots.items[6].position);
-    try std.testing.expectEqualSlices(usize, &[_]usize{ 0, 4 }, &interruptedTriple.slotChain.slots);
-    try std.testing.expectEqual(
-        @as(?zkcfg.parserTypes.CodePoint, '='),
-        interruptedTriple.openingIndicatorFirst,
-    );
-    try std.testing.expectEqual(
-        @as(?zkcfg.parserTypes.CodePoint, '='),
-        interruptedTriple.openingIndicatorSecond,
-    );
-    try std.testing.expectEqual(
-        @as(?zkcfg.parserTypes.CodePoint, '='),
-        interruptedTriple.openingIndicatorThird,
-    );
-    try rh.expectOpeningUnexpected(
-        arena.allocator(),
-        " \ta",
-        interruptedTriple.unexpectedContentAfterFirst.items,
-    );
-    try rh.expectOpeningUnexpected(
-        arena.allocator(),
-        "b\tc",
-        interruptedTriple.unexpectedContentAfterSecond.items,
-    );
-    try rh.expectOpeningUnexpected(
-        arena.allocator(),
-        "d e",
-        interruptedTriple.unexpectedContentAfterThird.items,
-    );
+    const tripleRun = try rh.decodeParseAndReconcile(arena.allocator(), "= \ta=b\tc=d e\nk: v\n===\n");
+    try rh.expectReconciledInvariants(arena.allocator(), tripleRun);
+    const interruptedTriple = tripleRun.reconciled.slots.items[0].openingIndicator.?;
+    try h.expectPosition(0, 0, tripleRun.reconciled.slots.items[0].position);
+    try std.testing.expectEqualSlices(usize, &[_]usize{ 0, 1 }, &interruptedTriple.slotChain.slots);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), interruptedTriple.openingIndicatorFirst);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), interruptedTriple.openingIndicatorSecond);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), interruptedTriple.openingIndicatorThird);
+    try rh.expectOpeningUnexpected(arena.allocator(), " \ta", interruptedTriple.unexpectedContentAfterFirst.items);
+    try rh.expectOpeningUnexpected(arena.allocator(), "b\tc", interruptedTriple.unexpectedContentAfterSecond.items);
+    try rh.expectOpeningUnexpected(arena.allocator(), "d e", interruptedTriple.unexpectedContentAfterThird.items);
 
     const trailingOnly = try rh.decodeParseAndReconcile(arena.allocator(), "=== \tx\nk: v\n===\n");
     try rh.expectReconciledInvariants(arena.allocator(), trailingOnly);
     const openTrailing = trailingOnly.reconciled.slots.items[0].openingIndicator.?;
     try std.testing.expectEqual(@as(usize, 0), openTrailing.unexpectedContentAfterFirst.items.len);
     try std.testing.expectEqual(@as(usize, 0), openTrailing.unexpectedContentAfterSecond.items.len);
-    try rh.expectOpeningUnexpected(
-        arena.allocator(),
-        " \tx",
-        openTrailing.unexpectedContentAfterThird.items,
-    );
+    try rh.expectOpeningUnexpected(arena.allocator(), " \tx", openTrailing.unexpectedContentAfterThird.items);
 }
 
 test "reconcile indicator: closing indicator buckets unexpected content across all forms" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
 
-    const run = try rh.decodeParseAndReconcile(
-        arena.allocator(),
-        "===\n=abc\n==\n=ab=cd\n=key: value\n= \ta=b\tc=d e\n",
-    );
-    try rh.expectReconciledInvariants(arena.allocator(), run);
-
-    const single = run.reconciled.slots.items[2].closingIndicator.?;
-    try h.expectPosition(1, 0, run.reconciled.slots.items[2].position);
-    try std.testing.expectEqualSlices(usize, &[_]usize{ 0, 2 }, &single.slotChain.slots);
+    const singleRun = try rh.decodeParseAndReconcile(arena.allocator(), "===\nk: v\n=abc\n");
+    try rh.expectReconciledInvariants(arena.allocator(), singleRun);
+    const single = singleRun.reconciled.slots.items[4].closingIndicator.?;
+    try h.expectPosition(2, 0, singleRun.reconciled.slots.items[4].position);
+    try std.testing.expectEqualSlices(usize, &[_]usize{ 0, 3 }, &single.slotChain.slots);
     try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), single.closingIndicatorFirst);
     try std.testing.expect(single.closingIndicatorSecond == null);
     try std.testing.expect(single.closingIndicatorThird == null);
@@ -122,8 +80,10 @@ test "reconcile indicator: closing indicator buckets unexpected content across a
     try std.testing.expectEqual(@as(usize, 0), single.unexpectedContentAfterSecond.items.len);
     try std.testing.expectEqual(@as(usize, 0), single.unexpectedContentAfterThird.items.len);
 
-    const cleanPair = run.reconciled.slots.items[4].closingIndicator.?;
-    try h.expectPosition(2, 0, run.reconciled.slots.items[4].position);
+    const pairRun = try rh.decodeParseAndReconcile(arena.allocator(), "===\nk: v\n==\n");
+    try rh.expectReconciledInvariants(arena.allocator(), pairRun);
+    const cleanPair = pairRun.reconciled.slots.items[4].closingIndicator.?;
+    try h.expectPosition(2, 0, pairRun.reconciled.slots.items[4].position);
     try std.testing.expectEqualSlices(usize, &[_]usize{ 0, 3 }, &cleanPair.slotChain.slots);
     try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), cleanPair.closingIndicatorFirst);
     try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), cleanPair.closingIndicatorSecond);
@@ -132,83 +92,46 @@ test "reconcile indicator: closing indicator buckets unexpected content across a
     try std.testing.expectEqual(@as(usize, 0), cleanPair.unexpectedContentAfterSecond.items.len);
     try std.testing.expectEqual(@as(usize, 0), cleanPair.unexpectedContentAfterThird.items.len);
 
-    const interruptedPair = run.reconciled.slots.items[6].closingIndicator.?;
-    try h.expectPosition(3, 0, run.reconciled.slots.items[6].position);
-    try std.testing.expectEqualSlices(usize, &[_]usize{ 0, 4 }, &interruptedPair.slotChain.slots);
-    try std.testing.expectEqual(
-        @as(?zkcfg.parserTypes.CodePoint, '='),
-        interruptedPair.closingIndicatorFirst,
-    );
-    try std.testing.expectEqual(
-        @as(?zkcfg.parserTypes.CodePoint, '='),
-        interruptedPair.closingIndicatorSecond,
-    );
+    const interruptedPairRun = try rh.decodeParseAndReconcile(arena.allocator(), "===\nk: v\n=ab=cd\n");
+    try rh.expectReconciledInvariants(arena.allocator(), interruptedPairRun);
+    const interruptedPair = interruptedPairRun.reconciled.slots.items[4].closingIndicator.?;
+    try h.expectPosition(2, 0, interruptedPairRun.reconciled.slots.items[4].position);
+    try std.testing.expectEqualSlices(usize, &[_]usize{ 0, 3 }, &interruptedPair.slotChain.slots);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), interruptedPair.closingIndicatorFirst);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), interruptedPair.closingIndicatorSecond);
     try std.testing.expect(interruptedPair.closingIndicatorThird == null);
-    try rh.expectClosingUnexpected(
-        arena.allocator(),
-        "ab",
-        interruptedPair.unexpectedContentAfterFirst.items,
-    );
-    try rh.expectClosingUnexpected(
-        arena.allocator(),
-        "cd",
-        interruptedPair.unexpectedContentAfterSecond.items,
-    );
+    try rh.expectClosingUnexpected(arena.allocator(), "ab", interruptedPair.unexpectedContentAfterFirst.items);
+    try rh.expectClosingUnexpected(arena.allocator(), "cd", interruptedPair.unexpectedContentAfterSecond.items);
     try std.testing.expectEqual(@as(usize, 0), interruptedPair.unexpectedContentAfterThird.items.len);
 
-    const kvLike = run.reconciled.slots.items[8].closingIndicator.?;
-    try h.expectPosition(4, 0, run.reconciled.slots.items[8].position);
-    try std.testing.expectEqualSlices(usize, &[_]usize{ 0, 5 }, &kvLike.slotChain.slots);
+    const kvLikeRun = try rh.decodeParseAndReconcile(arena.allocator(), "===\nk: v\n=key: value\n");
+    try rh.expectReconciledInvariants(arena.allocator(), kvLikeRun);
+    const kvLike = kvLikeRun.reconciled.slots.items[4].closingIndicator.?;
+    try h.expectPosition(2, 0, kvLikeRun.reconciled.slots.items[4].position);
+    try std.testing.expectEqualSlices(usize, &[_]usize{ 0, 3 }, &kvLike.slotChain.slots);
     try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), kvLike.closingIndicatorFirst);
     try std.testing.expect(kvLike.closingIndicatorSecond == null);
     try std.testing.expect(kvLike.closingIndicatorThird == null);
-    try rh.expectClosingUnexpected(
-        arena.allocator(),
-        "key: value",
-        kvLike.unexpectedContentAfterFirst.items,
-    );
+    try rh.expectClosingUnexpected(arena.allocator(), "key: value", kvLike.unexpectedContentAfterFirst.items);
 
-    const interruptedTriple = run.reconciled.slots.items[10].closingIndicator.?;
-    try h.expectPosition(5, 0, run.reconciled.slots.items[10].position);
-    try std.testing.expectEqualSlices(usize, &[_]usize{ 0, 6 }, &interruptedTriple.slotChain.slots);
-    try std.testing.expectEqual(
-        @as(?zkcfg.parserTypes.CodePoint, '='),
-        interruptedTriple.closingIndicatorFirst,
-    );
-    try std.testing.expectEqual(
-        @as(?zkcfg.parserTypes.CodePoint, '='),
-        interruptedTriple.closingIndicatorSecond,
-    );
-    try std.testing.expectEqual(
-        @as(?zkcfg.parserTypes.CodePoint, '='),
-        interruptedTriple.closingIndicatorThird,
-    );
-    try rh.expectClosingUnexpected(
-        arena.allocator(),
-        " \ta",
-        interruptedTriple.unexpectedContentAfterFirst.items,
-    );
-    try rh.expectClosingUnexpected(
-        arena.allocator(),
-        "b\tc",
-        interruptedTriple.unexpectedContentAfterSecond.items,
-    );
-    try rh.expectClosingUnexpected(
-        arena.allocator(),
-        "d e",
-        interruptedTriple.unexpectedContentAfterThird.items,
-    );
+    const tripleRun = try rh.decodeParseAndReconcile(arena.allocator(), "===\nk: v\n= \ta=b\tc=d e\n");
+    try rh.expectReconciledInvariants(arena.allocator(), tripleRun);
+    const interruptedTriple = tripleRun.reconciled.slots.items[4].closingIndicator.?;
+    try h.expectPosition(2, 0, tripleRun.reconciled.slots.items[4].position);
+    try std.testing.expectEqualSlices(usize, &[_]usize{ 0, 3 }, &interruptedTriple.slotChain.slots);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), interruptedTriple.closingIndicatorFirst);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), interruptedTriple.closingIndicatorSecond);
+    try std.testing.expectEqual(@as(?zkcfg.parserTypes.CodePoint, '='), interruptedTriple.closingIndicatorThird);
+    try rh.expectClosingUnexpected(arena.allocator(), " \ta", interruptedTriple.unexpectedContentAfterFirst.items);
+    try rh.expectClosingUnexpected(arena.allocator(), "b\tc", interruptedTriple.unexpectedContentAfterSecond.items);
+    try rh.expectClosingUnexpected(arena.allocator(), "d e", interruptedTriple.unexpectedContentAfterThird.items);
 
     const trailingOnly = try rh.decodeParseAndReconcile(arena.allocator(), "===\nk: v\n=== \ty\n");
     try rh.expectReconciledInvariants(arena.allocator(), trailingOnly);
     const closeTrailing = trailingOnly.reconciled.slots.items[4].closingIndicator.?;
     try std.testing.expectEqual(@as(usize, 0), closeTrailing.unexpectedContentAfterFirst.items.len);
     try std.testing.expectEqual(@as(usize, 0), closeTrailing.unexpectedContentAfterSecond.items.len);
-    try rh.expectClosingUnexpected(
-        arena.allocator(),
-        " \ty",
-        closeTrailing.unexpectedContentAfterThird.items,
-    );
+    try rh.expectClosingUnexpected(arena.allocator(), " \ty", closeTrailing.unexpectedContentAfterThird.items);
 }
 
 test "reconcile unit: synthetic slotPosition fallbacks when opening or closing firstPosition is null" {

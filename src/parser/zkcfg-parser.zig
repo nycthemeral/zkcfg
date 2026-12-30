@@ -48,12 +48,8 @@ pub fn zkSourceScan(
             allocator,
             scanCursor,
         )) |recognizedOpeningIndicator| {
-            if (recognizedOpeningIndicator.openingIndicator.openingIndicatorSecond != null and
-                recognizedOpeningIndicator.openingIndicator.openingIndicatorThird != null)
-            {
-                recognizedFrontmatter.openingIndicatorPosition =
-                    recognizedOpeningIndicator.openingIndicator.openingIndicatorFirstPosition;
-            }
+            recognizedFrontmatter.openingIndicatorPosition =
+                recognizedOpeningIndicator.openingIndicator.openingIndicatorFirstPosition;
 
             try recognizedFrontmatter.slots.append(
                 allocator,
@@ -130,41 +126,37 @@ pub fn zkSourceScan(
             allocator,
             scanCursor,
         )) |recognizedClosingIndicator| {
-            if (recognizedClosingIndicator.closingIndicator.closingIndicatorSecond != null and
-                recognizedClosingIndicator.closingIndicator.closingIndicatorThird != null)
-            {
-                recognizedFrontmatter.closingIndicatorPosition =
-                    recognizedClosingIndicator.closingIndicator.closingIndicatorFirstPosition;
+            recognizedFrontmatter.closingIndicatorPosition =
+                recognizedClosingIndicator.closingIndicator.closingIndicatorFirstPosition;
 
-                if (recognizedFrontmatter.firstKeyValuePairPosition == null) {
-                    if (recognizedFrontmatter.openingIndicatorPosition) |recordedOpeningIndicatorPosition| {
-                        if (recognizedClosingIndicator.closingIndicator
-                            .closingIndicatorFirstPosition) |recordedClosingIndicatorPosition|
-                        {
-                            if (lineEndingPosition(
-                                recognizedFrontmatter.lineEndings.last(),
-                            )) |recordedLineEndingPosition| {
-                                if (frontmatterTypes.Frontmatter.Content.requiresContent and
-                                    recordedLineEndingPosition.lineNumber ==
-                                        recordedOpeningIndicatorPosition.lineNumber)
-                                {
-                                    try recognizedFrontmatter.alarms0016.append(
-                                        allocator,
-                                        frontmatter.Record.Alarm0016{
-                                            .alarmPosition = recordedClosingIndicatorPosition,
+            if (recognizedFrontmatter.firstKeyValuePairPosition == null) {
+                if (recognizedFrontmatter.openingIndicatorPosition) |recordedOpeningIndicatorPosition| {
+                    if (recognizedClosingIndicator.closingIndicator
+                        .closingIndicatorFirstPosition) |recordedClosingIndicatorPosition|
+                    {
+                        if (lineEndingPosition(
+                            recognizedFrontmatter.lineEndings.last(),
+                        )) |recordedLineEndingPosition| {
+                            if (frontmatterTypes.Frontmatter.Content.requiresContent and
+                                recordedLineEndingPosition.lineNumber ==
+                                    recordedOpeningIndicatorPosition.lineNumber)
+                            {
+                                try recognizedFrontmatter.alarms0016.append(
+                                    allocator,
+                                    frontmatter.Record.Alarm0016{
+                                        .alarmPosition = recordedClosingIndicatorPosition,
+                                    },
+                                );
+                            } else if (!frontmatterTypes.Frontmatter.Content.allowsEmptyContent) {
+                                try recognizedFrontmatter.alarms0017.append(
+                                    allocator,
+                                    frontmatter.Record.Alarm0017{
+                                        .alarmLocation = parserTypes.ContentLocation{
+                                            .beginning = recordedClosingIndicatorPosition,
+                                            .end = recordedClosingIndicatorPosition,
                                         },
-                                    );
-                                } else if (!frontmatterTypes.Frontmatter.Content.allowsEmptyContent) {
-                                    try recognizedFrontmatter.alarms0017.append(
-                                        allocator,
-                                        frontmatter.Record.Alarm0017{
-                                            .alarmLocation = parserTypes.ContentLocation{
-                                                .beginning = recordedClosingIndicatorPosition,
-                                                .end = recordedClosingIndicatorPosition,
-                                            },
-                                        },
-                                    );
-                                }
+                                    },
+                                );
                             }
                         }
                     }
@@ -271,19 +263,15 @@ pub fn zkSourceScan(
             allocator,
             scanCursor,
         )) |recognizedOpeningIndicator| {
-            if (recognizedOpeningIndicator.openingIndicator.openingIndicatorSecond != null and
-                recognizedOpeningIndicator.openingIndicator.openingIndicatorThird != null)
+            if (recognizedOpeningIndicator.openingIndicator
+                .openingIndicatorFirstPosition) |recordedOpeningIndicatorPosition|
             {
-                if (recognizedOpeningIndicator.openingIndicator
-                    .openingIndicatorFirstPosition) |recordedOpeningIndicatorPosition|
-                {
-                    try recognizedFrontmatter.alarms0013.append(
-                        allocator,
-                        frontmatter.Record.Alarm0013{
-                            .alarmPosition = recordedOpeningIndicatorPosition,
-                        },
-                    );
-                }
+                try recognizedFrontmatter.alarms0013.append(
+                    allocator,
+                    frontmatter.Record.Alarm0013{
+                        .alarmPosition = recordedOpeningIndicatorPosition,
+                    },
+                );
             }
 
             try recognizedFrontmatter.slots.append(
