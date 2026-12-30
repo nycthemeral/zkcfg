@@ -192,9 +192,9 @@ The public root module exposes file and memory entry points:
 
 - `parseSourceFile(allocator, io, filePath)` returning
   `!zkcfg.reconciled.ZkcfgRecord` — reads, decodes, parses, and reconciles a
-  `.zk` file into a document-ordered `ZkcfgRecord` containing `slots`, unified
-  `alarms`, BOM identity, encoding faults, trailing bytes, and fault
-  replacement origins.
+  `.zk` file into a document-ordered `ZkcfgRecord` containing `slots` (with
+  per-slot `faultReplacementOrigins`), unified `alarms`, BOM identity,
+  encoding faults, and trailing bytes.
 - `writeSourceFile(allocator, io, filePath, record)` returning
   `!zkcfg.encodeTypes.RebuiltSource` — serializes and encodes a `ZkcfgRecord`
   back into its original (or updated) encoding and writes the resulting bytes
@@ -273,8 +273,9 @@ and `init.io` directly into the entry points.
 
 The returned `ZkcfgRecord` provides document-ordered slots (including all
 key-value pairs), encoding metadata, and collected alarms. Applications can
-inspect or update the record and pass it straight to `writeSourceFile` or
-`writeSourceMem`.
+inspect or update the record and pass it to `writeSourceFile` or
+`writeSourceMem`. When editing a slot that contains decoding faults, replace
+the slot via `reconciled.Slot.init` so stale origins are not reused.
 
 ## Valid Examples
 
