@@ -129,15 +129,14 @@ fn decodeUtf16(
             if (sourceDeque.front()) |secondWord| {
                 if (std.unicode.utf16IsLowSurrogate(secondWord)) {
                     if (sourceDeque.popFront()) |lowSurrogate| {
-                        var surrogatePair: decodeTypes.FramedSource =
-                            decodeTypes.FramedSource.init(framedSource.byteOrderMark);
-                        try surrogatePair.utf16.pushBack(allocator, firstWord);
-                        try surrogatePair.utf16.pushBack(allocator, lowSurrogate);
                         try decodedSource.codePoints.append(
                             allocator,
-                            try std.unicode.utf16DecodeSurrogatePair(
-                                surrogatePair.utf16.buffer,
-                            ),
+                            decodeTypes.Utf16SurrogateParameters.supplementaryOffset +
+                                ((firstWord -
+                                    decodeTypes.Utf16SurrogateParameters.highSurrogateBase) <<
+                                    decodeTypes.Utf16SurrogateParameters.highSurrogateShift) +
+                                (lowSurrogate -
+                                    decodeTypes.Utf16SurrogateParameters.lowSurrogateBase),
                         );
                     }
                 } else {

@@ -1,17 +1,8 @@
 const std = @import("std");
 const decodeTypes = @import("decode-types.zig");
-const parserTypes = @import("parser-types.zig");
 
 pub const ByteWriter = std.Io.Writer.Allocating;
 pub const WriteFileOptions = std.Io.Dir.WriteFileOptions;
-
-pub const Utf16SurrogateParameters = struct {
-    pub const supplementaryOffset: parserTypes.CodePoint = 0x10000;
-    pub const highSurrogateShift: u5 = 10;
-    pub const lowSurrogateMask: parserTypes.CodePoint = 0x3FF;
-    pub const highSurrogateBase: parserTypes.CodePoint = 0xD800;
-    pub const lowSurrogateBase: parserTypes.CodePoint = 0xDC00;
-};
 
 pub const EncodedSource = struct {
     utf32: decodeTypes.PackedDwordDeque = decodeTypes.PackedDwordDeque.empty,

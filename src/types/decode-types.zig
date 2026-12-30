@@ -29,6 +29,14 @@ pub const Word = u16;
 pub const VarWords = []Word;
 pub const WordDeque = std.Deque(Word);
 
+pub const Utf16SurrogateParameters = struct {
+    pub const supplementaryOffset: parserTypes.CodePoint = 0x10000;
+    pub const highSurrogateShift: u5 = 10;
+    pub const lowSurrogateMask: parserTypes.CodePoint = 0x3FF;
+    pub const highSurrogateBase: parserTypes.CodePoint = 0xD800;
+    pub const lowSurrogateBase: parserTypes.CodePoint = 0xDC00;
+};
+
 // Dword Operations
 pub const Dword = u32;
 

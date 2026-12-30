@@ -145,17 +145,17 @@ fn encodeUtf16(
                 if (std.math.cast(
                     decodeTypes.Word,
                     ((serializedContent -
-                        encodeTypes.Utf16SurrogateParameters.supplementaryOffset) >>
-                        encodeTypes.Utf16SurrogateParameters.highSurrogateShift) +
-                        encodeTypes.Utf16SurrogateParameters.highSurrogateBase,
+                        decodeTypes.Utf16SurrogateParameters.supplementaryOffset) >>
+                        decodeTypes.Utf16SurrogateParameters.highSurrogateShift) +
+                        decodeTypes.Utf16SurrogateParameters.highSurrogateBase,
                 )) |highSurrogate| {
                     try encodedSource.utf16.pushBack(allocator, highSurrogate);
                 }
                 if (std.math.cast(
                     decodeTypes.Word,
                     (serializedContent &
-                        encodeTypes.Utf16SurrogateParameters.lowSurrogateMask) +
-                        encodeTypes.Utf16SurrogateParameters.lowSurrogateBase,
+                        decodeTypes.Utf16SurrogateParameters.lowSurrogateMask) +
+                        decodeTypes.Utf16SurrogateParameters.lowSurrogateBase,
                 )) |lowSurrogate| {
                     try encodedSource.utf16.pushBack(allocator, lowSurrogate);
                 }
