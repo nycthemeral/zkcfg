@@ -90,3 +90,224 @@ test "public contract: getKeyValuePair and replaceKeyValuePair coerce cross-enco
         (try zkcfg.getKeyValuePair(allocator, utf16TrailingRecord, "k")).?,
     );
 }
+
+test "public contract: record lookup preserves leading UTF-8 U+FEFF in keys and values" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+
+    const doc = "===\nplain: 1\n\xEF\xBB\xBFk: \xEF\xBB\xBFhello\n===";
+    const record = try zkcfg.parseSourceMem(allocator, doc);
+
+    try std.testing.expect((try zkcfg.getKeyValuePair(allocator, record, "k")) == null);
+    try std.testing.expect((try zkcfg.getKeyValuePair(allocator, record, "\xEF\xBB\xBFplain")) == null);
+    try std.testing.expectEqualSlices(
+        u8,
+        "\xEF\xBB\xBFhello",
+        (try zkcfg.getKeyValuePair(allocator, record, "\xEF\xBB\xBFk")).?,
+    );
+
+    const replaced = try zkcfg.replaceKeyValuePair(
+        allocator,
+        record,
+        "\xEF\xBB\xBFk",
+        "\xEF\xBB\xBF",
+    );
+    try std.testing.expectEqualSlices(
+        u8,
+        "\xEF\xBB\xBF",
+        (try zkcfg.getKeyValuePair(allocator, replaced, "\xEF\xBB\xBFk")).?,
+    );
+    const rebuiltReplaced = try zkcfg.writeSourceMem(allocator, replaced);
+    try std.testing.expectEqualSlices(
+        u8,
+        "===\nplain: 1\n\xEF\xBB\xBFk: \xEF\xBB\xBF\n===",
+        rebuiltReplaced.sourceBytes,
+    );
+
+    const appended = try zkcfg.appendKeyValuePair(
+        allocator,
+        replaced,
+        "\xEF\xBB\xBF",
+        "\xEF\xBB\xBFworld",
+    );
+    try std.testing.expectEqualSlices(
+        u8,
+        "\xEF\xBB\xBFworld",
+        (try zkcfg.getKeyValuePair(allocator, appended, "\xEF\xBB\xBF")).?,
+    );
+    const rebuiltAppended = try zkcfg.writeSourceMem(allocator, appended);
+    try std.testing.expectEqualSlices(
+        u8,
+        "===\nplain: 1\n\xEF\xBB\xBFk: \xEF\xBB\xBF\n\xEF\xBB\xBF: \xEF\xBB\xBFworld\n===",
+        rebuiltAppended.sourceBytes,
+    );
+}
+
+test "public contract: record lookup does not sniff UTF-16 or UTF-32 BOMs in keys or values" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+
+    const prefixes = [_][]const u8{
+        "\xFF\xFEab",
+        "\xFE\xFFab",
+        "\xFF\xFE\x00\x00a",
+        "\x00\x00\xFE\xFFa",
+        "\xFF\xFEa",
+        "\xFF\xFE",
+    };
+
+    const base = try zkcfg.parseSourceMem(allocator, "===\nk: old\n===");
+    for (prefixes) |rawBytes| {
+        const updated = try zkcfg.replaceKeyValuePair(allocator, base, "k", rawBytes);
+        try std.testing.expectEqualSlices(
+            u8,
+            rawBytes,
+            (try zkcfg.getKeyValuePair(allocator, updated, "k")).?,
+        );
+        const rebuilt = try zkcfg.writeSourceMem(allocator, updated);
+        const expected = try std.fmt.allocPrint(allocator, "===\nk: {s}\n===", .{rawBytes});
+        try std.testing.expectEqualSlices(u8, expected, rebuilt.sourceBytes);
+    }
+
+    const appended = try zkcfg.appendKeyValuePair(
+        allocator,
+        base,
+        "\xFF\xFEk",
+        "\x00\x00\xFE\xFFv",
+    );
+    try std.testing.expectEqualSlices(
+        u8,
+        "\x00\x00\xFE\xFFv",
+        (try zkcfg.getKeyValuePair(allocator, appended, "\xFF\xFEk")).?,
+    );
+    const rebuiltAppended = try zkcfg.writeSourceMem(allocator, appended);
+    try std.testing.expectEqualSlices(
+        u8,
+        "===\nk: old\n\xFF\xFEk: \x00\x00\xFE\xFFv\n===",
+        rebuiltAppended.sourceBytes,
+    );
+
+    const utf16Le =
+        "\xFF\xFE" ++
+        "=\x00=\x00=\x00\n\x00" ++
+        "k\x00:\x00 \x00o\x00\n\x00" ++
+        "=\x00=\x00=\x00\x99";
+    const utf16Updated = try zkcfg.replaceKeyValuePair(
+        allocator,
+        try zkcfg.parseSourceMem(allocator, utf16Le),
+        "k",
+        "\xFF\xFEa",
+    );
+    const utf16Rebuilt = try zkcfg.writeSourceMem(allocator, utf16Updated);
+    const expectedUtf16 =
+        "\xFF\xFE" ++
+        "=\x00=\x00=\x00\n\x00" ++
+        "k\x00:\x00 \x00\xFD\xFF\xFD\xFFa\x00\n\x00" ++
+        "=\x00=\x00=\x00\x99";
+    try std.testing.expectEqualSlices(u8, expectedUtf16, utf16Rebuilt.sourceBytes);
+}
+
+test "public contract: appendKeyValuePair keeps trailing-byte faults in place on UTF-16 and UTF-32" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+
+    // Unclosed UTF-16LE block ending with trailing byte in k's value.
+    const unclosedUtf16 =
+        "\xFF\xFE" ++
+        "=\x00=\x00=\x00\n\x00" ++
+        "k\x00:\x00 \x00v\x00\x99";
+    const appendedUtf16 = try zkcfg.appendKeyValuePair(
+        allocator,
+        try zkcfg.parseSourceMem(allocator, unclosedUtf16),
+        "p",
+        "2",
+    );
+    try std.testing.expectEqualSlices(
+        u8,
+        "v\xEF\xBF\xBD",
+        (try zkcfg.getKeyValuePair(allocator, appendedUtf16, "k")).?,
+    );
+    try std.testing.expectEqualSlices(
+        u8,
+        "2",
+        (try zkcfg.getKeyValuePair(allocator, appendedUtf16, "p")).?,
+    );
+    try std.testing.expect(appendedUtf16.trailingBytes == null);
+    const rebuiltUtf16 = try zkcfg.writeSourceMem(allocator, appendedUtf16);
+    const expectedUtf16 =
+        "\xFF\xFE" ++
+        "=\x00=\x00=\x00\n\x00" ++
+        "k\x00:\x00 \x00v\x00\xFD\xFF\n\x00" ++
+        "p\x00:\x00 \x002\x00";
+    try std.testing.expectEqualSlices(u8, expectedUtf16, rebuiltUtf16.sourceBytes);
+
+    // Unclosed UTF-32LE block ending with trailing bytes in k's value.
+    const unclosedUtf32 =
+        "\xFF\xFE\x00\x00" ++
+        "=\x00\x00\x00=\x00\x00\x00=\x00\x00\x00\n\x00\x00\x00" ++
+        "k\x00\x00\x00:\x00\x00\x00 \x00\x00\x00v\x00\x00\x00\xAA\xBB";
+    const appendedUtf32 = try zkcfg.appendKeyValuePair(
+        allocator,
+        try zkcfg.parseSourceMem(allocator, unclosedUtf32),
+        "p",
+        "2",
+    );
+    try std.testing.expectEqualSlices(
+        u8,
+        "v\xEF\xBF\xBD",
+        (try zkcfg.getKeyValuePair(allocator, appendedUtf32, "k")).?,
+    );
+    try std.testing.expectEqualSlices(
+        u8,
+        "2",
+        (try zkcfg.getKeyValuePair(allocator, appendedUtf32, "p")).?,
+    );
+    try std.testing.expect(appendedUtf32.trailingBytes == null);
+
+    // Preceding-only UTF-16LE document ending with a trailing byte does not teleport past closing fence.
+    const precedingUtf16 = "\xFF\xFEa\x00\x99";
+    const fencedUtf16 = try zkcfg.appendKeyValuePair(
+        allocator,
+        try zkcfg.parseSourceMem(allocator, precedingUtf16),
+        "p",
+        "2",
+    );
+    try std.testing.expect(fencedUtf16.trailingBytes == null);
+    try std.testing.expectEqualSlices(
+        u8,
+        "2",
+        (try zkcfg.getKeyValuePair(allocator, fencedUtf16, "p")).?,
+    );
+    const rebuiltFenced = try zkcfg.writeSourceMem(allocator, fencedUtf16);
+    const expectedFenced =
+        "\xFF\xFE" ++
+        "a\x00\xFD\xFF\n\x00" ++
+        "=\x00=\x00=\x00\n\x00" ++
+        "p\x00:\x00 \x002\x00\n\x00" ++
+        "=\x00=\x00=\x00";
+    try std.testing.expectEqualSlices(u8, expectedFenced, rebuiltFenced.sourceBytes);
+
+    // Closed UTF-16LE block with EOF trailing byte keeps raw trailing byte at EOF when inserting before fence.
+    const closedUtf16 =
+        "\xFF\xFE" ++
+        "=\x00=\x00=\x00\n\x00" ++
+        "k\x00:\x00 \x00v\x00\n\x00" ++
+        "=\x00=\x00=\x00\x99";
+    const insertedUtf16 = try zkcfg.appendKeyValuePair(
+        allocator,
+        try zkcfg.parseSourceMem(allocator, closedUtf16),
+        "p",
+        "2",
+    );
+    const rebuiltInserted = try zkcfg.writeSourceMem(allocator, insertedUtf16);
+    const expectedInserted =
+        "\xFF\xFE" ++
+        "=\x00=\x00=\x00\n\x00" ++
+        "k\x00:\x00 \x00v\x00\n\x00" ++
+        "p\x00:\x00 \x002\x00\n\x00" ++
+        "=\x00=\x00=\x00\x99";
+    try std.testing.expectEqualSlices(u8, expectedInserted, rebuiltInserted.sourceBytes);
+}

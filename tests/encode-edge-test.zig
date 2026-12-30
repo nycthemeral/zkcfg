@@ -401,7 +401,7 @@ test "encode edge: fault-origin partial exhaustion, surplus origins, and non-fin
         (try zkcfg.encode.encodeSource(allocator, utf32Surplus)).sourceBytes,
     );
 
-    // Non-final trailingBytes + second trailingBytes: stage2 emits all code units first, then last trailingBytes.
+    // Non-final trailingBytes emit U+FFFD in place instead of moving to EOF.
     const trailing1 = try makeByteDeque(allocator, &[_]u8{0x11});
     const trailing2 = try makeByteDeque(allocator, &[_]u8{ 0x22, 0x33 });
     const midTrailingCps = [_]zkcfg.parserTypes.CodePoint{ 'a', 0xFFFD, 'b', 0xFFFD, 'c' };
@@ -420,7 +420,7 @@ test "encode edge: fault-origin partial exhaustion, surplus origins, and non-fin
         &midTrailingCps,
         &utf16MidTrailingOrigins,
     );
-    const expectedUtf16Mid = try buildUtf16(allocator, .little, &[_]u16{ 'a', 'b', 'c' }, &[_]u8{ 0x22, 0x33 });
+    const expectedUtf16Mid = try buildUtf16(allocator, .little, &[_]u16{ 'a', 0xFFFD, 'b', 0xFFFD, 'c' }, &.{});
     try std.testing.expectEqualSlices(
         u8,
         expectedUtf16Mid,
@@ -433,7 +433,7 @@ test "encode edge: fault-origin partial exhaustion, surplus origins, and non-fin
         &midTrailingCps,
         &utf32MidTrailingOrigins,
     );
-    const expectedUtf32Mid = try buildUtf32(allocator, .little, &[_]u32{ 'a', 'b', 'c' }, &[_]u8{ 0x22, 0x33 });
+    const expectedUtf32Mid = try buildUtf32(allocator, .little, &[_]u32{ 'a', 0xFFFD, 'b', 0xFFFD, 'c' }, &.{});
     try std.testing.expectEqualSlices(
         u8,
         expectedUtf32Mid,

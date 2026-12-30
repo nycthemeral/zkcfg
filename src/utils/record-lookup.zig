@@ -16,7 +16,7 @@ pub fn getKeyValuePair(
     return try findKeyValuePair(
         allocator,
         reconciledZkcfgRecord,
-        try decode.decodeSource(allocator, key),
+        try decode.decodeUtf8Bytes(allocator, key),
     );
 }
 
@@ -29,9 +29,9 @@ pub fn replaceKeyValuePair(
     return try rebuildWithUpdatedKeyValuePair(
         allocator,
         reconciledZkcfgRecord,
-        try decode.decodeSource(allocator, key),
+        try decode.decodeUtf8Bytes(allocator, key),
         try recordValidation.validateValue(
-            try decode.decodeSource(allocator, value),
+            try decode.decodeUtf8Bytes(allocator, value),
         ),
     );
 }
@@ -46,10 +46,10 @@ pub fn appendKeyValuePair(
         allocator,
         reconciledZkcfgRecord,
         try recordValidation.validateKey(
-            try decode.decodeSource(allocator, key),
+            try decode.decodeUtf8Bytes(allocator, key),
         ),
         try recordValidation.validateValue(
-            try decode.decodeSource(allocator, value),
+            try decode.decodeUtf8Bytes(allocator, value),
         ),
     );
 }

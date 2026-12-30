@@ -16,3 +16,18 @@ pub fn decodeSource(
         ),
     );
 }
+
+pub fn decodeUtf8Bytes(
+    allocator: std.mem.Allocator,
+    sourceBytes: decodeTypes.Bytes,
+) !decodeTypes.DecodedSource {
+    return try stage3.decodeSource(
+        allocator,
+        try stage2.frameSource(
+            allocator,
+            decodeTypes.DetectedSource{
+                .utf8 = sourceBytes,
+            },
+        ),
+    );
+}

@@ -1,6 +1,7 @@
 const std = @import("std");
 const decodeTypes = @import("../types/decode-types.zig");
 const encodeTypes = @import("../types/encode-types.zig");
+const parserTypes = @import("../types/parser-types.zig");
 const serializeTypes = @import("../types/serialize-types.zig");
 
 pub fn encodeSource(
@@ -118,14 +119,23 @@ fn encodeUtf16(
     encodedSource.byteOrder = byteOrder;
     var faultOriginIterator: decodeTypes.FaultReplacementOriginDeque.Iterator =
         serializedZkcfgRecord.faultReplacementOrigins.iterator();
+    var contentDeque: parserTypes.CodePointDeque =
+        parserTypes.KeyDeque.fromVarCodePoints(serializedZkcfgRecord.codePoints.items);
 
-    for (serializedZkcfgRecord.documentBuffer) |serializedContent| {
+    while (contentDeque.popFront()) |serializedContent| {
         if (serializedContent == std.unicode.replacement_character) {
             if (faultOriginIterator.next()) |faultOrigin| {
                 if (faultOrigin.utf16) |utf16Fault| {
                     try encodedSource.utf16.pushBack(allocator, utf16Fault);
                 } else if (faultOrigin.utf16TrailingBytes) |utf16TrailingBytes| {
-                    encodedSource.trailingBytes = utf16TrailingBytes;
+                    if (contentDeque.front() == null) {
+                        encodedSource.trailingBytes = utf16TrailingBytes;
+                    } else {
+                        try encodedSource.utf16.pushBack(
+                            allocator,
+                            std.unicode.replacement_character,
+                        );
+                    }
                 } else {
                     try encodedSource.utf16.pushBack(
                         allocator,
@@ -182,14 +192,25 @@ fn encodeUtf32(
     encodedSource.byteOrder = byteOrder;
     var faultOriginIterator: decodeTypes.FaultReplacementOriginDeque.Iterator =
         serializedZkcfgRecord.faultReplacementOrigins.iterator();
+    var contentDeque: parserTypes.CodePointDeque =
+        parserTypes.KeyDeque.fromVarCodePoints(serializedZkcfgRecord.codePoints.items);
 
-    for (serializedZkcfgRecord.documentBuffer) |serializedContent| {
+    while (contentDeque.popFront()) |serializedContent| {
         if (serializedContent == std.unicode.replacement_character) {
             if (faultOriginIterator.next()) |faultOrigin| {
                 if (faultOrigin.utf32) |utf32Fault| {
                     try encodedSource.utf32.pushBack(allocator, utf32Fault);
                 } else if (faultOrigin.utf32TrailingBytes) |utf32TrailingBytes| {
-                    encodedSource.trailingBytes = utf32TrailingBytes;
+                    if (contentDeque.front() == null) {
+                        encodedSource.trailingBytes = utf32TrailingBytes;
+                    } else {
+                        try encodedSource.utf32.pushBack(
+                            allocator,
+                            decodeTypes.PackedDword{
+                                .codePoint = std.unicode.replacement_character,
+                            },
+                        );
+                    }
                 } else {
                     try encodedSource.utf32.pushBack(
                         allocator,

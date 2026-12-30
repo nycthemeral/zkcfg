@@ -450,3 +450,47 @@ test "encode: editing, removing, inserting U+FFFD, or reordering slots preserves
         try std.testing.expectEqualSlices(u8, "===\nb: \xF2\na: \xF1\n===\n", rebuilt.sourceBytes);
     }
 }
+
+test "encode: non-final trailingBytes emits U+FFFD while final trailingBytes emits raw EOF bytes" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+
+    var midTrailing = zkcfg.decodeTypes.ByteDeque.empty;
+    try midTrailing.pushBack(allocator, 0x11);
+    var eofTrailing = zkcfg.decodeTypes.ByteDeque.empty;
+    try eofTrailing.pushBack(allocator, 0x22);
+    try eofTrailing.pushBack(allocator, 0x33);
+
+    var utf16Rec = zkcfg.serializeTypes.SerializedZkcfgRecord.init(
+        zkcfg.decodeTypes.ByteOrderMark.utf16LittleEndian,
+    );
+    for ([_]zkcfg.parserTypes.CodePoint{ 'a', 0xFFFD, 'b', 0xFFFD }) |cp| {
+        try utf16Rec.codePoints.append(allocator, cp);
+    }
+    utf16Rec.documentBuffer = utf16Rec.codePoints.items;
+    try utf16Rec.faultReplacementOrigins.pushBack(allocator, .{ .utf16TrailingBytes = midTrailing });
+    try utf16Rec.faultReplacementOrigins.pushBack(allocator, .{ .utf16TrailingBytes = eofTrailing });
+    const expected16 = try buildUtf16(allocator, .little, &[_]u16{ 'a', 0xFFFD, 'b' }, &[_]u8{ 0x22, 0x33 });
+    try std.testing.expectEqualSlices(
+        u8,
+        expected16,
+        (try zkcfg.encode.encodeSource(allocator, utf16Rec)).sourceBytes,
+    );
+
+    var utf32Rec = zkcfg.serializeTypes.SerializedZkcfgRecord.init(
+        zkcfg.decodeTypes.ByteOrderMark.utf32LittleEndian,
+    );
+    for ([_]zkcfg.parserTypes.CodePoint{ 'a', 0xFFFD, 'b', 0xFFFD }) |cp| {
+        try utf32Rec.codePoints.append(allocator, cp);
+    }
+    utf32Rec.documentBuffer = utf32Rec.codePoints.items;
+    try utf32Rec.faultReplacementOrigins.pushBack(allocator, .{ .utf32TrailingBytes = midTrailing });
+    try utf32Rec.faultReplacementOrigins.pushBack(allocator, .{ .utf32TrailingBytes = eofTrailing });
+    const expected32 = try buildUtf32(allocator, .little, &[_]u32{ 'a', 0xFFFD, 'b' }, &[_]u8{ 0x22, 0x33 });
+    try std.testing.expectEqualSlices(
+        u8,
+        expected32,
+        (try zkcfg.encode.encodeSource(allocator, utf32Rec)).sourceBytes,
+    );
+}
