@@ -2,8 +2,6 @@ const std = @import("std");
 const parserTypes = @import("../types/parser-types.zig");
 const frontmatterTypes = @import("../types/frontmatter-types.zig");
 const frontmatter = @import("../records/frontmatter.zig");
-const openingIndicator = @import("../records/opening-indicator.zig");
-const closingIndicator = @import("../records/closing-indicator.zig");
 const keyValuePair = @import("../records/key-value-pair.zig");
 const openingIndicatorParser = @import("../parser/opening-indicator.zig");
 const closingIndicatorParser = @import("../parser/closing-indicator.zig");
@@ -32,7 +30,7 @@ pub fn zkSourceScan(
     var recognizedFrontmatter: frontmatter.Record = frontmatter.Record.init(scanCursor.position);
 
     while (cursorOps.currentCodePoint(scanCursor) != null and
-        findOpeningIndicator(recognizedFrontmatter) == null)
+        recognizedFrontmatter.openingIndicatorPosition == null)
     {
         while (try leadingWhitespaceParser.recognizeLeadingWhitespace(
             allocator,
@@ -49,6 +47,13 @@ pub fn zkSourceScan(
             allocator,
             scanCursor,
         )) |recognizedOpeningIndicator| {
+            if (recognizedOpeningIndicator.openingIndicator.openingIndicatorSecond != null and
+                recognizedOpeningIndicator.openingIndicator.openingIndicatorThird != null)
+            {
+                recognizedFrontmatter.openingIndicatorPosition =
+                    recognizedOpeningIndicator.openingIndicator.openingIndicatorFirstPosition;
+            }
+
             try recognizedFrontmatter.slots.append(
                 allocator,
                 parserTypes.ZkcfgRecord{
@@ -106,8 +111,8 @@ pub fn zkSourceScan(
     }
 
     while (cursorOps.currentCodePoint(scanCursor) != null and
-        findOpeningIndicator(recognizedFrontmatter) != null and
-        findClosingIndicator(recognizedFrontmatter) == null)
+        recognizedFrontmatter.openingIndicatorPosition != null and
+        recognizedFrontmatter.closingIndicatorPosition == null)
     {
         while (try leadingWhitespaceParser.recognizeLeadingWhitespace(
             allocator,
@@ -125,11 +130,13 @@ pub fn zkSourceScan(
             scanCursor,
         )) |recognizedClosingIndicator| {
             if (recognizedClosingIndicator.closingIndicator.closingIndicatorSecond != null and
-                recognizedClosingIndicator.closingIndicator.closingIndicatorThird != null and
-                findKeyValuePair(recognizedFrontmatter) == null)
+                recognizedClosingIndicator.closingIndicator.closingIndicatorThird != null)
             {
-                if (findOpeningIndicator(recognizedFrontmatter)) |recordedOpeningIndicator| {
-                    if (recordedOpeningIndicator.openingIndicatorFirstPosition) |recordedOpeningIndicatorPosition| {
+                recognizedFrontmatter.closingIndicatorPosition =
+                    recognizedClosingIndicator.closingIndicator.closingIndicatorFirstPosition;
+
+                if (recognizedFrontmatter.firstKeyValuePairPosition == null) {
+                    if (recognizedFrontmatter.openingIndicatorPosition) |recordedOpeningIndicatorPosition| {
                         if (recognizedClosingIndicator.closingIndicator
                             .closingIndicatorFirstPosition) |recordedClosingIndicatorPosition|
                         {
@@ -173,6 +180,11 @@ pub fn zkSourceScan(
             allocator,
             scanCursor,
         )) |recognizedKeyValuePair| {
+            if (recognizedFrontmatter.firstKeyValuePairPosition == null) {
+                recognizedFrontmatter.firstKeyValuePairPosition =
+                    recognizedKeyValuePair.keyValuePair.keyValuePairLocation.beginning;
+            }
+
             if (frontmatterTypes.Frontmatter.Rules.prohibitsDuplicateKeys) {
                 if (findDuplicateKeyPosition(
                     recognizedFrontmatter,
@@ -299,8 +311,8 @@ pub fn zkSourceScan(
     }
 
     if (frontmatterTypes.Frontmatter.Rules.endsDocument and
-        findOpeningIndicator(recognizedFrontmatter) != null and
-        findClosingIndicator(recognizedFrontmatter) == null)
+        recognizedFrontmatter.openingIndicatorPosition != null and
+        recognizedFrontmatter.closingIndicatorPosition == null)
     {
         try recognizedFrontmatter.alarms0024.append(
             allocator,
@@ -314,47 +326,6 @@ pub fn zkSourceScan(
     recognizedFrontmatter.alarms = try alarms.collectAlarms(allocator, recognizedFrontmatter);
 
     return recognizedFrontmatter;
-}
-
-fn findOpeningIndicator(
-    recognizedFrontmatter: frontmatter.Record,
-) ?openingIndicator.Record {
-    for (recognizedFrontmatter.slots.items) |frontmatterSlot| {
-        if (frontmatterSlot.openingIndicator) |recordedOpeningIndicator| {
-            if (recordedOpeningIndicator.openingIndicatorSecond != null and
-                recordedOpeningIndicator.openingIndicatorThird != null)
-            {
-                return recordedOpeningIndicator;
-            }
-        }
-    }
-    return null;
-}
-
-fn findKeyValuePair(
-    recognizedFrontmatter: frontmatter.Record,
-) ?keyValuePair.Record {
-    for (recognizedFrontmatter.slots.items) |frontmatterSlot| {
-        if (frontmatterSlot.keyValuePair) |recordedKeyValuePair| {
-            return recordedKeyValuePair;
-        }
-    }
-    return null;
-}
-
-fn findClosingIndicator(
-    recognizedFrontmatter: frontmatter.Record,
-) ?closingIndicator.Record {
-    for (recognizedFrontmatter.slots.items) |frontmatterSlot| {
-        if (frontmatterSlot.closingIndicator) |recordedClosingIndicator| {
-            if (recordedClosingIndicator.closingIndicatorSecond != null and
-                recordedClosingIndicator.closingIndicatorThird != null)
-            {
-                return recordedClosingIndicator;
-            }
-        }
-    }
-    return null;
 }
 
 fn findDuplicateKeyPosition(

@@ -65,6 +65,9 @@ pub const Record = struct {
 
     bufferStart: parserTypes.Position,
     bufferEnd: parserTypes.Position,
+    openingIndicatorPosition: ?parserTypes.Position = null,
+    closingIndicatorPosition: ?parserTypes.Position = null,
+    firstKeyValuePairPosition: ?parserTypes.Position = null,
     leadingWhitespace: std.ArrayList(leadingWhitespace.Record),
     lineEndings: std.ArrayList(lineEnding.Record),
     precedingLineEndings: std.ArrayList(precedingLineEnding.Record),
