@@ -6,6 +6,7 @@ const parserTypes = @import("../types/parser-types.zig");
 const lineEnding = @import("../records/line-ending.zig");
 const reconciled = @import("../records/reconciled.zig");
 const decode = @import("../decode/zkcfg-decode.zig");
+const recordValidation = @import("record-validation.zig");
 
 pub fn getKeyValuePair(
     allocator: std.mem.Allocator,
@@ -29,7 +30,9 @@ pub fn replaceKeyValuePair(
         allocator,
         reconciledZkcfgRecord,
         try decode.decodeSource(allocator, key),
-        try decode.decodeSource(allocator, value),
+        try recordValidation.validateValue(
+            try decode.decodeSource(allocator, value),
+        ),
     );
 }
 
@@ -42,8 +45,12 @@ pub fn appendKeyValuePair(
     return try insertKeyValuePair(
         allocator,
         reconciledZkcfgRecord,
-        try decode.decodeSource(allocator, key),
-        try decode.decodeSource(allocator, value),
+        try recordValidation.validateKey(
+            try decode.decodeSource(allocator, key),
+        ),
+        try recordValidation.validateValue(
+            try decode.decodeSource(allocator, value),
+        ),
     );
 }
 

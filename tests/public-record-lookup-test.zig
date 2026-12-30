@@ -288,3 +288,114 @@ test "public contract: appendKeyValuePair inserts before leading whitespace on c
         rebuilt.sourceBytes,
     );
 }
+
+test "public contract: replaceKeyValuePair rejects empty and multiline values" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+
+    const record = try zkcfg.parseSourceMem(allocator, "===\ntitle: app\n===");
+
+    try std.testing.expectError(
+        zkcfg.reconciled.KeyValuePairError.EmptyValue,
+        zkcfg.replaceKeyValuePair(allocator, record, "title", ""),
+    );
+    try std.testing.expectError(
+        zkcfg.reconciled.KeyValuePairError.ValueContainsLineEnding,
+        zkcfg.replaceKeyValuePair(allocator, record, "title", "app\ninjected: 1"),
+    );
+    try std.testing.expectError(
+        zkcfg.reconciled.KeyValuePairError.ValueContainsLineEnding,
+        zkcfg.replaceKeyValuePair(allocator, record, "title", "app\r==="),
+    );
+}
+
+test "public contract: appendKeyValuePair rejects malformed keys and values" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+
+    const record = try zkcfg.parseSourceMem(allocator, "===\ntitle: app\n===");
+
+    try std.testing.expectError(
+        zkcfg.reconciled.KeyValuePairError.EmptyKey,
+        zkcfg.appendKeyValuePair(allocator, record, "", "value"),
+    );
+    try std.testing.expectError(
+        zkcfg.reconciled.KeyValuePairError.KeyStartsWithLeadingWhitespace,
+        zkcfg.appendKeyValuePair(allocator, record, " port", "8080"),
+    );
+    try std.testing.expectError(
+        zkcfg.reconciled.KeyValuePairError.KeyStartsWithLeadingWhitespace,
+        zkcfg.appendKeyValuePair(allocator, record, "\tport", "8080"),
+    );
+    try std.testing.expectError(
+        zkcfg.reconciled.KeyValuePairError.KeyStartsWithClosingIndicator,
+        zkcfg.appendKeyValuePair(allocator, record, "=port", "8080"),
+    );
+    try std.testing.expectError(
+        zkcfg.reconciled.KeyValuePairError.KeyStartsWithClosingIndicator,
+        zkcfg.appendKeyValuePair(allocator, record, "===", "8080"),
+    );
+    try std.testing.expectError(
+        zkcfg.reconciled.KeyValuePairError.KeyContainsSeparator,
+        zkcfg.appendKeyValuePair(allocator, record, "a: b", "value"),
+    );
+    try std.testing.expectError(
+        zkcfg.reconciled.KeyValuePairError.KeyContainsLineEnding,
+        zkcfg.appendKeyValuePair(allocator, record, "a\nb", "value"),
+    );
+    try std.testing.expectError(
+        zkcfg.reconciled.KeyValuePairError.KeyContainsLineEnding,
+        zkcfg.appendKeyValuePair(allocator, record, "a\rb", "value"),
+    );
+    try std.testing.expectError(
+        zkcfg.reconciled.KeyValuePairError.EmptyValue,
+        zkcfg.appendKeyValuePair(allocator, record, "port", ""),
+    );
+    try std.testing.expectError(
+        zkcfg.reconciled.KeyValuePairError.ValueContainsLineEnding,
+        zkcfg.appendKeyValuePair(allocator, record, "port", "8080\nextra: 1"),
+    );
+    try std.testing.expectError(
+        zkcfg.reconciled.KeyValuePairError.ValueContainsLineEnding,
+        zkcfg.appendKeyValuePair(allocator, record, "port", "8080\r==="),
+    );
+}
+
+test "public contract: appendKeyValuePair round-trips keys containing colons without trailing space" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+
+    const updated = try zkcfg.appendKeyValuePair(
+        allocator,
+        try zkcfg.appendKeyValuePair(
+            allocator,
+            try zkcfg.parseSourceMem(allocator, "===\ntitle: app\n==="),
+            "ns:key",
+            "one",
+        ),
+        "trailing:",
+        "two",
+    );
+    const rebuilt = try zkcfg.writeSourceMem(allocator, updated);
+    try std.testing.expectEqualSlices(
+        u8,
+        "===\ntitle: app\nns:key: one\ntrailing:: two\n===",
+        rebuilt.sourceBytes,
+    );
+
+    const reloaded = try zkcfg.parseSourceMem(allocator, rebuilt.sourceBytes);
+    try std.testing.expectEqual(@as(usize, 0), reloaded.alarms.items.len);
+    try std.testing.expectEqualSlices(
+        u8,
+        "one",
+        (try zkcfg.getKeyValuePair(allocator, reloaded, "ns:key")).?,
+    );
+    try std.testing.expectEqualSlices(
+        u8,
+        "two",
+        (try zkcfg.getKeyValuePair(allocator, reloaded, "trailing:")).?,
+    );
+}

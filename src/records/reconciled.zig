@@ -50,6 +50,16 @@ pub const ClosingIndicator = struct {
     }
 };
 
+pub const KeyValuePairError = error{
+    EmptyKey,
+    KeyStartsWithLeadingWhitespace,
+    KeyStartsWithClosingIndicator,
+    KeyContainsSeparator,
+    KeyContainsLineEnding,
+    EmptyValue,
+    ValueContainsLineEnding,
+};
+
 pub const KeyValuePair = struct {
     slotChain: parserTypes.SlotChain.column0Slots,
     key: std.ArrayList(parserTypes.CodePoint),
