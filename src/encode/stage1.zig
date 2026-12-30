@@ -139,17 +139,26 @@ fn encodeUtf16(
                 );
             }
         } else if (std.unicode.utf8ValidCodepoint(serializedContent)) {
-            var utf8Writer: encodeTypes.ByteWriter =
-                encodeTypes.ByteWriter.init(allocator);
-            try utf8Writer.writer.printUnicodeCodepoint(serializedContent);
-            for (try std.unicode.utf8ToUtf16LeAlloc(
-                allocator,
-                utf8Writer.written(),
-            )) |utf16LittleEndian| {
-                try encodedSource.utf16.pushBack(
-                    allocator,
-                    std.mem.littleToNative(decodeTypes.Word, utf16LittleEndian),
-                );
+            if (std.math.cast(decodeTypes.Word, serializedContent)) |utf16Word| {
+                try encodedSource.utf16.pushBack(allocator, utf16Word);
+            } else {
+                if (std.math.cast(
+                    decodeTypes.Word,
+                    ((serializedContent -
+                        encodeTypes.Utf16SurrogateParameters.supplementaryOffset) >>
+                        encodeTypes.Utf16SurrogateParameters.highSurrogateShift) +
+                        encodeTypes.Utf16SurrogateParameters.highSurrogateBase,
+                )) |highSurrogate| {
+                    try encodedSource.utf16.pushBack(allocator, highSurrogate);
+                }
+                if (std.math.cast(
+                    decodeTypes.Word,
+                    (serializedContent &
+                        encodeTypes.Utf16SurrogateParameters.lowSurrogateMask) +
+                        encodeTypes.Utf16SurrogateParameters.lowSurrogateBase,
+                )) |lowSurrogate| {
+                    try encodedSource.utf16.pushBack(allocator, lowSurrogate);
+                }
             }
         } else {
             try encodedSource.utf16.pushBack(
