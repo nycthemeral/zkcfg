@@ -38,7 +38,9 @@ pub fn recognizeKeyValuePair(
                 frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.space)
             {
                 if (frontmatterTypes.Frontmatter.Rules.prohibitsEmptyKey and
-                    keyValuePair.colonPosition.columnNumber == 0)
+                    parserTypes.KeyDeque.fromVarCodePoints(
+                        keyValuePair.key.items,
+                    ).front() == null)
                 {
                     try keyValuePair.alarms0026.append(
                         allocator,

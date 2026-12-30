@@ -177,10 +177,26 @@ test "document: duplicate key edge cases (shorter after longer, empty value, col
         zkcfg.frontmatterTypes.Frontmatter.Alarms.Alarm0030.cause,
     );
 
-    // Indented empty key followed by col-0 empty key: Alarm0001 + Alarm0026 + Alarm0030.
+    // Indented empty key followed by col-0 empty key: Alarm0001 + two Alarm0026 + Alarm0030.
     const indEmptyBuf = try h.toCodePoints(arena.allocator(), "===\n : 1\n: 2\n===\n");
     const indEmptyRec = try zkcfg.parser.zkSourceScan(arena.allocator(), indEmptyBuf);
-    try h.expectAlarmIds(indEmptyRec.alarms, &[_]usize{ 1, 26, 30 });
+    try h.expectAlarmIds(indEmptyRec.alarms, &[_]usize{ 1, 26, 26, 30 });
+    try expectAlarmMetadata(
+        indEmptyRec.alarms,
+        26,
+        1,
+        1,
+        zkcfg.frontmatterTypes.Frontmatter.Alarms.Alarm0026.condition,
+        zkcfg.frontmatterTypes.Frontmatter.Alarms.Alarm0026.cause,
+    );
+    try expectAlarmMetadata(
+        indEmptyRec.alarms,
+        26,
+        2,
+        0,
+        zkcfg.frontmatterTypes.Frontmatter.Alarms.Alarm0026.condition,
+        zkcfg.frontmatterTypes.Frontmatter.Alarms.Alarm0026.cause,
+    );
     try h.expectLosslessReconstruction(arena.allocator(), indEmptyBuf, indEmptyRec);
 }
 

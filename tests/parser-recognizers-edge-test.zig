@@ -262,7 +262,7 @@ test "key-value pair: empty key + empty value together and indented empty key" {
     try h.expectLocation(1, 0, 1, 1, bothRes.keyValuePair.keyValuePairLocation);
     try h.expectCursor(bothRes.cursor, 2, 1, 2, '\n');
 
-    // When cursor starts at col 1 (after leading whitespace), colon is not at col 0.
+    // Empty key starting at col 1 (after leading whitespace) still emits Alarm0026 at col 1.
     const indented = try h.toCodePoints(arena.allocator(), ": val\n");
     const indRes = (try zkcfg.keyValuePair.recognizeKeyValuePair(
         arena.allocator(),
@@ -272,7 +272,8 @@ test "key-value pair: empty key + empty value together and indented empty key" {
     try h.expectCodePoints("val", indRes.keyValuePair.value.items);
     try h.expectPosition(1, 1, indRes.keyValuePair.colonPosition);
     try std.testing.expectEqual(@as(usize, 0), indRes.keyValuePair.alarms0025.items.len);
-    try std.testing.expectEqual(@as(usize, 0), indRes.keyValuePair.alarms0026.items.len);
+    try std.testing.expectEqual(@as(usize, 1), indRes.keyValuePair.alarms0026.items.len);
+    try h.expectPosition(1, 1, indRes.keyValuePair.alarms0026.items[0].alarmPosition);
     try std.testing.expectEqual(@as(usize, 0), indRes.keyValuePair.alarms0029.items.len);
 }
 
