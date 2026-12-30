@@ -71,7 +71,7 @@ fn frameUtf16(
     }
 
     while (decodeTypes.ByteDequeView.fromVarBytes(reader.buffered()).front() != null) {
-        try framedSource.trailingBytes.pushBack(
+        try framedSource.utf16TrailingBytes.pushBack(
             allocator,
             try reader.takeByte(),
         );
@@ -100,7 +100,7 @@ fn frameUtf32(
     }
 
     while (decodeTypes.ByteDequeView.fromVarBytes(reader.buffered()).front() != null) {
-        try framedSource.trailingBytes.pushBack(
+        try framedSource.utf32TrailingBytes.pushBack(
             allocator,
             try reader.takeByte(),
         );

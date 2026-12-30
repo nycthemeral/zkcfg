@@ -163,7 +163,7 @@ test "serialize: UTF-8, UTF-16, and UTF-32 inputs preserve BOM, Unicode, and rep
     );
     try h.expectFaultReplacementOrigins(&[_]h.ExpectedFaultOrigin{
         .{ .utf16 = 0xD800 },
-        .{ .trailingBytes = &[_]u8{0x99} },
+        .{ .utf16TrailingBytes = &[_]u8{0x99} },
     }, utf16LeBad.faultReplacementOrigins);
 
     const utf16Be = try expectRoundTrip(
@@ -206,7 +206,7 @@ test "serialize: UTF-8, UTF-16, and UTF-32 inputs preserve BOM, Unicode, and rep
     );
     try h.expectFaultReplacementOrigins(&[_]h.ExpectedFaultOrigin{
         .{ .utf32 = 0x00110000 },
-        .{ .trailingBytes = &[_]u8{ 0xAA, 0xBB } },
+        .{ .utf32TrailingBytes = &[_]u8{ 0xAA, 0xBB } },
     }, utf32BeBad.faultReplacementOrigins);
 }
 

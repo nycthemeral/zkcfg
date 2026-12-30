@@ -20,7 +20,7 @@ pub fn decodeSource(
     var decodedSource: decodeTypes.DecodedSource =
         decodeTypes.DecodedSource.init(framedSource.byteOrderMark);
 
-    if (framedSource.trailingBytes.front() != null) {
+    if (framedSource.utf16TrailingBytes.front() != null) {
         try decodedSource.codePoints.append(
             allocator,
             std.unicode.replacement_character,
@@ -28,10 +28,23 @@ pub fn decodeSource(
         try decodedSource.faultReplacementOrigins.pushBack(
             allocator,
             decodeTypes.FaultReplacementOrigin{
-                .trailingBytes = framedSource.trailingBytes,
+                .utf16TrailingBytes = framedSource.utf16TrailingBytes,
             },
         );
-        decodedSource.trailingBytes = framedSource.trailingBytes;
+        decodedSource.trailingBytes = framedSource.utf16TrailingBytes;
+        decodedSource.documentBuffer = decodedSource.codePoints.items;
+    } else if (framedSource.utf32TrailingBytes.front() != null) {
+        try decodedSource.codePoints.append(
+            allocator,
+            std.unicode.replacement_character,
+        );
+        try decodedSource.faultReplacementOrigins.pushBack(
+            allocator,
+            decodeTypes.FaultReplacementOrigin{
+                .utf32TrailingBytes = framedSource.utf32TrailingBytes,
+            },
+        );
+        decodedSource.trailingBytes = framedSource.utf32TrailingBytes;
         decodedSource.documentBuffer = decodedSource.codePoints.items;
     }
 
@@ -190,7 +203,7 @@ fn decodeUtf16(
         }
     }
 
-    if (framedSource.trailingBytes.front() != null) {
+    if (framedSource.utf16TrailingBytes.front() != null) {
         try decodedSource.codePoints.append(
             allocator,
             std.unicode.replacement_character,
@@ -198,10 +211,10 @@ fn decodeUtf16(
         try decodedSource.faultReplacementOrigins.pushBack(
             allocator,
             decodeTypes.FaultReplacementOrigin{
-                .trailingBytes = framedSource.trailingBytes,
+                .utf16TrailingBytes = framedSource.utf16TrailingBytes,
             },
         );
-        decodedSource.trailingBytes = framedSource.trailingBytes;
+        decodedSource.trailingBytes = framedSource.utf16TrailingBytes;
     }
 
     decodedSource.documentBuffer = decodedSource.codePoints.items;
@@ -244,7 +257,7 @@ fn decodeUtf32(
         }
     }
 
-    if (framedSource.trailingBytes.front() != null) {
+    if (framedSource.utf32TrailingBytes.front() != null) {
         try decodedSource.codePoints.append(
             allocator,
             std.unicode.replacement_character,
@@ -252,10 +265,10 @@ fn decodeUtf32(
         try decodedSource.faultReplacementOrigins.pushBack(
             allocator,
             decodeTypes.FaultReplacementOrigin{
-                .trailingBytes = framedSource.trailingBytes,
+                .utf32TrailingBytes = framedSource.utf32TrailingBytes,
             },
         );
-        decodedSource.trailingBytes = framedSource.trailingBytes;
+        decodedSource.trailingBytes = framedSource.utf32TrailingBytes;
     }
 
     decodedSource.documentBuffer = decodedSource.codePoints.items;

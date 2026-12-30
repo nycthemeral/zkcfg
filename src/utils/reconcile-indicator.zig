@@ -65,23 +65,21 @@ pub fn reconcileOpeningIndicator(
     }
 
     while (unexpectedContentDeque.popFront()) |unexpectedContent| {
-        if (unexpectedContentPositionDeque.popFront() != null) {
-            if (reconciledOpeningIndicator.openingIndicatorThird != null) {
-                try reconciledOpeningIndicator.unexpectedContentAfterThird.append(
-                    allocator,
-                    unexpectedContent,
-                );
-            } else if (reconciledOpeningIndicator.openingIndicatorSecond != null) {
-                try reconciledOpeningIndicator.unexpectedContentAfterSecond.append(
-                    allocator,
-                    unexpectedContent,
-                );
-            } else {
-                try reconciledOpeningIndicator.unexpectedContentAfterFirst.append(
-                    allocator,
-                    unexpectedContent,
-                );
-            }
+        if (reconciledOpeningIndicator.openingIndicatorThird != null) {
+            try reconciledOpeningIndicator.unexpectedContentAfterThird.append(
+                allocator,
+                unexpectedContent,
+            );
+        } else if (reconciledOpeningIndicator.openingIndicatorSecond != null) {
+            try reconciledOpeningIndicator.unexpectedContentAfterSecond.append(
+                allocator,
+                unexpectedContent,
+            );
+        } else {
+            try reconciledOpeningIndicator.unexpectedContentAfterFirst.append(
+                allocator,
+                unexpectedContent,
+            );
         }
     }
 
@@ -149,23 +147,21 @@ pub fn reconcileClosingIndicator(
     }
 
     while (unexpectedContentDeque.popFront()) |unexpectedContent| {
-        if (unexpectedContentPositionDeque.popFront() != null) {
-            if (reconciledClosingIndicator.closingIndicatorThird != null) {
-                try reconciledClosingIndicator.unexpectedContentAfterThird.append(
-                    allocator,
-                    unexpectedContent,
-                );
-            } else if (reconciledClosingIndicator.closingIndicatorSecond != null) {
-                try reconciledClosingIndicator.unexpectedContentAfterSecond.append(
-                    allocator,
-                    unexpectedContent,
-                );
-            } else {
-                try reconciledClosingIndicator.unexpectedContentAfterFirst.append(
-                    allocator,
-                    unexpectedContent,
-                );
-            }
+        if (reconciledClosingIndicator.closingIndicatorThird != null) {
+            try reconciledClosingIndicator.unexpectedContentAfterThird.append(
+                allocator,
+                unexpectedContent,
+            );
+        } else if (reconciledClosingIndicator.closingIndicatorSecond != null) {
+            try reconciledClosingIndicator.unexpectedContentAfterSecond.append(
+                allocator,
+                unexpectedContent,
+            );
+        } else {
+            try reconciledClosingIndicator.unexpectedContentAfterFirst.append(
+                allocator,
+                unexpectedContent,
+            );
         }
     }
 

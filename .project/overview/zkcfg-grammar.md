@@ -55,7 +55,7 @@ application consuming the configuration.
 
 ```ebnf
 fenced block      = opening indicator, newline,
-                    entry, { entry },
+                    { newline }, entry, { entry | newline },
                     closing indicator ;
 
 opening indicator = "===" ;

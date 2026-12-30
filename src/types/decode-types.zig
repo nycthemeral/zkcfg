@@ -52,7 +52,8 @@ pub const FaultReplacementOrigin = struct {
     utf8: ?Byte = null,
     utf16: ?Word = null,
     utf32: ?PackedDword = null,
-    trailingBytes: ?ByteDeque = null,
+    utf16TrailingBytes: ?ByteDeque = null,
+    utf32TrailingBytes: ?ByteDeque = null,
 };
 
 pub const FaultReplacementOriginDeque = std.Deque(FaultReplacementOrigin);
@@ -85,7 +86,8 @@ pub const FramedSource = struct {
     utf16: WordDeque,
     utf8: ?Bytes,
     byteOrderMark: ?Bytes,
-    trailingBytes: ByteDeque,
+    utf16TrailingBytes: ByteDeque,
+    utf32TrailingBytes: ByteDeque,
 
     pub fn init(byteOrderMark: ?Bytes) FramedSource {
         return FramedSource{
@@ -93,7 +95,8 @@ pub const FramedSource = struct {
             .utf16 = WordDeque.empty,
             .utf8 = null,
             .byteOrderMark = byteOrderMark,
-            .trailingBytes = ByteDeque.empty,
+            .utf16TrailingBytes = ByteDeque.empty,
+            .utf32TrailingBytes = ByteDeque.empty,
         };
     }
 };

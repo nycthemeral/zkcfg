@@ -332,6 +332,31 @@ test "encode: cross-encoding fault origins, inserted U+FFFD, invalid scalars, an
     const rebuiltUtf16 = try zkcfg.encode.encodeSource(allocator, syntheticUtf16);
     const expectedUtf16 = try buildUtf16(allocator, .little, &[_]u16{0xFFFD}, &[_]u8{});
     try std.testing.expectEqualSlices(u8, expectedUtf16, rebuiltUtf16.sourceBytes);
+
+    // UTF-32 BOM + trailing-only bytes -> UTF-16 emits U+FFFD and reloads as U+FFFD.
+    const utf32TrailingOnly = try buildUtf32(allocator, .little, &.{}, &[_]u8{ 0x41, 0x00 });
+    const utf32TrailingOnlyRun = try rh.decodeParseAndReconcile(allocator, utf32TrailingOnly);
+    var utf32TrailingOnlySerialized = try zkcfg.serialize.serializeZkcfgRecord(
+        allocator,
+        utf32TrailingOnlyRun.reconciled,
+    );
+    const endians = [_]std.builtin.Endian{ .little, .big };
+    for (endians) |endian| {
+        utf32TrailingOnlySerialized.byteOrderMark = if (endian == .little)
+            zkcfg.decodeTypes.ByteOrderMark.utf16LittleEndian
+        else
+            zkcfg.decodeTypes.ByteOrderMark.utf16BigEndian;
+        const rebuiltTrailingOnly = try zkcfg.encode.encodeSource(
+            allocator,
+            utf32TrailingOnlySerialized,
+        );
+        const expected16 = try buildUtf16(allocator, endian, &[_]u16{0xFFFD}, &.{});
+        try std.testing.expectEqualSlices(u8, expected16, rebuiltTrailingOnly.sourceBytes);
+
+        const reloaded = try zkcfg.decode.decodeSource(allocator, rebuiltTrailingOnly.sourceBytes);
+        try std.testing.expectEqualSlices(u21, &[_]u21{0xFFFD}, reloaded.documentBuffer);
+        try std.testing.expect(reloaded.trailingBytes == null);
+    }
 }
 
 test "encode unit: EncodedSource.init, OrderedSource defaults, and RebuiltSource.init set empty buffers and BOM" {

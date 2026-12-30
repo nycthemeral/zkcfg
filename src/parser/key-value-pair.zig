@@ -11,6 +11,11 @@ pub fn recognizeKeyValuePair(
     if (cursorOps.currentCodePoint(cursor) == null) return null;
     if (cursorOps.currentCodePoint(cursor) == parserTypes.LineEnding.lineFeed) return null;
     if (cursorOps.currentCodePoint(cursor) == parserTypes.LineEnding.carriageReturn) return null;
+    if (cursorOps.currentCodePoint(cursor) ==
+        frontmatterTypes.Frontmatter.Syntax.indicator.closingIndicator.first)
+    {
+        return null;
+    }
 
     var scanCursor: parserTypes.Cursor = cursor;
     var keyValuePair: keyValuePairRecord.Record =

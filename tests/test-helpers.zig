@@ -133,7 +133,8 @@ pub const ExpectedFaultOrigin = struct {
     utf8: ?u8 = null,
     utf16: ?u16 = null,
     utf32: ?u32 = null,
-    trailingBytes: ?[]const u8 = null,
+    utf16TrailingBytes: ?[]const u8 = null,
+    utf32TrailingBytes: ?[]const u8 = null,
 };
 
 pub fn expectFaultReplacementOrigins(
@@ -154,11 +155,17 @@ pub fn expectFaultReplacementOrigins(
         } else {
             try std.testing.expect(origin.utf32 == null);
         }
-        if (exp.trailingBytes) |expectedTrailing| {
-            const actualTrailing = origin.trailingBytes orelse return error.TestUnexpectedResult;
+        if (exp.utf16TrailingBytes) |expectedTrailing| {
+            const actualTrailing = origin.utf16TrailingBytes orelse return error.TestUnexpectedResult;
             try expectByteDeque(expectedTrailing, actualTrailing);
         } else {
-            try std.testing.expect(origin.trailingBytes == null);
+            try std.testing.expect(origin.utf16TrailingBytes == null);
+        }
+        if (exp.utf32TrailingBytes) |expectedTrailing| {
+            const actualTrailing = origin.utf32TrailingBytes orelse return error.TestUnexpectedResult;
+            try expectByteDeque(expectedTrailing, actualTrailing);
+        } else {
+            try std.testing.expect(origin.utf32TrailingBytes == null);
         }
     }
     try std.testing.expect(copy.popFront() == null);

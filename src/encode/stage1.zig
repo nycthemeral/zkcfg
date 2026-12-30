@@ -124,8 +124,8 @@ fn encodeUtf16(
             if (faultOriginIterator.next()) |faultOrigin| {
                 if (faultOrigin.utf16) |utf16Fault| {
                     try encodedSource.utf16.pushBack(allocator, utf16Fault);
-                } else if (faultOrigin.trailingBytes) |trailingBytes| {
-                    encodedSource.trailingBytes = trailingBytes;
+                } else if (faultOrigin.utf16TrailingBytes) |utf16TrailingBytes| {
+                    encodedSource.trailingBytes = utf16TrailingBytes;
                 } else {
                     try encodedSource.utf16.pushBack(
                         allocator,
@@ -188,8 +188,8 @@ fn encodeUtf32(
             if (faultOriginIterator.next()) |faultOrigin| {
                 if (faultOrigin.utf32) |utf32Fault| {
                     try encodedSource.utf32.pushBack(allocator, utf32Fault);
-                } else if (faultOrigin.trailingBytes) |trailingBytes| {
-                    encodedSource.trailingBytes = trailingBytes;
+                } else if (faultOrigin.utf32TrailingBytes) |utf32TrailingBytes| {
+                    encodedSource.trailingBytes = utf32TrailingBytes;
                 } else {
                     try encodedSource.utf32.pushBack(
                         allocator,

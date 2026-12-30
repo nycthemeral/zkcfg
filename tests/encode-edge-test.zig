@@ -266,7 +266,7 @@ test "encode edge: cross-encoding fault origins transcode across UTF-8, UTF-16, 
     const utf32ToUtf8Bom = try zkcfg.encode.encodeSource(allocator, utf32Serialized);
     try std.testing.expectEqualSlices(u8, "\xEF\xBB\xBFa\xEF\xBF\xBDb\xEF\xBF\xBD", utf32ToUtf8Bom.sourceBytes);
 
-    // UTF-32 -> UTF-16: utf32 fault falls back to U+FFFD, while trailingBytes pass through raw.
+    // UTF-32 -> UTF-16: utf32 fault and utf32 trailing bytes both fall back to U+FFFD.
     for (endians) |endian| {
         utf32Serialized.byteOrderMark = if (endian == .little)
             zkcfg.decodeTypes.ByteOrderMark.utf16LittleEndian
@@ -276,10 +276,14 @@ test "encode edge: cross-encoding fault origins transcode across UTF-8, UTF-16, 
         const expected16 = try buildUtf16(
             allocator,
             endian,
-            &[_]u16{ 'a', 0xFFFD, 'b' },
-            &[_]u8{ 0xAA, 0xBB, 0xCC },
+            &[_]u16{ 'a', 0xFFFD, 'b', 0xFFFD },
+            &.{},
         );
         try std.testing.expectEqualSlices(u8, expected16, utf32ToUtf16.sourceBytes);
+
+        const reloaded = try zkcfg.decode.decodeSource(allocator, utf32ToUtf16.sourceBytes);
+        try std.testing.expectEqualSlices(u21, &[_]u21{ 'a', 0xFFFD, 'b', 0xFFFD }, reloaded.documentBuffer);
+        try std.testing.expect(reloaded.trailingBytes == null);
     }
 
     // UTF-32LE -> UTF-32BE endianness flip preserves the exact overflow dword and raw trailing bytes.
@@ -313,7 +317,7 @@ test "encode edge: cross-encoding fault origins transcode across UTF-8, UTF-16, 
         else
             zkcfg.decodeTypes.ByteOrderMark.utf32BigEndian;
         const utf16ToUtf32 = try zkcfg.encode.encodeSource(allocator, utf16Serialized);
-        const expected32 = try buildUtf32(allocator, endian, &[_]u32{ 'x', 0xFFFD, 'y' }, &[_]u8{0x99});
+        const expected32 = try buildUtf32(allocator, endian, &[_]u32{ 'x', 0xFFFD, 'y', 0xFFFD }, &.{});
         try std.testing.expectEqualSlices(u8, expected32, utf16ToUtf32.sourceBytes);
     }
 
@@ -401,16 +405,20 @@ test "encode edge: fault-origin partial exhaustion, surplus origins, and non-fin
     const trailing1 = try makeByteDeque(allocator, &[_]u8{0x11});
     const trailing2 = try makeByteDeque(allocator, &[_]u8{ 0x22, 0x33 });
     const midTrailingCps = [_]zkcfg.parserTypes.CodePoint{ 'a', 0xFFFD, 'b', 0xFFFD, 'c' };
-    const midTrailingOrigins = [_]zkcfg.decodeTypes.FaultReplacementOrigin{
-        .{ .trailingBytes = trailing1 },
-        .{ .trailingBytes = trailing2 },
+    const utf16MidTrailingOrigins = [_]zkcfg.decodeTypes.FaultReplacementOrigin{
+        .{ .utf16TrailingBytes = trailing1 },
+        .{ .utf16TrailingBytes = trailing2 },
+    };
+    const utf32MidTrailingOrigins = [_]zkcfg.decodeTypes.FaultReplacementOrigin{
+        .{ .utf32TrailingBytes = trailing1 },
+        .{ .utf32TrailingBytes = trailing2 },
     };
 
     const utf16MidTrailing = try makeRecord(
         allocator,
         zkcfg.decodeTypes.ByteOrderMark.utf16LittleEndian,
         &midTrailingCps,
-        &midTrailingOrigins,
+        &utf16MidTrailingOrigins,
     );
     const expectedUtf16Mid = try buildUtf16(allocator, .little, &[_]u16{ 'a', 'b', 'c' }, &[_]u8{ 0x22, 0x33 });
     try std.testing.expectEqualSlices(
@@ -423,7 +431,7 @@ test "encode edge: fault-origin partial exhaustion, surplus origins, and non-fin
         allocator,
         zkcfg.decodeTypes.ByteOrderMark.utf32LittleEndian,
         &midTrailingCps,
-        &midTrailingOrigins,
+        &utf32MidTrailingOrigins,
     );
     const expectedUtf32Mid = try buildUtf32(allocator, .little, &[_]u32{ 'a', 'b', 'c' }, &[_]u8{ 0x22, 0x33 });
     try std.testing.expectEqualSlices(

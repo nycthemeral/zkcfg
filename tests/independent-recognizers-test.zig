@@ -303,11 +303,11 @@ test "key-value pair: allows leading colon in key without Alarm0026" {
     try h.expectCursor(res.cursor, 5, 1, 5, '\n');
 }
 
-test "key-value pair: returns null on line endings and EOF" {
+test "key-value pair: returns null on line endings, EOF, and leading '='" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
 
-    const cases = [_][]const u8{ "", "\n", "\r" };
+    const cases = [_][]const u8{ "", "\n", "\r", "=", "===", "=key: value" };
     for (cases) |raw| {
         const buffer = try h.toCodePoints(arena.allocator(), raw);
         try std.testing.expect(
@@ -317,6 +317,14 @@ test "key-value pair: returns null on line endings and EOF" {
             )) == null,
         );
     }
+
+    const midEq = try h.toCodePoints(arena.allocator(), "a=b: c\n");
+    const midEqRes = (try zkcfg.keyValuePair.recognizeKeyValuePair(
+        arena.allocator(),
+        h.makeCursor(midEq, 0, 0, 0),
+    )).?;
+    try h.expectCodePoints("a=b", midEqRes.keyValuePair.key.items);
+    try h.expectCodePoints("c", midEqRes.keyValuePair.value.items);
 }
 
 test "key-value pair: flags missing separator (0025), empty key (0026), and empty value (0029)" {

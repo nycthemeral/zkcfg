@@ -349,7 +349,7 @@ test "decode UTF-32: LE and BE BOM followed only by 1, 2, or 3 trailing bytes" {
             try h.expectDwordDeque(&[_]u32{}, decoded.utf32Faults);
             try h.expectByteDeque(trailing, decoded.trailingBytes.?);
             try h.expectFaultReplacementOrigins(&[_]h.ExpectedFaultOrigin{
-                .{ .trailingBytes = trailing },
+                .{ .utf32TrailingBytes = trailing },
             }, decoded.faultReplacementOrigins);
         }
     }
@@ -376,13 +376,13 @@ test "decode UTF-16: faultReplacementOrigins distinguishes literal U+FFFD, surro
             .{ .utf16 = 0xDC00 },
             .{ .codePoint = 0xFFFD },
             .{ .utf16 = 0xDBFF },
-            .{ .trailingBytes = &[_]u8{0x5A} },
+            .{ .utf16TrailingBytes = &[_]u8{0x5A} },
         }, decoded.faultReplacementOrigins);
 
         const trailingOnlyRaw = try encodeUtf16(arena.allocator(), endian, &[_]u16{}, &[_]u8{0xAA});
         const trailingOnly = try zkcfg.decode.decodeSource(arena.allocator(), trailingOnlyRaw);
         try h.expectFaultReplacementOrigins(&[_]h.ExpectedFaultOrigin{
-            .{ .trailingBytes = &[_]u8{0xAA} },
+            .{ .utf16TrailingBytes = &[_]u8{0xAA} },
         }, trailingOnly.faultReplacementOrigins);
     }
 }
@@ -408,7 +408,7 @@ test "decode UTF-32: faultReplacementOrigins distinguishes literal U+FFFD, fault
             .{ .utf32 = 0x00110000 },
             .{ .utf32 = 0xDEADBEEF },
             .{ .codePoint = 0xFFFD },
-            .{ .trailingBytes = &[_]u8{ 0xAA, 0xBB } },
+            .{ .utf32TrailingBytes = &[_]u8{ 0xAA, 0xBB } },
         }, decoded.faultReplacementOrigins);
     }
 }
