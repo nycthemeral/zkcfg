@@ -76,33 +76,40 @@ pub const Frontmatter = opaque {
         };
         pub const Alarm0018 = struct {
             pub const id = 18;
-            pub const condition = "Closing frontmatter block fence followed by space";
-            pub const cause = "One or more space characters follow the closing fence indicator.";
+            pub const condition = "Space within or following closing frontmatter block fence";
+            pub const cause = "One or more space characters appear within or after the closing " ++
+                "fence indicator.";
         };
         pub const Alarm0019 = struct {
             pub const id = 19;
-            pub const condition = "Closing frontmatter block fence followed by tab";
-            pub const cause = "One or more tab characters follow the closing fence indicator.";
+            pub const condition = "Tab within or following closing frontmatter block fence";
+            pub const cause = "One or more tab characters appear within or after the closing " ++
+                "fence indicator.";
         };
         pub const Alarm0020 = struct {
             pub const id = 20;
-            pub const condition = "Content or blank line follows closing frontmatter block fence";
-            pub const cause = "Characters or line endings follow the closing fence indicator.";
+            pub const condition = "Content within closing frontmatter block fence, or content or " ++
+                "blank line following it";
+            pub const cause = "Characters appear within or after the closing fence indicator, or " ++
+                "line endings follow it.";
         };
         pub const Alarm0021 = struct {
             pub const id = 21;
-            pub const condition = "Opening frontmatter block fence followed by space";
-            pub const cause = "One or more space characters follow the opening fence indicator.";
+            pub const condition = "Space within or following opening frontmatter block fence";
+            pub const cause = "One or more space characters appear within or after the opening " ++
+                "fence indicator.";
         };
         pub const Alarm0022 = struct {
             pub const id = 22;
-            pub const condition = "Opening frontmatter block fence followed by tab";
-            pub const cause = "One or more tab characters follow the opening fence indicator.";
+            pub const condition = "Tab within or following opening frontmatter block fence";
+            pub const cause = "One or more tab characters appear within or after the opening " ++
+                "fence indicator.";
         };
         pub const Alarm0023 = struct {
             pub const id = 23;
-            pub const condition = "Opening frontmatter block fence followed by content";
-            pub const cause = "Printable content characters follow the opening fence indicator.";
+            pub const condition = "Content within or following opening frontmatter block fence";
+            pub const cause = "Content characters appear within or after the opening fence " ++
+                "indicator.";
         };
         pub const Alarm0024 = struct {
             pub const id = 24;

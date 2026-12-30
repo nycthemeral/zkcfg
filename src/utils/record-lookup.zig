@@ -63,8 +63,22 @@ fn findKeyValuePair(
         if (reconciledSlot.keyValuePair) |recordedKeyValuePair| {
             if (matchKey(decodedKey, recordedKeyValuePair)) |matchedKeyValuePair| {
                 var writer: encodeTypes.ByteWriter = encodeTypes.ByteWriter.init(allocator);
+                var valueFaultOrigins: decodeTypes.FaultReplacementOriginDeque =
+                    skipKeyFaultOrigins(matchedKeyValuePair, reconciledSlot);
                 for (matchedKeyValuePair.value.items) |matchedValue| {
-                    try writer.writer.printUnicodeCodepoint(matchedValue);
+                    if (matchedValue == std.unicode.replacement_character) {
+                        if (valueFaultOrigins.popFront()) |faultOrigin| {
+                            if (faultOrigin.utf8) |utf8Fault| {
+                                try writer.writer.writeByte(utf8Fault);
+                            } else {
+                                try writer.writer.printUnicodeCodepoint(matchedValue);
+                            }
+                        } else {
+                            try writer.writer.printUnicodeCodepoint(matchedValue);
+                        }
+                    } else {
+                        try writer.writer.printUnicodeCodepoint(matchedValue);
+                    }
                 }
                 return writer.written();
             }
@@ -72,6 +86,22 @@ fn findKeyValuePair(
     }
 
     return null;
+}
+
+fn skipKeyFaultOrigins(
+    matchedKeyValuePair: reconciled.KeyValuePair,
+    reconciledSlot: reconciled.Slot,
+) decodeTypes.FaultReplacementOriginDeque {
+    var faultOriginDeque: decodeTypes.FaultReplacementOriginDeque =
+        reconciledSlot.faultReplacementOrigins;
+    for (matchedKeyValuePair.key.items) |matchedKey| {
+        if (matchedKey == std.unicode.replacement_character) {
+            if (faultOriginDeque.popFront() == null) {
+                return faultOriginDeque;
+            }
+        }
+    }
+    return faultOriginDeque;
 }
 
 fn rebuildWithUpdatedKeyValuePair(

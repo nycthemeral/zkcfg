@@ -1,4 +1,5 @@
 const std = @import("std");
+const parserTypes = @import("../types/parser-types.zig");
 const decodeTypes = @import("../types/decode-types.zig");
 
 pub fn decodeSource(
@@ -63,70 +64,252 @@ fn decodeUtf8(
     if (framedSource.byteOrderMark) |byteOrderMark| {
         reader.toss(byteOrderMark.len);
     }
+    var sourceDeque: decodeTypes.ByteDeque =
+        decodeTypes.ByteDequeView.fromVarBytes(reader.buffered());
 
-    while (decodeTypes.ByteDequeView.fromVarBytes(reader.buffered()).front() != null) {
-        if (std.ascii.isAscii(try reader.peekByte())) {
-            try decodedSource.codePoints.append(allocator, try reader.takeByte());
-        } else if (reader.bufferedLen() >= decodeTypes.ByteOrderMark.utf16LittleEndian.len and
-            std.unicode.utf8ValidateSlice(
-                try reader.peek(decodeTypes.ByteOrderMark.utf16LittleEndian.len),
-            ))
+    while (sourceDeque.popFront()) |firstByte| {
+        if (std.ascii.isAscii(firstByte)) {
+            try decodedSource.codePoints.append(allocator, firstByte);
+        } else if (firstByte >= decodeTypes.Utf8Parameters.twoByteLeadMin and
+            firstByte <= decodeTypes.Utf8Parameters.twoByteLeadMax)
         {
-            try decodedSource.codePoints.append(
-                allocator,
-                try std.unicode.utf8Decode(
-                    try reader.take(decodeTypes.ByteOrderMark.utf16LittleEndian.len),
-                ),
-            );
-        } else if (reader.bufferedLen() >= decodeTypes.ByteOrderMark.utf8.len and
-            std.unicode.utf8ValidateSlice(
-                try reader.peek(decodeTypes.ByteOrderMark.utf8.len),
-            ))
-        {
-            try decodedSource.codePoints.append(
-                allocator,
-                try std.unicode.utf8Decode(
-                    try reader.take(decodeTypes.ByteOrderMark.utf8.len),
-                ),
-            );
-            if (decodedSource.codePoints.last() == std.unicode.replacement_character) {
+            if (validContinuation(sourceDeque.front()) != null) {
+                if (sourceDeque.popFront()) |secondByte| {
+                    try decodedSource.codePoints.append(
+                        allocator,
+                        combineTwoByte(firstByte, secondByte),
+                    );
+                }
+            } else {
+                try decodedSource.codePoints.append(allocator, std.unicode.replacement_character);
+                try decodedSource.utf8Faults.pushBack(allocator, firstByte);
                 try decodedSource.faultReplacementOrigins.pushBack(
                     allocator,
-                    decodeTypes.FaultReplacementOrigin{
-                        .codePoint = std.unicode.replacement_character,
-                    },
+                    decodeTypes.FaultReplacementOrigin{ .utf8 = firstByte },
                 );
             }
-        } else if (reader.bufferedLen() >= decodeTypes.ByteOrderMark.utf32LittleEndian.len and
-            std.unicode.utf8ValidateSlice(
-                try reader.peek(decodeTypes.ByteOrderMark.utf32LittleEndian.len),
-            ))
+        } else if (firstByte >= decodeTypes.Utf8Parameters.threeByteLeadMin and
+            firstByte <= decodeTypes.Utf8Parameters.threeByteLeadMax)
         {
-            try decodedSource.codePoints.append(
-                allocator,
-                try std.unicode.utf8Decode(
-                    try reader.take(decodeTypes.ByteOrderMark.utf32LittleEndian.len),
-                ),
-            );
+            if (validSecondByte(firstByte, sourceDeque.front()) != null) {
+                if (sourceDeque.popFront()) |secondByte| {
+                    if (validContinuation(sourceDeque.front()) != null) {
+                        if (sourceDeque.popFront()) |thirdByte| {
+                            try decodedSource.codePoints.append(
+                                allocator,
+                                combineThreeByte(firstByte, secondByte, thirdByte),
+                            );
+                            if (decodedSource.codePoints.last() ==
+                                std.unicode.replacement_character)
+                            {
+                                try decodedSource.faultReplacementOrigins.pushBack(
+                                    allocator,
+                                    decodeTypes.FaultReplacementOrigin{
+                                        .codePoint = std.unicode.replacement_character,
+                                    },
+                                );
+                            }
+                        }
+                    } else {
+                        try decodedSource.codePoints.append(
+                            allocator,
+                            std.unicode.replacement_character,
+                        );
+                        try decodedSource.utf8Faults.pushBack(allocator, firstByte);
+                        try decodedSource.faultReplacementOrigins.pushBack(
+                            allocator,
+                            decodeTypes.FaultReplacementOrigin{ .utf8 = firstByte },
+                        );
+                        try decodedSource.codePoints.append(
+                            allocator,
+                            std.unicode.replacement_character,
+                        );
+                        try decodedSource.utf8Faults.pushBack(allocator, secondByte);
+                        try decodedSource.faultReplacementOrigins.pushBack(
+                            allocator,
+                            decodeTypes.FaultReplacementOrigin{ .utf8 = secondByte },
+                        );
+                    }
+                }
+            } else {
+                try decodedSource.codePoints.append(allocator, std.unicode.replacement_character);
+                try decodedSource.utf8Faults.pushBack(allocator, firstByte);
+                try decodedSource.faultReplacementOrigins.pushBack(
+                    allocator,
+                    decodeTypes.FaultReplacementOrigin{ .utf8 = firstByte },
+                );
+            }
+        } else if (firstByte >= decodeTypes.Utf8Parameters.fourByteLeadMin and
+            firstByte <= decodeTypes.Utf8Parameters.fourByteLeadMax)
+        {
+            if (validSecondByte(firstByte, sourceDeque.front()) != null) {
+                if (sourceDeque.popFront()) |secondByte| {
+                    if (validContinuation(sourceDeque.front()) != null) {
+                        if (sourceDeque.popFront()) |thirdByte| {
+                            if (validContinuation(sourceDeque.front()) != null) {
+                                if (sourceDeque.popFront()) |fourthByte| {
+                                    try decodedSource.codePoints.append(
+                                        allocator,
+                                        combineFourByte(
+                                            firstByte,
+                                            secondByte,
+                                            thirdByte,
+                                            fourthByte,
+                                        ),
+                                    );
+                                }
+                            } else {
+                                try decodedSource.codePoints.append(
+                                    allocator,
+                                    std.unicode.replacement_character,
+                                );
+                                try decodedSource.utf8Faults.pushBack(allocator, firstByte);
+                                try decodedSource.faultReplacementOrigins.pushBack(
+                                    allocator,
+                                    decodeTypes.FaultReplacementOrigin{ .utf8 = firstByte },
+                                );
+                                try decodedSource.codePoints.append(
+                                    allocator,
+                                    std.unicode.replacement_character,
+                                );
+                                try decodedSource.utf8Faults.pushBack(allocator, secondByte);
+                                try decodedSource.faultReplacementOrigins.pushBack(
+                                    allocator,
+                                    decodeTypes.FaultReplacementOrigin{ .utf8 = secondByte },
+                                );
+                                try decodedSource.codePoints.append(
+                                    allocator,
+                                    std.unicode.replacement_character,
+                                );
+                                try decodedSource.utf8Faults.pushBack(allocator, thirdByte);
+                                try decodedSource.faultReplacementOrigins.pushBack(
+                                    allocator,
+                                    decodeTypes.FaultReplacementOrigin{ .utf8 = thirdByte },
+                                );
+                            }
+                        }
+                    } else {
+                        try decodedSource.codePoints.append(
+                            allocator,
+                            std.unicode.replacement_character,
+                        );
+                        try decodedSource.utf8Faults.pushBack(allocator, firstByte);
+                        try decodedSource.faultReplacementOrigins.pushBack(
+                            allocator,
+                            decodeTypes.FaultReplacementOrigin{ .utf8 = firstByte },
+                        );
+                        try decodedSource.codePoints.append(
+                            allocator,
+                            std.unicode.replacement_character,
+                        );
+                        try decodedSource.utf8Faults.pushBack(allocator, secondByte);
+                        try decodedSource.faultReplacementOrigins.pushBack(
+                            allocator,
+                            decodeTypes.FaultReplacementOrigin{ .utf8 = secondByte },
+                        );
+                    }
+                }
+            } else {
+                try decodedSource.codePoints.append(allocator, std.unicode.replacement_character);
+                try decodedSource.utf8Faults.pushBack(allocator, firstByte);
+                try decodedSource.faultReplacementOrigins.pushBack(
+                    allocator,
+                    decodeTypes.FaultReplacementOrigin{ .utf8 = firstByte },
+                );
+            }
         } else {
-            try decodedSource.codePoints.append(
+            try decodedSource.codePoints.append(allocator, std.unicode.replacement_character);
+            try decodedSource.utf8Faults.pushBack(allocator, firstByte);
+            try decodedSource.faultReplacementOrigins.pushBack(
                 allocator,
-                std.unicode.replacement_character,
+                decodeTypes.FaultReplacementOrigin{ .utf8 = firstByte },
             );
-            try decodedSource.utf8Faults.pushBack(allocator, try reader.takeByte());
-            if (decodedSource.utf8Faults.back()) |faultByte| {
-                try decodedSource.faultReplacementOrigins.pushBack(
-                    allocator,
-                    decodeTypes.FaultReplacementOrigin{
-                        .utf8 = faultByte,
-                    },
-                );
-            }
         }
     }
 
     decodedSource.documentBuffer = decodedSource.codePoints.items;
     return decodedSource;
+}
+
+fn secondByteMin(firstByte: decodeTypes.Byte) decodeTypes.Byte {
+    if (firstByte == decodeTypes.Utf8Parameters.threeByteLeadMin) {
+        return decodeTypes.Utf8Parameters.threeByteOverlongMin;
+    }
+    if (firstByte == decodeTypes.Utf8Parameters.fourByteLeadMin) {
+        return decodeTypes.Utf8Parameters.fourByteOverlongMin;
+    }
+    return decodeTypes.Utf8Parameters.continuationMin;
+}
+
+fn secondByteMax(firstByte: decodeTypes.Byte) decodeTypes.Byte {
+    if (firstByte == decodeTypes.Utf8Parameters.threeByteSurrogateLead) {
+        return decodeTypes.Utf8Parameters.threeByteSurrogateMax;
+    }
+    if (firstByte == decodeTypes.Utf8Parameters.fourByteLeadMax) {
+        return decodeTypes.Utf8Parameters.fourByteMaxSecond;
+    }
+    return decodeTypes.Utf8Parameters.continuationMax;
+}
+
+fn validContinuation(candidateByte: ?decodeTypes.Byte) ?decodeTypes.Byte {
+    if (candidateByte) |continuationByte| {
+        if (continuationByte >= decodeTypes.Utf8Parameters.continuationMin and
+            continuationByte <= decodeTypes.Utf8Parameters.continuationMax)
+        {
+            return continuationByte;
+        }
+    }
+    return null;
+}
+
+fn validSecondByte(
+    firstByte: decodeTypes.Byte,
+    candidateByte: ?decodeTypes.Byte,
+) ?decodeTypes.Byte {
+    if (candidateByte) |secondByte| {
+        if (secondByte >= secondByteMin(firstByte) and
+            secondByte <= secondByteMax(firstByte))
+        {
+            return secondByte;
+        }
+    }
+    return null;
+}
+
+fn combineTwoByte(
+    firstByte: parserTypes.CodePoint,
+    secondByte: parserTypes.CodePoint,
+) parserTypes.CodePoint {
+    return ((firstByte & decodeTypes.Utf8Parameters.twoByteLeadMask) <<
+        decodeTypes.Utf8Parameters.continuationShift) |
+        (secondByte & decodeTypes.Utf8Parameters.continuationMask);
+}
+
+fn combineThreeByte(
+    firstByte: parserTypes.CodePoint,
+    secondByte: parserTypes.CodePoint,
+    thirdByte: parserTypes.CodePoint,
+) parserTypes.CodePoint {
+    return ((((firstByte & decodeTypes.Utf8Parameters.threeByteLeadMask) <<
+        decodeTypes.Utf8Parameters.continuationShift) |
+        (secondByte & decodeTypes.Utf8Parameters.continuationMask)) <<
+        decodeTypes.Utf8Parameters.continuationShift) |
+        (thirdByte & decodeTypes.Utf8Parameters.continuationMask);
+}
+
+fn combineFourByte(
+    firstByte: parserTypes.CodePoint,
+    secondByte: parserTypes.CodePoint,
+    thirdByte: parserTypes.CodePoint,
+    fourthByte: parserTypes.CodePoint,
+) parserTypes.CodePoint {
+    return ((((((firstByte & decodeTypes.Utf8Parameters.fourByteLeadMask) <<
+        decodeTypes.Utf8Parameters.continuationShift) |
+        (secondByte & decodeTypes.Utf8Parameters.continuationMask)) <<
+        decodeTypes.Utf8Parameters.continuationShift) |
+        (thirdByte & decodeTypes.Utf8Parameters.continuationMask)) <<
+        decodeTypes.Utf8Parameters.continuationShift) |
+        (fourthByte & decodeTypes.Utf8Parameters.continuationMask);
 }
 
 fn decodeUtf16(

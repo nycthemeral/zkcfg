@@ -348,3 +348,153 @@ test "decode: UTF-8 faultReplacementOrigins distinguishes literal U+FFFD from in
         .{ .utf8 = 0x80 },
     }, faultThenLiteral.faultReplacementOrigins);
 }
+
+test "decode: UTF-8 covers every lead-byte range, mid-stream failure branch, and fault origin order" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+
+    // Middle lead ranges (0xE1..0xEC, 0xF1..0xF3) and remaining boundary scalars.
+    const boundaries = try runDecode(
+        arena.allocator(),
+        "\xE0\xBF\xBF\xE1\x80\x80\xEC\xBF\xBF\xED\x80\x80" ++
+            "\xF0\xBF\xBF\xBF\xF1\x80\x80\x80\xF3\xBF\xBF\xBF\xF4\x80\x80\x80",
+    );
+    try std.testing.expectEqualSlices(u21, &[_]u21{
+        0x0FFF, 0x1000, 0xCFFF, 0xD000, 0x3FFFF, 0x40000, 0xFFFFF, 0x100000,
+    }, boundaries.documentBuffer);
+    try h.expectByteDeque(&[_]u8{}, boundaries.utf8Faults);
+
+    // Every failure branch mid-stream and at EOF preserves next valid sequence and origin order.
+    const recovery = try runDecode(
+        arena.allocator(),
+        "\xE0\xC3\xA9\xED\x41\xE2\x82\x43\xF0\xC3\xA9\xF1\x80\xC3\xA9\xF0\x90\x80\x42\xC2",
+    );
+    try std.testing.expectEqualSlices(u21, &[_]u21{
+        0xFFFD, 0x00E9, 0xFFFD, 'A',    0xFFFD, 0xFFFD, 'C',
+        0xFFFD, 0x00E9, 0xFFFD, 0xFFFD, 0x00E9, 0xFFFD, 0xFFFD,
+        0xFFFD, 'B',    0xFFFD,
+    }, recovery.documentBuffer);
+    try h.expectByteDeque(
+        &[_]u8{ 0xE0, 0xED, 0xE2, 0x82, 0xF0, 0xF1, 0x80, 0xF0, 0x90, 0x80, 0xC2 },
+        recovery.utf8Faults,
+    );
+    try h.expectFaultReplacementOrigins(&[_]h.ExpectedFaultOrigin{
+        .{ .utf8 = 0xE0 },
+        .{ .utf8 = 0xED },
+        .{ .utf8 = 0xE2 },
+        .{ .utf8 = 0x82 },
+        .{ .utf8 = 0xF0 },
+        .{ .utf8 = 0xF1 },
+        .{ .utf8 = 0x80 },
+        .{ .utf8 = 0xF0 },
+        .{ .utf8 = 0x90 },
+        .{ .utf8 = 0x80 },
+        .{ .utf8 = 0xC2 },
+    }, recovery.faultReplacementOrigins);
+
+    // Lone 2-byte, 3-byte, and 4-byte leads directly at EOF.
+    const eofLeads = [_]u8{ 0xC2, 0xDF, 0xE0, 0xE1, 0xED, 0xF0, 0xF1, 0xF4 };
+    for (eofLeads) |lead| {
+        const raw = [_]u8{ 'a', lead };
+        const decoded = try runDecode(arena.allocator(), &raw);
+        try std.testing.expectEqualSlices(u21, &[_]u21{ 'a', 0xFFFD }, decoded.documentBuffer);
+        try h.expectByteDeque(&[_]u8{lead}, decoded.utf8Faults);
+        try h.expectFaultReplacementOrigins(
+            &[_]h.ExpectedFaultOrigin{.{ .utf8 = lead }},
+            decoded.faultReplacementOrigins,
+        );
+    }
+}
+
+fn expectMatchesStdUnicode(
+    allocator: std.mem.Allocator,
+    seq: []const u8,
+) !void {
+    var input: [5]u8 = undefined;
+    input[0] = 'a';
+    @memcpy(input[1 .. 1 + seq.len], seq);
+
+    const decoded = try runDecode(allocator, input[0 .. 1 + seq.len]);
+
+    var expectedScalars: [5]u21 = undefined;
+    var expectedFaults: [4]u8 = undefined;
+    var expectedOrigins: [4]h.ExpectedFaultOrigin = undefined;
+    expectedScalars[0] = 'a';
+    var scalarLen: usize = 1;
+    var faultLen: usize = 0;
+    var originLen: usize = 0;
+
+    var i: usize = 0;
+    while (i < seq.len) {
+        if (std.ascii.isAscii(seq[i])) {
+            expectedScalars[scalarLen] = seq[i];
+            scalarLen += 1;
+            i += 1;
+        } else if (std.unicode.utf8ByteSequenceLength(seq[i])) |seqLen| {
+            if (i + seqLen <= seq.len and std.unicode.utf8ValidateSlice(seq[i .. i + seqLen])) {
+                const cp = try std.unicode.utf8Decode(seq[i .. i + seqLen]);
+                expectedScalars[scalarLen] = cp;
+                scalarLen += 1;
+                if (cp == std.unicode.replacement_character) {
+                    expectedOrigins[originLen] = .{ .codePoint = cp };
+                    originLen += 1;
+                }
+                i += seqLen;
+            } else {
+                expectedScalars[scalarLen] = std.unicode.replacement_character;
+                scalarLen += 1;
+                expectedFaults[faultLen] = seq[i];
+                faultLen += 1;
+                expectedOrigins[originLen] = .{ .utf8 = seq[i] };
+                originLen += 1;
+                i += 1;
+            }
+        } else |_| {
+            expectedScalars[scalarLen] = std.unicode.replacement_character;
+            scalarLen += 1;
+            expectedFaults[faultLen] = seq[i];
+            faultLen += 1;
+            expectedOrigins[originLen] = .{ .utf8 = seq[i] };
+            originLen += 1;
+            i += 1;
+        }
+    }
+
+    try std.testing.expectEqualSlices(u21, expectedScalars[0..scalarLen], decoded.documentBuffer);
+    try h.expectByteDeque(expectedFaults[0..faultLen], decoded.utf8Faults);
+    try h.expectFaultReplacementOrigins(
+        expectedOrigins[0..originLen],
+        decoded.faultReplacementOrigins,
+    );
+}
+
+test "decode: UTF-8 matches std.unicode across all 256 lead bytes and boundary sequences" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+
+    const secondSamples = [_]u8{ 0x41, 0x7F, 0x80, 0x8F, 0x90, 0x9F, 0xA0, 0xBF, 0xC2, 0xFF };
+    const thirdSamples = [_]u8{ 0x41, 0x80, 0xBF, 0xFF };
+    const fourSecondSamples = [_]u8{ 0x80, 0x8F, 0x90, 0xBF, 0xFF };
+    const fourTailSamples = [_]u8{ 0x41, 0x80, 0xBF };
+
+    var lead: usize = 0;
+    while (lead < 256) : (lead += 1) {
+        const b0: u8 = @intCast(lead);
+        _ = arena.reset(.retain_capacity);
+        try expectMatchesStdUnicode(arena.allocator(), &[_]u8{b0});
+
+        for (secondSamples) |b1| {
+            try expectMatchesStdUnicode(arena.allocator(), &[_]u8{ b0, b1 });
+            for (thirdSamples) |b2| {
+                try expectMatchesStdUnicode(arena.allocator(), &[_]u8{ b0, b1, b2 });
+            }
+        }
+        for (fourSecondSamples) |b1| {
+            for (fourTailSamples) |b2| {
+                for (fourTailSamples) |b3| {
+                    try expectMatchesStdUnicode(arena.allocator(), &[_]u8{ b0, b1, b2, b3 });
+                }
+            }
+        }
+    }
+}

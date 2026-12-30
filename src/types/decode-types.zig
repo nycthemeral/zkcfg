@@ -24,6 +24,30 @@ pub const ByteDequeView = struct {
     }
 };
 
+pub const Utf8Parameters = struct {
+    pub const continuationMin: Byte = 0x80;
+    pub const continuationMax: Byte = 0xBF;
+    pub const continuationMask: parserTypes.CodePoint = 0x3F;
+    pub const continuationShift: u5 = 6;
+
+    pub const twoByteLeadMin: Byte = 0xC2;
+    pub const twoByteLeadMax: Byte = 0xDF;
+    pub const twoByteLeadMask: parserTypes.CodePoint = 0x1F;
+
+    pub const threeByteLeadMin: Byte = 0xE0;
+    pub const threeByteLeadMax: Byte = 0xEF;
+    pub const threeByteLeadMask: parserTypes.CodePoint = 0x0F;
+    pub const threeByteOverlongMin: Byte = 0xA0;
+    pub const threeByteSurrogateLead: Byte = 0xED;
+    pub const threeByteSurrogateMax: Byte = 0x9F;
+
+    pub const fourByteLeadMin: Byte = 0xF0;
+    pub const fourByteLeadMax: Byte = 0xF4;
+    pub const fourByteLeadMask: parserTypes.CodePoint = 0x07;
+    pub const fourByteOverlongMin: Byte = 0x90;
+    pub const fourByteMaxSecond: Byte = 0x8F;
+};
+
 // Word Operations
 pub const Word = u16;
 pub const VarWords = []Word;

@@ -207,7 +207,8 @@ The public root module exposes file and memory entry points:
   into in-memory bytes without touching the filesystem.
 - `getKeyValuePair(allocator, record, key)` returning
   `!?zkcfg.decodeTypes.Bytes` — looks up `key` in `record` and returns its
-  raw value bytes, or `null` when missing.
+  value as UTF-8 bytes (preserving raw invalid UTF-8 fault bytes and emitting
+  `U+FFFD` for UTF-16 or UTF-32 faults), or `null` when missing.
 - `replaceKeyValuePair(allocator, record, key, value)` returning
   `!zkcfg.reconciled.ZkcfgRecord` — returns a `ZkcfgRecord` with the matching
   key's value replaced while preserving encoding metadata and other slots.
@@ -519,10 +520,10 @@ Only blank interior lines emit `ALARM-0017`:
 ===
 ```
 
-### Trailing Characters on Fence Lines
+### Unexpected Characters on Fence Lines
 
-Characters after the opening indicator emit `ALARM-0021` (space), `ALARM-0022`
-(tab), or `ALARM-0023` (content):
+Characters within or after the opening indicator emit `ALARM-0021` (space),
+`ALARM-0022` (tab), or `ALARM-0023` (content):
 
 ```zk
 === server
@@ -530,8 +531,8 @@ host: 0.0.0.0
 ===
 ```
 
-Characters after the closing indicator emit `ALARM-0018` (space), `ALARM-0019`
-(tab), or `ALARM-0020` (content):
+Characters within or after the closing indicator emit `ALARM-0018` (space),
+`ALARM-0019` (tab), or `ALARM-0020` (content):
 
 ```zk
 ===
