@@ -219,6 +219,31 @@ test "public contract: appendKeyValuePair inserts before closing fence preservin
     );
 }
 
+test "public contract: appendKeyValuePair preserves CR-only line endings" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+
+    const closed = try zkcfg.appendKeyValuePair(
+        allocator,
+        try zkcfg.parseSourceMem(allocator, "===\rtitle: app\r==="),
+        "port",
+        "8080",
+    );
+    const closedBytes = try zkcfg.writeSourceMem(allocator, closed);
+    try std.testing.expectEqualSlices(u8, "===\rtitle: app\rport: 8080\r===", closedBytes.sourceBytes);
+    try std.testing.expectEqual(@as(usize, 0), closed.alarms.items.len);
+
+    const unclosed = try zkcfg.appendKeyValuePair(
+        allocator,
+        try zkcfg.parseSourceMem(allocator, "===\rtitle: app"),
+        "port",
+        "8080",
+    );
+    const unclosedBytes = try zkcfg.writeSourceMem(allocator, unclosed);
+    try std.testing.expectEqualSlices(u8, "===\rtitle: app\rport: 8080", unclosedBytes.sourceBytes);
+}
+
 test "public contract: appendKeyValuePair appends at EOF on unclosed block preserving ALARM-0024" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();

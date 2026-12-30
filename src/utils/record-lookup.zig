@@ -60,28 +60,26 @@ fn findKeyValuePair(
     decodedKey: decodeTypes.DecodedSource,
 ) !?decodeTypes.Bytes {
     for (reconciledZkcfgRecord.slots.items) |reconciledSlot| {
-        if (reconciledSlot.keyValuePair) |recordedKeyValuePair| {
-            if (matchKey(decodedKey, recordedKeyValuePair)) |matchedKeyValuePair| {
-                var writer: encodeTypes.ByteWriter = encodeTypes.ByteWriter.init(allocator);
-                var valueFaultOrigins: decodeTypes.FaultReplacementOriginDeque =
-                    skipKeyFaultOrigins(matchedKeyValuePair, reconciledSlot);
-                for (matchedKeyValuePair.value.items) |matchedValue| {
-                    if (matchedValue == std.unicode.replacement_character) {
-                        if (valueFaultOrigins.popFront()) |faultOrigin| {
-                            if (faultOrigin.utf8) |utf8Fault| {
-                                try writer.writer.writeByte(utf8Fault);
-                            } else {
-                                try writer.writer.printUnicodeCodepoint(matchedValue);
-                            }
+        if (matchKey(decodedKey, reconciledSlot)) |matchedKeyValuePair| {
+            var writer: encodeTypes.ByteWriter = encodeTypes.ByteWriter.init(allocator);
+            var valueFaultOrigins: decodeTypes.FaultReplacementOriginDeque =
+                skipKeyFaultOrigins(matchedKeyValuePair, reconciledSlot);
+            for (matchedKeyValuePair.value.items) |matchedValue| {
+                if (matchedValue == std.unicode.replacement_character) {
+                    if (valueFaultOrigins.popFront()) |faultOrigin| {
+                        if (faultOrigin.utf8) |utf8Fault| {
+                            try writer.writer.writeByte(utf8Fault);
                         } else {
                             try writer.writer.printUnicodeCodepoint(matchedValue);
                         }
                     } else {
                         try writer.writer.printUnicodeCodepoint(matchedValue);
                     }
+                } else {
+                    try writer.writer.printUnicodeCodepoint(matchedValue);
                 }
-                return writer.written();
             }
+            return writer.written();
         }
     }
 
@@ -114,40 +112,36 @@ fn rebuildWithUpdatedKeyValuePair(
         reconciled.ZkcfgRecord.initFromRecord(reconciledZkcfgRecord);
 
     for (reconciledZkcfgRecord.slots.items) |reconciledSlot| {
-        if (reconciledSlot.keyValuePair) |recordedKeyValuePair| {
-            if (matchKey(decodedKey, recordedKeyValuePair)) |matchedKeyValuePair| {
-                var updatedSlot: reconciled.Slot = reconciled.Slot.init(reconciledSlot.position);
-                updatedSlot.keyValuePair = reconciled.KeyValuePair{
-                    .slotChain = matchedKeyValuePair.slotChain,
-                    .key = matchedKeyValuePair.key,
-                    .colon = matchedKeyValuePair.colon,
-                    .space = matchedKeyValuePair.space,
-                    .value = decodedValue.codePoints,
-                };
-                var keyFaultOriginIterator: decodeTypes.FaultReplacementOriginDeque.Iterator =
-                    reconciledSlot.faultReplacementOrigins.iterator();
-                for (matchedKeyValuePair.key.items) |matchedKey| {
-                    if (matchedKey == std.unicode.replacement_character) {
-                        if (keyFaultOriginIterator.next()) |keyFaultOrigin| {
-                            try updatedSlot.faultReplacementOrigins.pushBack(
-                                allocator,
-                                keyFaultOrigin,
-                            );
-                        }
+        if (matchKey(decodedKey, reconciledSlot)) |matchedKeyValuePair| {
+            var updatedSlot: reconciled.Slot = reconciled.Slot.init(reconciledSlot.position);
+            updatedSlot.keyValuePair = reconciled.KeyValuePair{
+                .slotChain = matchedKeyValuePair.slotChain,
+                .key = matchedKeyValuePair.key,
+                .colon = matchedKeyValuePair.colon,
+                .space = matchedKeyValuePair.space,
+                .value = decodedValue.codePoints,
+            };
+            var keyFaultOriginIterator: decodeTypes.FaultReplacementOriginDeque.Iterator =
+                reconciledSlot.faultReplacementOrigins.iterator();
+            for (matchedKeyValuePair.key.items) |matchedKey| {
+                if (matchedKey == std.unicode.replacement_character) {
+                    if (keyFaultOriginIterator.next()) |keyFaultOrigin| {
+                        try updatedSlot.faultReplacementOrigins.pushBack(
+                            allocator,
+                            keyFaultOrigin,
+                        );
                     }
                 }
-                var valueFaultOriginIterator: decodeTypes.FaultReplacementOriginDeque.Iterator =
-                    decodedValue.faultReplacementOrigins.iterator();
-                while (valueFaultOriginIterator.next()) |valueFaultOrigin| {
-                    try updatedSlot.faultReplacementOrigins.pushBack(
-                        allocator,
-                        valueFaultOrigin,
-                    );
-                }
-                try updatedRecord.slots.append(allocator, updatedSlot);
-            } else {
-                try updatedRecord.slots.append(allocator, reconciledSlot);
             }
+            var valueFaultOriginIterator: decodeTypes.FaultReplacementOriginDeque.Iterator =
+                decodedValue.faultReplacementOrigins.iterator();
+            while (valueFaultOriginIterator.next()) |valueFaultOrigin| {
+                try updatedSlot.faultReplacementOrigins.pushBack(
+                    allocator,
+                    valueFaultOrigin,
+                );
+            }
+            try updatedRecord.slots.append(allocator, updatedSlot);
         } else {
             try updatedRecord.slots.append(allocator, reconciledSlot);
         }
@@ -158,32 +152,56 @@ fn rebuildWithUpdatedKeyValuePair(
 
 fn matchKey(
     decodedKey: decodeTypes.DecodedSource,
-    recordedKeyValuePair: reconciled.KeyValuePair,
+    reconciledSlot: reconciled.Slot,
 ) ?reconciled.KeyValuePair {
-    if (recordedKeyValuePair.colon !=
-        frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.colon or
-        recordedKeyValuePair.space !=
-            frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.space)
-    {
-        return null;
-    }
-
-    var targetKeyDeque: parserTypes.CodePointDeque =
-        parserTypes.KeyDeque.fromVarCodePoints(decodedKey.codePoints.items);
-    var recordedKeyDeque: parserTypes.CodePointDeque =
-        parserTypes.KeyDeque.fromVarCodePoints(recordedKeyValuePair.key.items);
-
-    while (recordedKeyDeque.popFront()) |recordedKey| {
-        if (targetKeyDeque.popFront() != recordedKey) {
+    if (reconciledSlot.keyValuePair) |recordedKeyValuePair| {
+        if (recordedKeyValuePair.colon !=
+            frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.colon or
+            recordedKeyValuePair.space !=
+                frontmatterTypes.Frontmatter.Syntax.keyValuePair.separator.space)
+        {
             return null;
         }
+
+        var targetKeyDeque: parserTypes.CodePointDeque =
+            parserTypes.KeyDeque.fromVarCodePoints(decodedKey.codePoints.items);
+        var recordedKeyDeque: parserTypes.CodePointDeque =
+            parserTypes.KeyDeque.fromVarCodePoints(recordedKeyValuePair.key.items);
+        var targetFaultOriginIterator: decodeTypes.FaultReplacementOriginDeque.Iterator =
+            decodedKey.faultReplacementOrigins.iterator();
+        var recordedFaultOriginIterator: decodeTypes.FaultReplacementOriginDeque.Iterator =
+            reconciledSlot.faultReplacementOrigins.iterator();
+
+        while (recordedKeyDeque.popFront()) |recordedKey| {
+            if (targetKeyDeque.popFront() != recordedKey) {
+                return null;
+            }
+            if (recordedKey == std.unicode.replacement_character) {
+                if (faultOriginUtf8Byte(targetFaultOriginIterator.next()) !=
+                    faultOriginUtf8Byte(recordedFaultOriginIterator.next()))
+                {
+                    return null;
+                }
+            }
+        }
+
+        if (targetKeyDeque.front() != null) {
+            return null;
+        }
+
+        return recordedKeyValuePair;
     }
 
-    if (targetKeyDeque.front() != null) {
-        return null;
-    }
+    return null;
+}
 
-    return recordedKeyValuePair;
+fn faultOriginUtf8Byte(
+    faultOrigin: ?decodeTypes.FaultReplacementOrigin,
+) ?decodeTypes.Byte {
+    if (faultOrigin) |recordedFaultOrigin| {
+        return recordedFaultOrigin.utf8;
+    }
+    return null;
 }
 
 fn insertKeyValuePair(
@@ -201,10 +219,11 @@ fn insertKeyValuePair(
         );
     }
 
-    if (findClosingIndicator(reconciledZkcfgRecord) != null) {
+    if (findClosingIndicatorPosition(reconciledZkcfgRecord)) |closingIndicatorPosition| {
         return try insertBeforeClosingIndicator(
             allocator,
             reconciledZkcfgRecord,
+            closingIndicatorPosition,
             decodedKey,
             decodedValue,
         );
@@ -230,6 +249,7 @@ fn insertKeyValuePair(
 fn insertBeforeClosingIndicator(
     allocator: std.mem.Allocator,
     reconciledZkcfgRecord: reconciled.ZkcfgRecord,
+    closingIndicatorPosition: parserTypes.Position,
     decodedKey: decodeTypes.DecodedSource,
     decodedValue: decodeTypes.DecodedSource,
 ) !reconciled.ZkcfgRecord {
@@ -237,12 +257,10 @@ fn insertBeforeClosingIndicator(
         reconciled.ZkcfgRecord.initFromRecord(reconciledZkcfgRecord);
 
     for (reconciledZkcfgRecord.slots.items) |reconciledSlot| {
-        if (findMatchingKeyValuePair(updatedRecord, decodedKey) == null and
-            (reconciledSlot.closingIndicator != null or
-                leadingWhitespaceBeforeClosingIndicator(
-                    reconciledZkcfgRecord,
-                    reconciledSlot,
-                ) != null))
+        if ((reconciledSlot.closingIndicator != null or
+            (reconciledSlot.leadingWhitespace != null and
+                reconciledSlot.position.lineNumber == closingIndicatorPosition.lineNumber)) and
+            findMatchingKeyValuePair(updatedRecord, decodedKey) == null)
         {
             if (updatedRecord.slots.last()) |previousSlot| {
                 if (previousSlot.lineEnding == null) {
@@ -414,10 +432,7 @@ fn createLineEndingSlot(
     slotPosition: parserTypes.Position,
 ) reconciled.Slot {
     var lineEndingSlot: reconciled.Slot = reconciled.Slot.init(slotPosition);
-    lineEndingSlot.lineEnding = lineEnding.Record{
-        .carriageReturn = findCarriageReturn(reconciledZkcfgRecord),
-        .lineFeed = parserTypes.LineEnding.lineFeed,
-    };
+    lineEndingSlot.lineEnding = findLineEnding(reconciledZkcfgRecord);
     return lineEndingSlot;
 }
 
@@ -426,35 +441,8 @@ fn findMatchingKeyValuePair(
     decodedKey: decodeTypes.DecodedSource,
 ) ?reconciled.KeyValuePair {
     for (reconciledZkcfgRecord.slots.items) |reconciledSlot| {
-        if (reconciledSlot.keyValuePair) |recordedKeyValuePair| {
-            if (matchKey(decodedKey, recordedKeyValuePair)) |matchedKeyValuePair| {
-                return matchedKeyValuePair;
-            }
-        }
-    }
-    return null;
-}
-
-fn findClosingIndicator(
-    reconciledZkcfgRecord: reconciled.ZkcfgRecord,
-) ?reconciled.ClosingIndicator {
-    for (reconciledZkcfgRecord.slots.items) |reconciledSlot| {
-        if (reconciledSlot.closingIndicator) |closingIndicatorRecord| {
-            return closingIndicatorRecord;
-        }
-    }
-    return null;
-}
-
-fn leadingWhitespaceBeforeClosingIndicator(
-    reconciledZkcfgRecord: reconciled.ZkcfgRecord,
-    reconciledSlot: reconciled.Slot,
-) ?reconciled.Slot {
-    if (reconciledSlot.leadingWhitespace != null) {
-        if (findClosingIndicatorPosition(reconciledZkcfgRecord)) |closingIndicatorPosition| {
-            if (reconciledSlot.position.lineNumber == closingIndicatorPosition.lineNumber) {
-                return reconciledSlot;
-            }
+        if (matchKey(decodedKey, reconciledSlot)) |matchedKeyValuePair| {
+            return matchedKeyValuePair;
         }
     }
     return null;
@@ -482,17 +470,18 @@ fn findOpeningIndicator(
     return null;
 }
 
-fn findCarriageReturn(
+fn findLineEnding(
     reconciledZkcfgRecord: reconciled.ZkcfgRecord,
-) ?parserTypes.CodePoint {
+) lineEnding.Record {
     for (reconciledZkcfgRecord.slots.items) |reconciledSlot| {
         if (reconciledSlot.lineEnding) |lineEndingRecord| {
-            if (lineEndingRecord.carriageReturn) |carriageReturn| {
-                if (lineEndingRecord.lineFeed != null) {
-                    return carriageReturn;
-                }
-            }
+            return lineEnding.Record{
+                .carriageReturn = lineEndingRecord.carriageReturn,
+                .lineFeed = lineEndingRecord.lineFeed,
+            };
         }
     }
-    return null;
+    return lineEnding.Record{
+        .lineFeed = parserTypes.LineEnding.lineFeed,
+    };
 }

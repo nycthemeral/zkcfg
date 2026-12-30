@@ -311,3 +311,55 @@ test "public contract: appendKeyValuePair keeps trailing-byte faults in place on
         "=\x00=\x00=\x00\x99";
     try std.testing.expectEqualSlices(u8, expectedInserted, rebuiltInserted.sourceBytes);
 }
+
+test "public contract: record lookup distinguishes distinct UTF-8 fault keys and literal U+FFFD" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+
+    const doc = "===\nk\x80: a\nk\xFF: b\nk\xEF\xBF\xBD: c\n===";
+    const record = try zkcfg.parseSourceMem(allocator, doc);
+
+    try std.testing.expectEqualSlices(u8, "a", (try zkcfg.getKeyValuePair(allocator, record, "k\x80")).?);
+    try std.testing.expectEqualSlices(u8, "b", (try zkcfg.getKeyValuePair(allocator, record, "k\xFF")).?);
+    try std.testing.expectEqualSlices(u8, "c", (try zkcfg.getKeyValuePair(allocator, record, "k\xEF\xBF\xBD")).?);
+    try std.testing.expect((try zkcfg.getKeyValuePair(allocator, record, "k\x81")) == null);
+
+    const replaced = try zkcfg.writeSourceMem(
+        allocator,
+        try zkcfg.replaceKeyValuePair(allocator, record, "k\xFF", "updated"),
+    );
+    try std.testing.expectEqualSlices(
+        u8,
+        "===\nk\x80: a\nk\xFF: updated\nk\xEF\xBF\xBD: c\n===",
+        replaced.sourceBytes,
+    );
+
+    const utf16Le =
+        "\xFF\xFE" ++
+        "=\x00=\x00=\x00\n\x00" ++
+        "k\x00\x00\xD8:\x00 \x00v\x00\n\x00" ++
+        "=\x00=\x00=\x00";
+    const utf16Record = try zkcfg.parseSourceMem(allocator, utf16Le);
+    try std.testing.expectEqualSlices(
+        u8,
+        "v",
+        (try zkcfg.getKeyValuePair(allocator, utf16Record, "k\xEF\xBF\xBD")).?,
+    );
+    try std.testing.expect((try zkcfg.getKeyValuePair(allocator, utf16Record, "k\xFF")) == null);
+}
+
+test "public contract: duplicate keys return first on get and overwrite all on replace" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+
+    const record = try zkcfg.parseSourceMem(allocator, "===\nhost: 1\nhost: 2\n===");
+    try std.testing.expectEqualSlices(u8, "1", (try zkcfg.getKeyValuePair(allocator, record, "host")).?);
+
+    const replaced = try zkcfg.writeSourceMem(
+        allocator,
+        try zkcfg.replaceKeyValuePair(allocator, record, "host", "3"),
+    );
+    try std.testing.expectEqualSlices(u8, "===\nhost: 3\nhost: 3\n===", replaced.sourceBytes);
+}

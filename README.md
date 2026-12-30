@@ -206,16 +206,18 @@ The public root module exposes file and memory entry points:
   `!zkcfg.encodeTypes.RebuiltSource` — serializes and encodes a `ZkcfgRecord`
   into in-memory bytes without touching the filesystem.
 - `getKeyValuePair(allocator, record, key)` returning
-  `!?zkcfg.decodeTypes.Bytes` — looks up `key` in `record` and returns its
-  value as UTF-8 bytes (preserving raw invalid UTF-8 fault bytes and emitting
-  `U+FFFD` for UTF-16 or UTF-32 faults), or `null` when missing.
+  `!?zkcfg.decodeTypes.Bytes` — looks up the first matching `key` in `record`
+  and returns its value as UTF-8 bytes (preserving raw invalid UTF-8 fault
+  bytes and emitting `U+FFFD` for UTF-16 or UTF-32 faults), or `null` when
+  missing.
 - `replaceKeyValuePair(allocator, record, key, value)` returning
-  `!zkcfg.reconciled.ZkcfgRecord` — returns a `ZkcfgRecord` with the matching
+  `!zkcfg.reconciled.ZkcfgRecord` — returns a `ZkcfgRecord` with every matching
   key's value replaced while preserving encoding metadata and other slots.
 - `appendKeyValuePair(allocator, record, key, value)` returning
-  `!zkcfg.reconciled.ZkcfgRecord` — replaces `key` if present, inserts before
-  the closing indicator (or its leading whitespace), appends at EOF on an
-  unclosed block, or creates a fenced block when none exists.
+  `!zkcfg.reconciled.ZkcfgRecord` — replaces every matching occurrence of `key`
+  if present, inserts before the closing indicator (or its leading whitespace),
+  appends at EOF on an unclosed block, or creates a fenced block when none
+  exists.
 
 ## Installation
 

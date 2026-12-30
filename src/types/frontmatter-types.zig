@@ -46,8 +46,7 @@ pub const Frontmatter = opaque {
             pub const id = 11;
             pub const condition = "Frontmatter block fence not beginning on the first line of a " ++
                 "document";
-            pub const cause = "Document content precedes a frontmatter block fence outside a " ++
-                "flow block fence.";
+            pub const cause = "Document content precedes a frontmatter block fence.";
         };
         pub const Alarm0012 = struct {
             pub const id = 12;
@@ -59,8 +58,7 @@ pub const Frontmatter = opaque {
         pub const Alarm0013 = struct {
             pub const id = 13;
             pub const condition = "More than one frontmatter block fence per document";
-            pub const cause = "Multiple frontmatter block fences appear outside a flow block " ++
-                "fence.";
+            pub const cause = "Multiple frontmatter block fences appear in a document.";
         };
         pub const Alarm0016 = struct {
             pub const id = 16;

@@ -31,7 +31,7 @@ Syntax            | Meaning
 ------------------+-----------------------------
 key:[space]value  | frontmatter per line
 
-Values are deliberately non-empty contentand the syntax does not impose types.
+Values are deliberately non-empty content and the syntax does not impose types.
 All values are strings at the syntax level. Interpretation belongs to the
 application consuming the configuration.
 
@@ -89,8 +89,7 @@ frontmatter line other than a key-value pair is malformed frontmatter.
 - **Alarm Type:** Frontmatter Block Fences
 - **Alarm Condition:** Frontmatter block fence not beginning on the first line
   of a document
-- **Alarm Cause:** Document content precedes a frontmatter block fence outside a
-  flow block fence.
+- **Alarm Cause:** Document content precedes a frontmatter block fence.
 
 ### ALARM-0012
 
@@ -104,8 +103,7 @@ frontmatter line other than a key-value pair is malformed frontmatter.
 
 - **Alarm Type:** Frontmatter Block Fences
 - **Alarm Condition:** More than one frontmatter block fence per document
-- **Alarm Cause:** Multiple frontmatter block fences appear outside a flow block
-  fence.
+- **Alarm Cause:** Multiple frontmatter block fences appear in a document.
 
 ### ALARM-0016
 
