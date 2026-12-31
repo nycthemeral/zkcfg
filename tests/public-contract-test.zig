@@ -455,4 +455,5 @@ test {
     _ = @import("public-record-lookup-test.zig");
     _ = @import("public-record-lookup-fault-test.zig");
     _ = @import("public-create-test.zig");
+    _ = @import("public-record-keys-test.zig");
 }

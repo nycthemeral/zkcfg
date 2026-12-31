@@ -103,8 +103,8 @@ cr                = ? carriage return (U+000D) ? ;
 lf                = ? line feed (U+000A) ? ;
 
 entry             = key, ":", space, value, newline ;
-key               = ? non-empty text not starting with "=",
-                      without ": " or newline ? ;
+key               = ? non-empty text not starting with "=", space, or tab,
+                      and without ": " or newline ? ;
 space             = " " ;
 value             = ? non-empty text without newline ? ;
 
@@ -214,6 +214,11 @@ The public root module exposes file and memory entry points:
   `!zkcfg.reconciled.ZkcfgRecord` — validates `key` and `value` and builds a
   new canonical fenced `ZkcfgRecord` (`===\nkey: value\n===`) while preserving
   UTF-8 fault bytes.
+- `listKeys(allocator, record)` returning `!zkcfg.parserTypes.KeyEntries` —
+  returns all recognized keys in `record` in source order as UTF-8 bytes
+  (preserving raw invalid UTF-8 fault bytes and emitting `U+FFFD` for UTF-16 or
+  UTF-32 faults). Duplicate keys and empty keys with a colon-space separator
+  are retained; lines missing a colon-space separator are skipped.
 - `getKeyValuePair(allocator, record, key)` returning
   `!?zkcfg.decodeTypes.Bytes` — looks up the first matching `key` in `record`
   and returns its value as UTF-8 bytes (preserving raw invalid UTF-8 fault
@@ -301,6 +306,24 @@ pub fn roundTripConfigBytes(
     return try zkcfg.writeSourceMem(
         allocator,
         try zkcfg.parseSourceMem(allocator, sourceBytes),
+    );
+}
+```
+
+Listing all keys in a configuration file:
+
+```zig
+const std = @import("std");
+const zkcfg = @import("zkcfg");
+
+pub fn readConfigKeys(
+    allocator: std.mem.Allocator,
+    io: std.Io,
+    filePath: zkcfg.decodeTypes.FilePath,
+) !zkcfg.parserTypes.KeyEntries {
+    return try zkcfg.listKeys(
+        allocator,
+        try zkcfg.parseSourceFile(allocator, io, filePath),
     );
 }
 ```

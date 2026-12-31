@@ -2,6 +2,7 @@
 const std = @import("std");
 pub const decodeTypes = @import("types/decode-types.zig");
 pub const encodeTypes = @import("types/encode-types.zig");
+pub const parserTypes = @import("types/parser-types.zig");
 pub const reconciled = @import("records/reconciled.zig");
 const stdlibTypes = @import("types/stdlib-types.zig");
 const frontmatter = @import("records/frontmatter.zig");
@@ -9,6 +10,7 @@ const decode = @import("decode/zkcfg-decode.zig");
 const parser = @import("parser/zkcfg-parser.zig");
 const reconcile = @import("utils/reconcile.zig");
 const recordLookup = @import("utils/record-lookup.zig");
+const recordKeys = @import("utils/record-keys.zig");
 const recordCreate = @import("utils/record-create.zig");
 const serialize = @import("serialize/zkcfg-serialize.zig");
 const encode = @import("encode/zkcfg-encode.zig");
@@ -107,6 +109,16 @@ pub fn createKeyValuePair(
                 value,
             ),
         ),
+    );
+}
+
+pub fn listKeys(
+    allocator: std.mem.Allocator,
+    reconciledZkcfgRecord: reconciled.ZkcfgRecord,
+) !parserTypes.KeyEntries {
+    return try recordKeys.collectKeys(
+        allocator,
+        reconciledZkcfgRecord,
     );
 }
 

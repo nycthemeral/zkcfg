@@ -1,5 +1,7 @@
 const std = @import("std");
+const decodeTypes = @import("decode-types.zig");
 const frontmatter = @import("../records/frontmatter.zig");
+const reconciled = @import("../records/reconciled.zig");
 const leadingWhitespace = @import("../records/leading-whitespace.zig");
 const lineEnding = @import("../records/line-ending.zig");
 const precedingLineEnding = @import("../records/preceding-line-ending.zig");
@@ -86,6 +88,20 @@ pub const KeyDeque = struct {
             .buffer = codePoints,
             .head = 0,
             .len = codePoints.len,
+        };
+    }
+};
+
+pub const KeyEntries = std.ArrayList(decodeTypes.Bytes);
+
+pub const KeyList = struct {
+    slots: std.ArrayList(reconciled.Slot),
+    entries: KeyEntries,
+
+    pub fn init(record: reconciled.ZkcfgRecord) KeyList {
+        return KeyList{
+            .slots = record.slots,
+            .entries = KeyEntries.empty,
         };
     }
 };

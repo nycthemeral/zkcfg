@@ -1,9 +1,9 @@
 # zkcfg Grammar
 
-`zkcfg` is a standalone configuration application that uses the identical
-frontmatter subset of the `zukai` deterministic markup language. `zkcfg`
-uses the same identical `.zk` file extension as `zukai` and the identical
-frontmatter syntax, spec, and alarms.
+`zkcfg` is a Zig configuration library that uses the identical frontmatter
+subset of the `zukai` deterministic markup language. `zkcfg` uses the same
+identical `.zk` file extension as `zukai` and the identical frontmatter
+syntax, spec, and alarms.
 
  A valid `zkcfg` .zk configuration file consists of exactly one frontmatter
  block fence, with no content supported outside of it.
@@ -64,8 +64,8 @@ cr                = ? carriage return (U+000D) ? ;
 lf                = ? line feed (U+000A) ? ;
 
 entry             = key, ":", space, value, newline ;
-key               = ? non-empty text not starting with "=" and
-                      without ": " or newline ? ;
+key               = ? non-empty text not starting with "=", space, or tab,
+                      and without ": " or newline ? ;
 space             = " " ;
 value             = ? non-empty text without newline ? ;
 
@@ -122,44 +122,45 @@ frontmatter line other than a key-value pair is malformed frontmatter.
 ### ALARM-0018
 
 - **Alarm Type:** Frontmatter Block Fences
-- **Alarm Condition:** Closing frontmatter block fence followed by space
-- **Alarm Cause:** One or more space characters follow the closing fence
-  indicator.
+- **Alarm Condition:** Space within or following closing frontmatter block fence
+- **Alarm Cause:** One or more space characters appear within or after the
+  closing fence indicator.
 
 ### ALARM-0019
 
 - **Alarm Type:** Frontmatter Block Fences
-- **Alarm Condition:** Closing frontmatter block fence followed by tab
-- **Alarm Cause:** One or more tab characters follow the closing fence
-  indicator.
+- **Alarm Condition:** Tab within or following closing frontmatter block fence
+- **Alarm Cause:** One or more tab characters appear within or after the closing
+  fence indicator.
 
 ### ALARM-0020
 
 - **Alarm Type:** Frontmatter Block Fences
-- **Alarm Condition:** Content or blank line follows closing frontmatter block
-  fence
-- **Alarm Cause:** Characters or line endings follow the closing fence
-  indicator.
+- **Alarm Condition:** Content within closing frontmatter block fence, or
+  content or blank line following it
+- **Alarm Cause:** Characters appear within or after the closing fence
+  indicator, or line endings follow it.
 
 ### ALARM-0021
 
 - **Alarm Type:** Frontmatter Block Fences
-- **Alarm Condition:** Opening frontmatter block fence followed by space
-- **Alarm Cause:** One or more space characters follow the opening fence
-  indicator.
+- **Alarm Condition:** Space within or following opening frontmatter block fence
+- **Alarm Cause:** One or more space characters appear within or after the
+  opening fence indicator.
 
 ### ALARM-0022
 
 - **Alarm Type:** Frontmatter Block Fences
-- **Alarm Condition:** Opening frontmatter block fence followed by tab
-- **Alarm Cause:** One or more tab characters follow the opening fence
-  indicator.
+- **Alarm Condition:** Tab within or following opening frontmatter block fence
+- **Alarm Cause:** One or more tab characters appear within or after the opening
+  fence indicator.
 
 ### ALARM-0023
 
 - **Alarm Type:** Frontmatter Block Fences
-- **Alarm Condition:** Opening frontmatter block fence followed by content
-- **Alarm Cause:** Printable content characters follow the opening fence
+- **Alarm Condition:** Content within or following opening frontmatter block
+  fence
+- **Alarm Cause:** Content characters appear within or after the opening fence
   indicator.
 
 ### ALARM-0024
