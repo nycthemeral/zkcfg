@@ -235,7 +235,11 @@ test "public contract: appendKeyValuePair keeps trailing-byte faults in place on
         "2",
         (try zkcfg.getKeyValuePair(allocator, appendedUtf16, "p")).?,
     );
-    try std.testing.expect(appendedUtf16.trailingBytes == null);
+    _ = try zkcfg.validateEncoding(appendedUtf16);
+    try std.testing.expectEqual(
+        @as(usize, 0),
+        (try zkcfg.listEncodingFaults(allocator, appendedUtf16)).items.len,
+    );
     const rebuiltUtf16 = try zkcfg.writeSourceMem(allocator, appendedUtf16);
     const expectedUtf16 =
         "\xFF\xFE" ++
@@ -265,7 +269,11 @@ test "public contract: appendKeyValuePair keeps trailing-byte faults in place on
         "2",
         (try zkcfg.getKeyValuePair(allocator, appendedUtf32, "p")).?,
     );
-    try std.testing.expect(appendedUtf32.trailingBytes == null);
+    _ = try zkcfg.validateEncoding(appendedUtf32);
+    try std.testing.expectEqual(
+        @as(usize, 0),
+        (try zkcfg.listEncodingFaults(allocator, appendedUtf32)).items.len,
+    );
 
     // Preceding-only UTF-16LE document ending with a trailing byte does not teleport past closing fence.
     const precedingUtf16 = "\xFF\xFEa\x00\x99";
@@ -275,7 +283,11 @@ test "public contract: appendKeyValuePair keeps trailing-byte faults in place on
         "p",
         "2",
     );
-    try std.testing.expect(fencedUtf16.trailingBytes == null);
+    _ = try zkcfg.validateEncoding(fencedUtf16);
+    try std.testing.expectEqual(
+        @as(usize, 0),
+        (try zkcfg.listEncodingFaults(allocator, fencedUtf16)).items.len,
+    );
     try std.testing.expectEqualSlices(
         u8,
         "2",

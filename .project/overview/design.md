@@ -255,11 +255,6 @@ reconciled.ZkcfgRecord (produced by parseSource / reconcileZkcfgRecord)
 ├── bufferStart: Position
 ├── bufferEnd: Position
 ├── byteOrderMark: ?decodeTypes.Bytes
-├── utf8Faults: decodeTypes.ByteDeque
-├── utf16Faults: decodeTypes.WordDeque
-├── utf32Faults: decodeTypes.PackedDwordDeque
-├── trailingBytes: ?decodeTypes.ByteDeque
-├── faultReplacementOrigins: decodeTypes.FaultReplacementOriginDeque
 ├── alarms: alarmRecord.List
 └── slots: std.ArrayList(reconciled.Slot)
     │
@@ -350,7 +345,8 @@ Write Path (writeSource)
 
 1. `parseSource` reads a file and runs decoding, scanning, and reconciliation,
    returning a document-ordered `reconciled.ZkcfgRecord` with unified alarms,
-   BOM identity, encoding faults, trailing bytes, and fault replacement origins.
+   BOM identity, and per-slot fault replacement origins (validated via
+   `validateEncoding` or inspected via `listEncodingFaults`).
 2. `writeSource` serializes a `reconciled.ZkcfgRecord` back into a codepoint
    buffer, encodes it into raw bytes in the original (or updated) encoding using
    the saved BOM and fault origins, and writes the bytes to disk.

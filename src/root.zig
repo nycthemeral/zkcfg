@@ -12,6 +12,7 @@ const reconcile = @import("utils/reconcile.zig");
 const recordLookup = @import("utils/record-lookup.zig");
 const recordKeys = @import("utils/record-keys.zig");
 const recordCreate = @import("utils/record-create.zig");
+const recordValidation = @import("utils/record-validation.zig");
 const serialize = @import("serialize/zkcfg-serialize.zig");
 const encode = @import("encode/zkcfg-encode.zig");
 
@@ -117,6 +118,22 @@ pub fn listKeys(
     reconciledZkcfgRecord: reconciled.ZkcfgRecord,
 ) !parserTypes.KeyEntries {
     return try recordKeys.collectKeys(
+        allocator,
+        reconciledZkcfgRecord,
+    );
+}
+
+pub fn validateEncoding(
+    reconciledZkcfgRecord: reconciled.ZkcfgRecord,
+) reconciled.EncodingFaultError!reconciled.ZkcfgRecord {
+    return try recordValidation.validateEncoding(reconciledZkcfgRecord);
+}
+
+pub fn listEncodingFaults(
+    allocator: std.mem.Allocator,
+    reconciledZkcfgRecord: reconciled.ZkcfgRecord,
+) !reconciled.EncodingFaultEntries {
+    return try recordValidation.collectEncodingFaults(
         allocator,
         reconciledZkcfgRecord,
     );

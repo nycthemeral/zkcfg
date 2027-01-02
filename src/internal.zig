@@ -20,5 +20,6 @@ pub const closingIndicator = @import("parser/closing-indicator.zig");
 pub const keyValuePair = @import("parser/key-value-pair.zig");
 pub const cursorOps = @import("parser/cursor-ops.zig");
 pub const reconcile = @import("utils/reconcile.zig");
+pub const recordValidation = @import("utils/record-validation.zig");
 pub const serialize = @import("serialize/zkcfg-serialize.zig");
 pub const encode = @import("encode/zkcfg-encode.zig");

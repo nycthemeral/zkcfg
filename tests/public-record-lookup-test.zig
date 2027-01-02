@@ -425,7 +425,7 @@ test "public contract: appendKeyValuePair round-trips keys containing colons wit
     );
 }
 
-test "public contract: replaceKeyValuePair refreshes alarms and utf8Faults on returned record" {
+test "public contract: replaceKeyValuePair refreshes alarms and encoding faults on returned record" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
     const allocator = arena.allocator();
@@ -438,14 +438,26 @@ test "public contract: replaceKeyValuePair refreshes alarms and utf8Faults on re
     try std.testing.expectEqual(@as(usize, 0), fixedVal.alarms.items.len);
 
     const faulty = try zkcfg.parseSourceMem(allocator, "===\nk: \xFF\n===");
-    try std.testing.expectEqual(@as(usize, 1), faulty.utf8Faults.len);
+    try std.testing.expectError(
+        zkcfg.reconciled.EncodingFaultError.Utf8Fault,
+        zkcfg.validateEncoding(faulty),
+    );
+    const faultyList = try zkcfg.listEncodingFaults(allocator, faulty);
+    try std.testing.expectEqual(@as(usize, 1), faultyList.items.len);
 
     const cleaned = try zkcfg.replaceKeyValuePair(allocator, faulty, "k", "clean");
-    try std.testing.expectEqual(@as(usize, 0), cleaned.utf8Faults.len);
+    _ = try zkcfg.validateEncoding(cleaned);
+    const cleanedList = try zkcfg.listEncodingFaults(allocator, cleaned);
+    try std.testing.expectEqual(@as(usize, 0), cleanedList.items.len);
 
     const reFaulted = try zkcfg.replaceKeyValuePair(allocator, cleaned, "k", "\xFE");
-    try std.testing.expectEqual(@as(usize, 1), reFaulted.utf8Faults.len);
-    try std.testing.expectEqual(@as(?u8, 0xFE), reFaulted.utf8Faults.front());
+    try std.testing.expectError(
+        zkcfg.reconciled.EncodingFaultError.Utf8Fault,
+        zkcfg.validateEncoding(reFaulted),
+    );
+    const reFaultedList = try zkcfg.listEncodingFaults(allocator, reFaulted);
+    try std.testing.expectEqual(@as(usize, 1), reFaultedList.items.len);
+    try std.testing.expectEqual(@as(?u8, 0xFE), reFaultedList.items[0].utf8);
 }
 
 test "public contract: appendKeyValuePair refreshes alarms, positions, and bufferEnd on returned record" {

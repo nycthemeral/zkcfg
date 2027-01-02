@@ -9,10 +9,9 @@ test "public contract: createKeyValuePair builds canonical fenced record from fi
 
     const record = try zkcfg.createKeyValuePair(allocator, "title", "app");
     try std.testing.expect(record.byteOrderMark == null);
-    try std.testing.expectEqual(@as(usize, 0), record.utf8Faults.len);
-    try std.testing.expectEqual(@as(usize, 0), record.utf16Faults.len);
-    try std.testing.expectEqual(@as(usize, 0), record.utf32Faults.len);
-    try std.testing.expect(record.trailingBytes == null);
+    _ = try zkcfg.validateEncoding(record);
+    const faults = try zkcfg.listEncodingFaults(allocator, record);
+    try std.testing.expectEqual(@as(usize, 0), faults.items.len);
     try std.testing.expectEqual(@as(usize, 0), record.alarms.items.len);
     try std.testing.expectEqual(@as(usize, 0), record.bufferStart.lineNumber);
     try std.testing.expectEqual(@as(usize, 0), record.bufferStart.columnNumber);
@@ -101,7 +100,12 @@ test "public contract: createKeyValuePair preserves UTF-8 faults, U+FFFD, and BO
         "a\xFF\xEF\xBF\xBD\x80b",
     );
     try std.testing.expectEqual(@as(usize, 0), faulty.alarms.items.len);
-    try std.testing.expectEqual(@as(usize, 3), faulty.utf8Faults.len);
+    try std.testing.expectError(
+        zkcfg.reconciled.EncodingFaultError.Utf8Fault,
+        zkcfg.validateEncoding(faulty),
+    );
+    const faultyList = try zkcfg.listEncodingFaults(allocator, faulty);
+    try std.testing.expectEqual(@as(usize, 3), faultyList.items.len);
     try std.testing.expectEqualSlices(
         u8,
         "a\xFF\xEF\xBF\xBD\x80b",
@@ -120,7 +124,12 @@ test "public contract: createKeyValuePair preserves UTF-8 faults, U+FFFD, and BO
         "\xFF\xFEv",
     );
     try std.testing.expect(bomLike.byteOrderMark == null);
-    try std.testing.expectEqual(@as(usize, 2), bomLike.utf8Faults.len);
+    try std.testing.expectError(
+        zkcfg.reconciled.EncodingFaultError.Utf8Fault,
+        zkcfg.validateEncoding(bomLike),
+    );
+    const bomLikeFaults = try zkcfg.listEncodingFaults(allocator, bomLike);
+    try std.testing.expectEqual(@as(usize, 2), bomLikeFaults.items.len);
     try std.testing.expectEqualSlices(
         u8,
         "\xFF\xFEv",

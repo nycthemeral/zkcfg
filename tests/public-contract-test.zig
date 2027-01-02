@@ -79,10 +79,9 @@ test "public contract: parseSourceFile reads valid UTF-8 file via relative and a
             zkcfg.decodeTypes.ByteOrderMark.utf8,
             record.byteOrderMark.?,
         );
-        try std.testing.expectEqual(@as(usize, 0), record.utf8Faults.len);
-        try std.testing.expectEqual(@as(usize, 0), record.utf16Faults.len);
-        try std.testing.expectEqual(@as(usize, 0), record.utf32Faults.len);
-        try std.testing.expect(record.trailingBytes == null);
+        _ = try zkcfg.validateEncoding(record);
+        const faults = try zkcfg.listEncodingFaults(allocator, record);
+        try std.testing.expectEqual(@as(usize, 0), faults.items.len);
         try std.testing.expectEqual(@as(usize, 0), record.alarms.items.len);
         try std.testing.expectEqual(@as(usize, 0), record.bufferStart.lineNumber);
         try std.testing.expectEqual(@as(usize, 0), record.bufferStart.columnNumber);
@@ -112,10 +111,9 @@ test "public contract: parseSourceFile reads empty file cleanly" {
 
     const record = try zkcfg.parseSourceFile(allocator, std.testing.io, absPath);
     try std.testing.expect(record.byteOrderMark == null);
-    try std.testing.expectEqual(@as(usize, 0), record.utf8Faults.len);
-    try std.testing.expectEqual(@as(usize, 0), record.utf16Faults.len);
-    try std.testing.expectEqual(@as(usize, 0), record.utf32Faults.len);
-    try std.testing.expect(record.trailingBytes == null);
+    _ = try zkcfg.validateEncoding(record);
+    const faults = try zkcfg.listEncodingFaults(allocator, record);
+    try std.testing.expectEqual(@as(usize, 0), faults.items.len);
     try std.testing.expectEqual(@as(usize, 0), record.slots.items.len);
     try std.testing.expectEqual(@as(usize, 0), record.alarms.items.len);
 }
@@ -142,10 +140,15 @@ test "public contract: parseSourceFile propagates encoding faults, trailing byte
         zkcfg.decodeTypes.ByteOrderMark.utf16LittleEndian,
         record.byteOrderMark.?,
     );
-    try std.testing.expectEqual(@as(usize, 1), record.utf16Faults.len);
-    try std.testing.expectEqual(@as(?u16, 0xD800), record.utf16Faults.front());
-    try std.testing.expectEqual(@as(usize, 1), record.trailingBytes.?.len);
-    try std.testing.expectEqual(@as(?u8, 0x99), record.trailingBytes.?.front());
+    try std.testing.expectError(
+        zkcfg.reconciled.EncodingFaultError.Utf16Fault,
+        zkcfg.validateEncoding(record),
+    );
+    const faults = try zkcfg.listEncodingFaults(allocator, record);
+    try std.testing.expectEqual(@as(usize, 2), faults.items.len);
+    try std.testing.expectEqual(@as(?u16, 0xD800), faults.items[0].utf16);
+    try std.testing.expectEqual(@as(usize, 1), faults.items[1].utf16TrailingBytes.?.len);
+    try std.testing.expectEqual(@as(?u8, 0x99), faults.items[1].utf16TrailingBytes.?.front());
     try std.testing.expectEqual(@as(usize, 2), countFaultReplacementOrigins(record));
     try std.testing.expectEqual(@as(usize, 1), countAlarm(record, 1));
     try std.testing.expectEqual(@as(usize, 2), countAlarm(record, 20));
@@ -365,10 +368,15 @@ test "public contract: parseSourceMem propagates encoding faults, trailing bytes
         zkcfg.decodeTypes.ByteOrderMark.utf16LittleEndian,
         record.byteOrderMark.?,
     );
-    try std.testing.expectEqual(@as(usize, 1), record.utf16Faults.len);
-    try std.testing.expectEqual(@as(?u16, 0xD800), record.utf16Faults.front());
-    try std.testing.expectEqual(@as(usize, 1), record.trailingBytes.?.len);
-    try std.testing.expectEqual(@as(?u8, 0x99), record.trailingBytes.?.front());
+    try std.testing.expectError(
+        zkcfg.reconciled.EncodingFaultError.Utf16Fault,
+        zkcfg.validateEncoding(record),
+    );
+    const faults = try zkcfg.listEncodingFaults(allocator, record);
+    try std.testing.expectEqual(@as(usize, 2), faults.items.len);
+    try std.testing.expectEqual(@as(?u16, 0xD800), faults.items[0].utf16);
+    try std.testing.expectEqual(@as(usize, 1), faults.items[1].utf16TrailingBytes.?.len);
+    try std.testing.expectEqual(@as(?u8, 0x99), faults.items[1].utf16TrailingBytes.?.front());
     try std.testing.expectEqual(@as(usize, 2), countFaultReplacementOrigins(record));
     try std.testing.expectEqual(@as(usize, 1), countAlarm(record, 1));
     try std.testing.expectEqual(@as(usize, 2), countAlarm(record, 20));
@@ -456,4 +464,5 @@ test {
     _ = @import("public-record-lookup-fault-test.zig");
     _ = @import("public-create-test.zig");
     _ = @import("public-record-keys-test.zig");
+    _ = @import("public-encoding-faults-test.zig");
 }

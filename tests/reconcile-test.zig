@@ -20,10 +20,12 @@ test "reconcile: valid frontmatter verifies every slot, position, slotChain, and
         zkcfg.decodeTypes.ByteOrderMark.utf8,
         run.reconciled.byteOrderMark.?,
     );
-    try h.expectByteDeque(&[_]u8{}, run.reconciled.utf8Faults);
-    try h.expectWordDeque(&[_]u16{}, run.reconciled.utf16Faults);
-    try h.expectDwordDeque(&[_]u32{}, run.reconciled.utf32Faults);
-    try std.testing.expect(run.reconciled.trailingBytes == null);
+    _ = try zkcfg.recordValidation.validateEncoding(run.reconciled);
+    const faults = try zkcfg.recordValidation.collectEncodingFaults(
+        arena.allocator(),
+        run.reconciled,
+    );
+    try std.testing.expectEqual(@as(usize, 0), faults.items.len);
     try std.testing.expectEqual(@as(usize, 0), run.reconciled.alarms.items.len);
 
     try rh.expectSlotSequence(&[_]rh.ExpectedSlot{
@@ -73,10 +75,12 @@ test "reconcile: empty document yields zero slots and empty metadata" {
     try h.expectPosition(0, 0, run.reconciled.bufferStart);
     try h.expectPosition(0, 0, run.reconciled.bufferEnd);
     try std.testing.expect(run.reconciled.byteOrderMark == null);
-    try h.expectByteDeque(&[_]u8{}, run.reconciled.utf8Faults);
-    try h.expectWordDeque(&[_]u16{}, run.reconciled.utf16Faults);
-    try h.expectDwordDeque(&[_]u32{}, run.reconciled.utf32Faults);
-    try std.testing.expect(run.reconciled.trailingBytes == null);
+    _ = try zkcfg.recordValidation.validateEncoding(run.reconciled);
+    const faults = try zkcfg.recordValidation.collectEncodingFaults(
+        arena.allocator(),
+        run.reconciled,
+    );
+    try std.testing.expectEqual(@as(usize, 0), faults.items.len);
     try std.testing.expectEqual(@as(usize, 0), run.reconciled.alarms.items.len);
 }
 
@@ -327,8 +331,18 @@ test "reconcile: propagates BOM, Unicode content, encoding faults, and trailing 
     );
     try rh.expectReconciledInvariants(arena.allocator(), utf8Bad);
     try std.testing.expect(utf8Bad.reconciled.byteOrderMark == null);
-    try h.expectByteDeque(&[_]u8{0xFF}, utf8Bad.reconciled.utf8Faults);
-    try std.testing.expect(utf8Bad.reconciled.trailingBytes == null);
+    try std.testing.expectError(
+        zkcfg.reconciled.EncodingFaultError.Utf8Fault,
+        zkcfg.recordValidation.validateEncoding(utf8Bad.reconciled),
+    );
+    const utf8Faults = try zkcfg.recordValidation.collectEncodingFaults(
+        arena.allocator(),
+        utf8Bad.reconciled,
+    );
+    try std.testing.expectEqual(@as(usize, 1), utf8Faults.items.len);
+    try std.testing.expectEqual(@as(?u8, 0xFF), utf8Faults.items[0].utf8);
+    try std.testing.expect(utf8Faults.items[0].utf16TrailingBytes == null);
+    try std.testing.expect(utf8Faults.items[0].utf32TrailingBytes == null);
     try std.testing.expectEqualSlices(
         zkcfg.parserTypes.CodePoint,
         &[_]zkcfg.parserTypes.CodePoint{ 0x00E9, 0xFFFD },
@@ -347,8 +361,17 @@ test "reconcile: propagates BOM, Unicode content, encoding faults, and trailing 
         zkcfg.decodeTypes.ByteOrderMark.utf16LittleEndian,
         utf16LeRun.reconciled.byteOrderMark.?,
     );
-    try h.expectWordDeque(&[_]u16{0xD800}, utf16LeRun.reconciled.utf16Faults);
-    try h.expectByteDeque(&[_]u8{0x99}, utf16LeRun.reconciled.trailingBytes.?);
+    try std.testing.expectError(
+        zkcfg.reconciled.EncodingFaultError.Utf16Fault,
+        zkcfg.recordValidation.validateEncoding(utf16LeRun.reconciled),
+    );
+    const utf16Faults = try zkcfg.recordValidation.collectEncodingFaults(
+        arena.allocator(),
+        utf16LeRun.reconciled,
+    );
+    try std.testing.expectEqual(@as(usize, 2), utf16Faults.items.len);
+    try std.testing.expectEqual(@as(?u16, 0xD800), utf16Faults.items[0].utf16);
+    try h.expectByteDeque(&[_]u8{0x99}, utf16Faults.items[1].utf16TrailingBytes.?);
     try std.testing.expect(h.countAlarm(utf16LeRun.reconciled.alarms, 20) > 0);
 
     const utf16Be =
@@ -380,7 +403,12 @@ test "reconcile: propagates BOM, Unicode content, encoding faults, and trailing 
         zkcfg.decodeTypes.ByteOrderMark.utf32LittleEndian,
         utf32LeRun.reconciled.byteOrderMark.?,
     );
-    try h.expectDwordDeque(&[_]u32{}, utf32LeRun.reconciled.utf32Faults);
+    _ = try zkcfg.recordValidation.validateEncoding(utf32LeRun.reconciled);
+    const utf32LeFaults = try zkcfg.recordValidation.collectEncodingFaults(
+        arena.allocator(),
+        utf32LeRun.reconciled,
+    );
+    try std.testing.expectEqual(@as(usize, 0), utf32LeFaults.items.len);
 
     const utf32BeBad =
         "\x00\x00\xFE\xFF" ++
@@ -394,8 +422,20 @@ test "reconcile: propagates BOM, Unicode content, encoding faults, and trailing 
         zkcfg.decodeTypes.ByteOrderMark.utf32BigEndian,
         utf32BeRun.reconciled.byteOrderMark.?,
     );
-    try h.expectDwordDeque(&[_]u32{0x00110000}, utf32BeRun.reconciled.utf32Faults);
-    try h.expectByteDeque(&[_]u8{ 0xAA, 0xBB }, utf32BeRun.reconciled.trailingBytes.?);
+    try std.testing.expectError(
+        zkcfg.reconciled.EncodingFaultError.Utf32Fault,
+        zkcfg.recordValidation.validateEncoding(utf32BeRun.reconciled),
+    );
+    const utf32BeFaults = try zkcfg.recordValidation.collectEncodingFaults(
+        arena.allocator(),
+        utf32BeRun.reconciled,
+    );
+    try std.testing.expectEqual(@as(usize, 2), utf32BeFaults.items.len);
+    try std.testing.expectEqual(
+        @as(u32, 0x00110000),
+        @as(u32, @bitCast(utf32BeFaults.items[0].utf32.?)),
+    );
+    try h.expectByteDeque(&[_]u8{ 0xAA, 0xBB }, utf32BeFaults.items[1].utf32TrailingBytes.?);
 }
 
 test "reconcile: complex mixed interrupted inputs satisfy all invariants" {

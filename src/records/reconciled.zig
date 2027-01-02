@@ -97,14 +97,40 @@ pub const Slot = struct {
     }
 };
 
+pub const EncodingFaultError = error{
+    Utf8Fault,
+    Utf16Fault,
+    Utf32Fault,
+    TrailingBytes,
+};
+
+pub const EncodingFault = struct {
+    position: parserTypes.Position,
+    utf8: ?decodeTypes.Byte = null,
+    utf16: ?decodeTypes.Word = null,
+    utf32: ?decodeTypes.PackedDword = null,
+    utf16TrailingBytes: ?decodeTypes.ByteDeque = null,
+    utf32TrailingBytes: ?decodeTypes.ByteDeque = null,
+};
+
+pub const EncodingFaultEntries = std.ArrayList(EncodingFault);
+
+pub const EncodingFaultList = struct {
+    slots: std.ArrayList(Slot),
+    entries: EncodingFaultEntries,
+
+    pub fn init(record: ZkcfgRecord) EncodingFaultList {
+        return EncodingFaultList{
+            .slots = record.slots,
+            .entries = EncodingFaultEntries.empty,
+        };
+    }
+};
+
 pub const ZkcfgRecord = struct {
     bufferStart: parserTypes.Position,
     bufferEnd: parserTypes.Position,
     byteOrderMark: ?decodeTypes.Bytes,
-    utf8Faults: decodeTypes.ByteDeque,
-    utf16Faults: decodeTypes.WordDeque,
-    utf32Faults: decodeTypes.PackedDwordDeque,
-    trailingBytes: ?decodeTypes.ByteDeque,
     alarms: alarmRecord.List,
     slots: std.ArrayList(Slot),
 
@@ -113,10 +139,6 @@ pub const ZkcfgRecord = struct {
             .bufferStart = parseResult.frontmatter.bufferStart,
             .bufferEnd = parseResult.frontmatter.bufferEnd,
             .byteOrderMark = parseResult.byteOrderMark,
-            .utf8Faults = parseResult.utf8Faults,
-            .utf16Faults = parseResult.utf16Faults,
-            .utf32Faults = parseResult.utf32Faults,
-            .trailingBytes = parseResult.trailingBytes,
             .alarms = parseResult.frontmatter.alarms,
             .slots = std.ArrayList(Slot).empty,
         };
@@ -127,10 +149,6 @@ pub const ZkcfgRecord = struct {
             .bufferStart = record.bufferStart,
             .bufferEnd = record.bufferEnd,
             .byteOrderMark = record.byteOrderMark,
-            .utf8Faults = record.utf8Faults,
-            .utf16Faults = record.utf16Faults,
-            .utf32Faults = record.utf32Faults,
-            .trailingBytes = record.trailingBytes,
             .alarms = record.alarms,
             .slots = std.ArrayList(Slot).empty,
         };

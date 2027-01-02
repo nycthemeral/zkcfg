@@ -193,8 +193,7 @@ The public root module exposes file and memory entry points:
 - `parseSourceFile(allocator, io, filePath)` returning
   `!zkcfg.reconciled.ZkcfgRecord` — reads, decodes, parses, and reconciles a
   `.zk` file into a document-ordered `ZkcfgRecord` containing `slots` (with
-  per-slot `faultReplacementOrigins`), unified `alarms`, BOM identity,
-  encoding faults, and trailing bytes.
+  per-slot `faultReplacementOrigins`), unified `alarms`, and BOM identity.
 - `writeSourceFile(allocator, io, filePath, record)` returning
   `!zkcfg.encodeTypes.RebuiltSource` — serializes and encodes a `ZkcfgRecord`
   back into its original (or updated) encoding and writes the resulting bytes
@@ -219,6 +218,15 @@ The public root module exposes file and memory entry points:
   (preserving raw invalid UTF-8 fault bytes and emitting `U+FFFD` for UTF-16 or
   UTF-32 faults). Duplicate keys and empty keys with a colon-space separator
   are retained; lines missing a colon-space separator are skipped.
+- `validateEncoding(record)` returning
+  `zkcfg.reconciled.EncodingFaultError!zkcfg.reconciled.ZkcfgRecord` — returns
+  `record` when it has no encoding faults, or rejects the first fault with
+  `Utf8Fault`, `Utf16Fault`, `Utf32Fault`, or `TrailingBytes` (genuine `U+FFFD`
+  code points pass).
+- `listEncodingFaults(allocator, record)` returning
+  `!zkcfg.reconciled.EncodingFaultEntries` — returns all encoding faults and
+  incomplete trailing byte sequences in `record` in document order with their
+  slot position and raw fault payload, skipping genuine `U+FFFD` code points.
 - `getKeyValuePair(allocator, record, key)` returning
   `!?zkcfg.decodeTypes.Bytes` — looks up the first matching `key` in `record`
   and returns its value as UTF-8 bytes (preserving raw invalid UTF-8 fault
@@ -227,14 +235,14 @@ The public root module exposes file and memory entry points:
 - `replaceKeyValuePair(allocator, record, key, value)` returning
   `!zkcfg.reconciled.ZkcfgRecord` — validates `value`, replaces every matching
   key's value, and re-parses the rebuilt document so alarms, positions,
-  `bufferEnd`, and fault lists are refreshed while preserving encoding metadata
-  and other slots.
+  `bufferEnd`, and fault origins are refreshed while preserving encoding
+  metadata and other slots.
 - `appendKeyValuePair(allocator, record, key, value)` returning
   `!zkcfg.reconciled.ZkcfgRecord` — validates `key` and `value`, replaces every
   matching occurrence of `key` if present, inserts before the closing indicator
   (or its leading whitespace), appends at EOF on an unclosed block, or creates
   a fenced block when none exists, then re-parses the rebuilt document to
-  refresh alarms, positions, `bufferEnd`, and fault lists.
+  refresh alarms, positions, `bufferEnd`, and fault origins.
 
 `createKeyValuePair`, `replaceKeyValuePair`, and `appendKeyValuePair` validate
 inputs and return `zkcfg.reconciled.KeyValuePairError` when rejected:
@@ -249,6 +257,13 @@ inputs and return `zkcfg.reconciled.KeyValuePairError` when rejected:
 
 `replaceKeyValuePair` validates only `value`; `createKeyValuePair` and
 `appendKeyValuePair` validate both `key` and `value`.
+
+`validateEncoding` returns `zkcfg.reconciled.EncodingFaultError` when rejected:
+
+- `Utf8Fault` — an invalid UTF-8 byte sequence was decoded.
+- `Utf16Fault` — an unpaired UTF-16 surrogate code unit was decoded.
+- `Utf32Fault` — an out-of-range or surrogate UTF-32 code unit was decoded.
+- `TrailingBytes` — incomplete trailing UTF-16 or UTF-32 bytes appeared at EOF.
 
 ## Installation
 
@@ -420,6 +435,41 @@ pub fn createConfigFile(
         io,
         filePath,
         try zkcfg.createKeyValuePair(allocator, key, value),
+    );
+}
+```
+
+Validating that a parsed file has no encoding faults:
+
+```zig
+const std = @import("std");
+const zkcfg = @import("zkcfg");
+
+pub fn loadCleanConfigFile(
+    allocator: std.mem.Allocator,
+    io: std.Io,
+    filePath: zkcfg.decodeTypes.FilePath,
+) !zkcfg.reconciled.ZkcfgRecord {
+    return try zkcfg.validateEncoding(
+        try zkcfg.parseSourceFile(allocator, io, filePath),
+    );
+}
+```
+
+Inspecting all encoding faults in a parsed file:
+
+```zig
+const std = @import("std");
+const zkcfg = @import("zkcfg");
+
+pub fn readEncodingFaults(
+    allocator: std.mem.Allocator,
+    io: std.Io,
+    filePath: zkcfg.decodeTypes.FilePath,
+) !zkcfg.reconciled.EncodingFaultEntries {
+    return try zkcfg.listEncodingFaults(
+        allocator,
+        try zkcfg.parseSourceFile(allocator, io, filePath),
     );
 }
 ```
